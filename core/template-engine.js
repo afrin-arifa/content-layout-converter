@@ -1,0 +1,187 @@
+/*
+ * Template engine.
+ *
+ *   render({ site, mode, content })  – render already-normalized content
+ *   generate({ site, mode, html, text, domTemplate })
+ *                                    – full pipeline: parse → group → normalize
+ *                                      → render with the website's template
+ *
+ * The engine only looks templates up in the registry; it contains no
+ * website-specific markup or class names. Changing `site` while keeping the
+ * same content and mode produces that website's DOM.
+ *
+ * A pending website (listed in sites/registry.js without a config) and a
+ * pending or unavailable component never produce HTML, only a comment.
+ *
+ * generate() never throws. It returns { ok, html, status } where `html` is
+ * either the output or an HTML comment explaining what went wrong.
+ */
+(function (CLC) {
+  "use strict";
+
+  function result(ok, html, status) {
+    return { ok, html, status };
+  }
+
+  function siteLabel(site) {
+    return (site && (site.label || site.id)) || "this website";
+  }
+
+  function buildContext(site, mode) {
+    return {
+      site,
+      mode,
+      helpers: CLC.registry.getHelpers(site.id),
+      utils: CLC.utils,
+    };
+  }
+
+  /* Low-level render. Throws if the site or template is missing. */
+  function render({ site: siteId, mode: modeId, content }) {
+    const site = CLC.registry.getSite(siteId);
+    const mode = CLC.modes.get(modeId);
+
+    if (!site) {
+      throw new Error(`Website "${siteId}" is not registered`);
+    }
+
+    const template = CLC.registry.getTemplate(siteId, modeId);
+
+    if (!template) {
+      throw new Error(`No "${modeId}" template for website "${siteId}"`);
+    }
+
+    return template(content, buildContext(site, mode));
+  }
+
+  function buildContent(siteId, modeId, html, text) {
+    const site = CLC.registry.getSite(siteId) || {};
+    const mode = CLC.modes.get(modeId);
+    // A website may opt into parse options per mode (config `parsing`).
+    // Directly adjacent <ul> / <ol> lists of the same class and attributes
+    // are merged, and <ol> numbering (start / type / reversed) is kept,
+    // unless the website opts out (config `mergeAdjacentLists: false` /
+    // `keepListNumbering: false`; Website A keeps v1 output).
+    const parseOptions = {
+      mergeAdjacentLists: site.mergeAdjacentLists !== false,
+      keepListNumbering: site.keepListNumbering !== false,
+      // A list nested in an <li> stays only inside that item (v1 also listed it separately).
+      skipNestedLists: site.mergeAdjacentLists !== false,
+      ...((site.parsing && site.parsing[modeId]) || {}),
+    };
+    const rawSections = CLC.parser.parseContent(html, text, parseOptions);
+    // A website may override the mode's grouping (config `sectionGrouping`).
+    const strategy = (site.sectionGrouping && site.sectionGrouping[modeId]) || mode.grouping;
+    const grouped = CLC.sectionGrouper.groupSections(rawSections, strategy, site.headingGrouping || {});
+
+    return CLC.normalizer.normalizeContent(grouped, { cardType: modeId });
+  }
+
+  function generateDomTemplate(site, templateHtml, html) {
+    const template = String(templateHtml || "").trim();
+
+    if (!template) {
+      return result(false, "<!-- HTML template is empty -->", "Template is empty");
+    }
+
+    try {
+      const output = CLC.domTemplateMapper.mapContentToTemplate(
+        template,
+        html,
+        site.domTemplate,
+      );
+
+      return result(true, output, "Generated ✓");
+    } catch (error) {
+      console.error(error);
+
+      return result(false, "<!-- template generation failed -->", "Generation failed");
+    }
+  }
+
+  function generate({ site: siteId, mode: modeId, html, text, domTemplate }) {
+    const mode = CLC.modes.get(modeId);
+
+    if (!mode) {
+      return result(false, `<!-- Unknown mode "${modeId}" -->`, "Unknown mode");
+    }
+
+    if (CLC.registry.isPending(siteId)) {
+      const listing = CLC.registry.getListing(siteId);
+
+      return result(
+        false,
+        `<!-- Templates for ${siteLabel(listing)} are not configured yet -->`,
+        "Templates not configured yet",
+      );
+    }
+
+    const site = CLC.registry.getSite(siteId);
+
+    if (!site) {
+      return result(
+        false,
+        `<!-- Website "${siteId}" is not registered or failed to load -->`,
+        "Website not loaded",
+      );
+    }
+
+    if (mode.kind === "dom-template") {
+      return generateDomTemplate(site, domTemplate, html);
+    }
+
+    const status = CLC.registry.getComponentStatus(siteId, modeId);
+
+    if (status === "unavailable") {
+      return result(
+        false,
+        `<!-- "${mode.label}" is not available for ${siteLabel(site)} -->`,
+        "Not available for this website",
+      );
+    }
+
+    if (status === "pending") {
+      return result(
+        false,
+        `<!-- "${mode.label}" for ${siteLabel(site)} is pending: its HTML DOM has not been provided yet -->`,
+        "Template pending",
+      );
+    }
+
+    if (!CLC.registry.hasTemplate(siteId, modeId)) {
+      return result(
+        false,
+        `<!-- No "${mode.label}" template is registered for ${siteLabel(site)} yet -->`,
+        "No template for this website",
+      );
+    }
+
+    let content;
+
+    try {
+      content = buildContent(siteId, modeId, html, text);
+    } catch (error) {
+      console.error(error);
+
+      return result(false, "<!-- generation failed -->", "Generation failed");
+    }
+
+    if (!content.sections.length) {
+      return result(false, "<!-- no content found -->", "Nothing found");
+    }
+
+    try {
+      return result(true, render({ site: siteId, mode: modeId, content }), "Generated ✓");
+    } catch (error) {
+      console.error(error);
+
+      return result(false, "<!-- generation failed -->", "Generation failed");
+    }
+  }
+
+  CLC.engine = {
+    render,
+    generate,
+    buildContent,
+  };
+})((window.CLC = window.CLC || {}));

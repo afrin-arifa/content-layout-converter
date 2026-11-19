@@ -1,0 +1,234 @@
+# Content Layout Converter
+
+Paste content (from Google Docs, Word or a web page), choose a website and an
+output type, and get that website's HTML.
+
+Plain HTML, CSS and JavaScript. No build step and no dependencies. Open
+`index.html` in a browser.
+
+## Using it
+
+1. **Website**: pick the website whose HTML you need.
+2. Pick an output type. Each control is independent, so you don't need a Page Mode first:
+   - **Page Mode**: Inner Page, Blog Page, Left Image, Right Image, No Image
+   - **Card**: Service, Product, Step, Process
+   - **List**: UL, OL
+   - **Table**
+   - **FAQ**: Inner Page FAQ, Blog Page FAQ
+   - **DOM Template**: paste any HTML template and fill it with the content
+3. Paste your content and click **Generate** (or press Ctrl/Cmd + Enter).
+   - Changing the website or output type afterwards regenerates the output automatically.
+4. Click **Copy** (or press Ctrl/Cmd + Shift + C).
+
+The Website dropdown lists every registered website, grouped into
+**Configured** and **Templates pending**. **drtarafderent.com** (Dr. Tarafder) is
+selected by default. Once you pick a website, the app remembers it.
+
+If a website has no template for the selected output type, the toolbar tags
+that type:
+- **no template**: the website has the component, but its template hasn't been added yet.
+- **pending**: the component's HTML DOM hasn't been provided yet.
+- **unavailable**: the website doesn't have this component. You can't select it.
+
+Generating for any of these produces an HTML comment that says so, not HTML.
+A **pending website** (listed only, no config yet) shows a *Templates not
+configured yet* notice and generates nothing for any output type, DOM Template
+included.
+
+UL, OL and Table output (standard, used by Website A and Dr. Tarafder):
+- **UL**: all list items, from every list, in one `<ul class="theme-list">`. Item N
+  is paired with paragraph N as `<li><b>item</b> paragraph</li>`.
+- **OL**: each list becomes its own `<ol class="theme-list">`.
+- **Table**: each table becomes `<div class="table-responsive">` with
+  `table.table.table-bordered.table-striped`. The first row is the header
+  (`thead.thead-color`). Empty cells, inline formatting, links and
+  `colspan`/`rowspan` are kept.
+- Several paragraphs inside one list item or cell are joined with a space.
+  Unsafe links (`javascript:` and similar) and event handlers are removed.
+
+Content conventions:
+- A paragraph `Button: <link>` or `Call for details` becomes the website's button.
+- In Inner Page, Left Image and Right Image, deeper headings stay inside their
+  parent section. For example, an H3 under an H2 is placed in the H2's block.
+- An H1 is always a section of its own.
+- An FAQ accordion copied from a page (`.faq-box > .faq-title + .faq-body`)
+  keeps its questions, answers, open state (`.open` / `.active`) and Bangla
+  boxes (`.bn-font`) through the paste. Its questions are never sections.
+
+## Project structure
+
+```
+index.html, style.css      UI shell
+app/                       UI only: state, toolbar, wiring
+  state.js                 selected website + one choice per toolbar group
+  ui.js                    toolbar built from core/modes.js
+  main.js                  paste, generate, copy, clear
+core/                      shared by every website, contains no website markup
+  utils.js                 text cleanup, slug, escaping, inert HTML parsing
+  modes.js                 catalog of output types (toolbar groups)
+  parser.js                content → raw sections (one per heading)
+  section-grouper.js       flat or hierarchical grouping, chosen per mode
+  content-normalizer.js    sections → plain data the templates read
+  content-conventions.js   "Image:" / "Banner:" / … content lines templates may read
+  list-table-renderers.js  the one shared UL / OL / Table renderer (all websites, all templates)
+  faq-sections.js          finds FAQ heading + questions in sections (no markup)
+  faq-renderer.js          shared FAQ accordion renderer (.faq-box / .faq-title / .faq-body), classes from website config
+  site-registry.js         website / template / partials registry
+  site-loader.js           loads a website's files on demand
+  template-engine.js       parse → group → normalize → website template
+  dom-template-mapper.js   DOM Template mode
+  paste-sanitizer.js       cleans pasted clipboard HTML
+sites/
+  registry.js              list of websites (dropdown order)
+  optimalinterior-com/     optimalinterior.com: Inner Page, Inner Page FAQ, UL, OL, Table (docs/optimal-interior-dom.md)
+  conceptexcellence-com/   conceptexcellence.com: Inner Page, Blog Page, Inner Page FAQ, Blog Page FAQ, UL, OL, Table (docs/concept-excellence-dom.md)
+  csrm-com-bd/             csrm.com.bd: Inner Page, Blog Page, Inner Page FAQ, Blog Page FAQ, UL, OL, Table (docs/csrm-dom.md)
+  assuregroupbd-com/       assuregroupbd.com: Inner Page, Inner Page FAQ, UL, OL, Table, Product Card, Process Card (docs/assure-group-dom.md)
+  barnomala-interior/      barnomalainterior.com: Blog Page, Blog Page FAQ, Inner Page, Inner Page FAQ, Service / Step Card, UL, OL, Table (docs/barnomala-interior-dom.md)
+  frhajjumrah-com/         frhajjumrah.com: Inner Page, Blog Page, Inner Page FAQ, UL, OL, Table (docs/frhajjumrah-dom.md)
+  sangenbd-com/            sangenbd.com: Blog Page, Inner Page, Common Card, UL/OL/Table, FAQ (docs/sangen-dom.md)
+  dr-tarafder/             drtarafderent.com (docs/dr-tarafder-dom.md)
+    config.js              settings, component availability, template files
+    partials.js            Dr. Tarafder's shared markup pieces
+    templates/*.js         inner-page, blog-page, service/common/process-card
+  website-a/
+    config.js              settings + which template files exist
+    partials.js            Website A's shared markup pieces
+    partials-image-layout.js
+    templates/*.js         one file per output type
+docs/website-a-dom.md      reference for Website A's markup
+docs/dr-tarafder-dom.md    reference for Dr. Tarafder's markup and content conventions
+docs/sangen-dom.md         reference for Sangen's (sangenbd.com) Bangla blog markup
+tests/                     automated tests (see below)
+```
+
+### How a render works
+
+```
+editor HTML ──parser──▶ raw sections ──grouper (mode decides)──▶ sections
+          ──normalizer──▶ content ──engine──▶ sites/<site>/templates/<mode>.js ──▶ HTML
+```
+
+Templates receive normalized `content` and a `ctx` object:
+
+```js
+content = {
+  sections:   [{ tag, level, title, slug, isIntro, blocks, children }],
+  paragraphs: [{ type: "paragraph", html, button: null | { label, href } }],
+  lists:      [{ type: "list", tag: "ul" | "ol", items: [html] }],
+  tables:     [{ type: "table", rows: [[cellHtml]] }],
+  faq:        { heading, intro, items: [{ question, blocks }] },
+  cards:      [{ type, title, slug, image, description, blocks }],
+}
+ctx = { site /* config.js */, mode, helpers /* partials */, utils /* core/utils.js */ }
+```
+
+**Lists (shared parser):**
+- *Consecutive lists are merged.* `<ul>` with `<ul>`, or `<ol>` with `<ol>`,
+  become one list block, with the items in order and the first list's
+  attributes kept. They must be in the same section, with the same class and
+  the same other attributes (`id`, `type`, `style`, `data-*` …). Only
+  content-free things may sit between them: whitespace, comments, `<br>`, or
+  empty paragraphs / divs. A list alone in its own wrapper `<div>` also
+  counts, as pages copied from a browser often paste that way.
+- *What keeps lists separate:* a paragraph, heading, image or text between
+  them, a different class, a conflicting attribute, or another parent. An
+  `<ol>` also stays separate when either list is `reversed`, or when its
+  `start` isn't the number the previous list continues with.
+- *The tag decides the type.* `<ol class="ul-style-dark">` stays an `<ol>`.
+- *Numbering is kept.* `<ol>` keeps `start`, `type` and `reversed`, and the
+  paste sanitizer keeps them too.
+- *Nested lists stay nested.* A list nested in an `<li>` stays inside that
+  item and isn't extracted again.
+- *Website A keeps v1 output.* It sets `mergeAdjacentLists: false` and
+  `keepListNumbering: false`. Other websites can opt out the same way.
+
+## Adding a website
+
+**FAQ templates:** each website's FAQ output (Inner Page FAQ, Blog Page FAQ) is
+built only from that website's own FAQ HTML DOM, once it has been supplied.
+Until then, its FAQ types stay *pending*. Never copy another website's FAQ
+markup unless explicitly asked. Inspect the supplied DOM, keep its exact
+classes, structure, attributes and open/active states, and register it under
+the matching mode (`inner-faq` / `blog-faq`). A test checks that a website
+has a FAQ template only when its own config lists one.
+
+You only add files under `sites/`. The parser, engine and UI don't change.
+
+1. **List the website** in `sites/registry.js`. A domain on its own in
+   `DOMAINS` is a *pending* website (id = domain with dots replaced by dashes,
+   label = domain). To configure it, add an entry to `CONFIGURED`:
+   ```js
+   "website-b.com": { id: "website-b", folder: "sites/website-b" },
+   ```
+   Ids and domains must be unique. Domains are normalized (lowercase, no
+   scheme/`www.`/path), and the registry throws on a duplicate.
+2. **Create `sites/website-b/config.js`:**
+   ```js
+   CLC.registry.registerSite({
+     id: "website-b",
+     label: "Website B",
+     defaultButton: { label: "Contact Us", href: "/contact" },
+     images: { basePath: "/assets/img/" },
+     placeholders: { relatedWidgets: "" },
+     headingGrouping: { standaloneLevels: [1] },
+     domTemplate: { buttonSelector: "a.btn", imageBasePath: "/assets/img/" },
+     helpers: ["partials.js"],           // optional
+     // optional, per mode: "flat" | "hierarchical" | "independent"
+     sectionGrouping: { "inner-page": "independent" },
+     // optional, per mode: keep text that already appeared (default: dropped, as v1)
+     parsing: { "inner-page": { keepRepeatedText: true } },
+     // optional: "available" | "unavailable"; undeclared modes are pending
+     components: { "service-card": "available", "step-card": "unavailable" },
+     templates: {
+       "inner-page": "inner-page.js",
+       "service-card": "service-card.js",
+       // only list the output types this website supports
+     },
+   });
+   ```
+3. **Add a template file** for each output type, e.g. `sites/website-b/templates/service-card.js`:
+   ```js
+   CLC.registry.defineTemplate("website-b", "service-card", function (content, ctx) {
+     const { escapeText, escapeAttr } = ctx.utils;
+     const base = ctx.site.images.basePath;
+
+     return content.cards.map((card) => [
+       '<div class="service-card">',
+       `  <img src="${base}${card.image}.webp" alt="${escapeAttr(card.title)}">`,
+       `  <h3>${escapeText(card.title)}</h3>`,
+       `  <p>${card.description}</p>`,
+       "</div>",
+     ].join("\n")).join("\n\n");
+   });
+   ```
+   - Titles are plain text, so pass them through `escapeText` / `escapeAttr`.
+   - Paragraph and list `html` has already been sanitized and is inline HTML.
+4. **Test it.** Open `index.html`, select the new website, and generate each output type.
+   - Optionally add expectations to `tests/suites.js`.
+
+Adding Website A's card templates works the same way: create
+`sites/website-a/templates/service-card.js` (etc.) and add each one to
+`templates` in `sites/website-a/config.js`.
+
+## Adding a new output type (button, CTA, testimonial…)
+
+1. Add an entry to `core/modes.js`, in an existing group or a new one.
+   - The toolbar picks it up automatically.
+2. Add a template file for it to each website that supports it.
+   - Websites without one show **no template**.
+
+## Tests
+
+```
+node tests/run-tests.mjs            # headless Chrome; add --verbose for every test
+```
+
+You can also open `tests/index.html` (engine) and `tests/app.html` (UI) in Chrome.
+
+- `tests/legacy/script/` holds the original v1 renderers, unchanged.
+  - The parity tests run them side by side with the new engine on every sample input.
+  - Website A's output must match byte for byte.
+- The only intentional differences:
+  - hierarchical grouping of nested headings in Inner, Left Image and Right Image;
+  - escaping of `<`, `>` (and `"` in attributes) in titles.

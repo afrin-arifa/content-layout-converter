@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Content Layout Converter – Tests</title>
+    <style>
+        body { font-family: monospace; margin: 20px; background: #fff; color: #111; }
+        #report { white-space: pre-wrap; }
+    </style>
+</head>
+
+<body>
+    <h1>Content Layout Converter – Tests</h1>
+    <div id="report">Running…</div>
+
+    <!-- Fixtures -->
+    <script src="fixtures.js"></script>
+    <script src="fixtures/sangen-blog-reference.js"></script>
+    <script src="fixtures/sangen-faq-reference.js"></script>
+    <script src="fixtures/sangen-inner-reference.js"></script>
+    <script src="sangen-inner-input.js"></script>
+    <script src="fixtures/optimal-inner-reference.js"></script>
+    <script src="optimal-inner-input.js"></script>
+    <script src="fixtures/concept-inner-reference.js"></script>
+    <script src="concept-inner-input.js"></script>
+    <script src="fixtures/concept-blog-reference.js"></script>
+    <script src="concept-blog-input.js"></script>
+    <script src="fixtures/csrm-inner-reference.js"></script>
+    <script src="csrm-inner-input.js"></script>
+    <script src="fixtures/csrm-blog-reference.js"></script>
+    <script src="csrm-blog-input.js"></script>
+    <script src="fixtures/assure-inner-reference.js"></script>
+    <script src="fixtures/assure-image-assets.js"></script>
+    <script src="assure-inner-input.js"></script>
+    <script src="fixtures/assure-list-table-reference.js"></script>
+    <script src="fixtures/assure-product-card-reference.js"></script>
+    <script src="fixtures/assure-process-card-reference.js"></script>
+    <script src="fixtures/barnomala-blog-reference.js"></script>
+    <script src="fixtures/barnomala-image-assets.js"></script>
+    <script src="barnomala-blog-input.js"></script>
+    <script src="fixtures/barnomala-inner-reference.js"></script>
+    <script src="barnomala-inner-input.js"></script>
+    <script src="fixtures/frhajj-inner-reference.js"></script>
+    <script src="fixtures/frhajj-image-assets.js"></script>
+    <script src="frhajj-inner-input.js"></script>
+    <script src="fixtures/frhajj-process-card-reference.js"></script>
+    <script src="fixtures/saif-inner-reference.js"></script>
+    <script src="saif-inner-input.js"></script>
+    <script src="fixtures/saif-blog-reference.js"></script>
+    <script src="saif-blog-input.js"></script>
+    <script src="fixtures/kms-blog-reference.js"></script>
+    <script src="kms-blog-input.js"></script>
+    <script src="fixtures/kms-inner-reference.js"></script>
+    <script src="kms-inner-input.js"></script>
+    <script src="fixtures/trendy-blog-reference.js"></script>
+    <script src="trendy-blog-input.js"></script>
+    <script src="fixtures/trendy-inner-reference.js"></script>
+    <script src="trendy-inner-input.js"></script>
+    <script src="fixtures/propertychai-inner-reference.js"></script>
+    <script src="propertychai-inner-input.js"></script>
+    <script src="fixtures/propertychai-blog-reference.js"></script>
+    <script src="propertychai-blog-input.js"></script>
+    <script src="fixtures/zihantech-inner-reference.js"></script>
+    <script src="zihantech-inner-input.js"></script>
+    <script src="fixtures/zihantech-blog-reference.js"></script>
+    <script src="zihantech-blog-input.js"></script>
+    <script src="fixtures/frhajj-blog-reference.js"></script>
+    <script src="frhajj-blog-input.js"></script>
+
+    <!-- Legacy v1 renderers (baseline for parity tests) -->
+    <script src="legacy/script/utils.js"></script>
+    <script src="legacy/script/parser.js"></script>
+    <script src="legacy/script/renderers-common.js"></script>
+    <script src="legacy/script/template-mapper.js"></script>
+    <script src="legacy/script/renderers/inner.js"></script>
+    <script src="legacy/script/renderers/blog.js"></script>
+    <script src="legacy/script/renderers/faq.js"></script>
+    <script src="legacy/script/renderers/blog-faq.js"></script>
+    <script src="legacy/script/renderers/ul.js"></script>
+    <script src="legacy/script/renderers/ol.js"></script>
+    <script src="legacy/script/renderers/table.js"></script>
+    <script src="legacy/script/renderers/image-left.js"></script>
+    <script src="legacy/script/renderers/image-right.js"></script>
+    <script src="legacy/script/renderers/no-image.js"></script>
+    <script src="legacy-harness.js"></script>
+
+    <!-- New core -->
+    <script src="../core/utils.js"></script>
+    <script src="../core/modes.js"></script>
+    <script src="../core/parser.js"></script>
+    <script src="../core/section-grouper.js"></script>
+    <script src="../core/content-normalizer.js"></script>
+    <script src="../core/list-table-renderers.js"></script>
+    <script src="../core/content-conventions.js"></script>
+    <script src="../core/faq-sections.js"></script>
+    <script src="../core/faq-renderer.js"></script>
+    <script src="../core/site-registry.js"></script>
+    <script src="../core/site-loader.js"></script>
+    <script src="../core/dom-template-mapper.js"></script>
+    <script src="../core/paste-sanitizer.js"></script>
+    <script src="../core/template-engine.js"></script>
+    <script src="../sites/registry.js"></script>
+
+    <script src="test-runner.js"></script>
+    <script src="suites.js"></script>
+</body>
+
+</html>

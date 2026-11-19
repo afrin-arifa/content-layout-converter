@@ -1,0 +1,122 @@
+/*
+ * Assure Group – assuregroupbd.com.
+ *
+ * Built only from the supplied Assure Group Inner Page DOM ("Modern kitchen
+ * interior design in Dhaka, Bangladesh", tests/fixtures/assure-inner-reference.js,
+ * docs/assure-group-dom.md). The Inner Page FAQ uses the Bootstrap accordion
+ * embedded in that same DOM.
+ *
+ * UL / OL / Table: the supplied Assure Group list and table structures
+ * (ul.ul-style-dark, ol.ul-style-dark, .table-responsive >
+ * table.table.table-bordered with th.align-middle on the last header cell),
+ * through the shared renderers.
+ *
+ * Product Card: the supplied card section ("Complete kitchen interior design
+ * and execution services in Dhaka": .interior-card cards).
+ *
+ * Process Card: the supplied process section ("Our kitchen interior design
+ * process": .process-card cards).
+ *
+ * Blog Page, Left / Right / No Image, Blog FAQ and the other card output types
+ * (Service / Step / Common Card) stay PENDING (no DOM supplied).
+ */
+CLC.registry.registerSite({
+  id: "assuregroupbd-com",
+  label: "assuregroupbd.com",
+  domain: "assuregroupbd.com",
+
+  images: {
+    basePath: "/images/",
+  },
+
+  // a.slider-btn.d-inline-block (rel="nofollow").
+  //   "Button: <link>"                    -> link button
+  //   "Call for details" / "Call: label"  -> phone button (tel:##phone##)
+  //   "Spacing: mt-N" right before a button sets its margin class
+  buttons: {
+    link: { label: "Get a Quote", href: "/about-us/contact-us" },
+    phone: { label: "Call for Service: ##phone##", href: "tel:##phone##", number: "##phone##" },
+  },
+
+  innerPage: {
+    /*
+     * Every top-level content section has an image. Its image is, in order:
+     *   1. a pasted <picture> / <img> or an "Image: slug | alt" line,
+     *   2. this map – key: the section heading's slug (placeholders such as
+     *      ##siteName## left out), value: the image path or
+     *      { src, srcset, alt },
+     *   3. /images/{heading-slug}.webp.
+     * Card sections ("Cards:") use their card images and take a section
+     * image only from 1 or 2.
+     *
+     * The paths below are the heading-based names for the sections the DOM
+     * has no image for. They were NOT found on assuregroupbd.com (HTTP 404,
+     * checked 2026-11-17) and must be uploaded, or replaced here with an
+     * existing image (docs/assure-group-dom.md → Images).
+     */
+    sectionImages: {
+      "kitchen-interior-design-cost-in-bangladesh": "/images/kitchen-interior-design-cost-in-bangladesh.webp",
+      "small-kitchen-interior-design-for-dhaka-apartments": "/images/small-kitchen-interior-design-for-dhaka-apartments.webp",
+      "new-kitchen-interior-vs-kitchen-renovation": "/images/new-kitchen-interior-vs-kitchen-renovation.webp",
+      "kitchen-interior-design-ideas": "/images/kitchen-interior-design-ideas.webp",
+      "our-kitchen-interior-design-process": "/images/our-kitchen-interior-design-process.webp",
+      "why-choose-for-kitchen-interior-design": "/images/why-choose-for-kitchen-interior-design.webp",
+      "start-planning-your-kitchen-interior-with-us": "/images/start-planning-your-kitchen-interior-with-us.webp",
+      "faqs-about-kitchen-interior-design": "/images/faqs-about-kitchen-interior-design.webp",
+    },
+  },
+
+  placeholders: {
+    relatedWidgets: "##related-widgets##",
+  },
+
+  // Inner Page: repeated text is kept and pasted <picture> / <img> stay in
+  // their section as image blocks (hero, image rows, cards).
+  parsing: {
+    "inner-page": { keepRepeatedText: true, keepImages: true },
+    // Product Card: each card's pasted <picture> stays with that card.
+    "product-card": { keepRepeatedText: true, keepImages: true },
+    "process-card": { keepRepeatedText: true },
+  },
+
+  // Every heading (H1–H6) starts its own independent section.
+  sectionGrouping: {
+    "inner-page": "independent",
+    "inner-faq": "independent",
+    ul: "independent",
+    ol: "independent",
+    table: "independent",
+    "product-card": "independent",
+    "process-card": "independent",
+  },
+
+  domTemplate: {
+    buttonSelector: "a.slider-btn",
+    imageBasePath: "/images/",
+  },
+
+  // Undeclared components are pending (no Assure Group DOM supplied).
+  components: {
+    "inner-page": "available",
+    "inner-faq": "available",
+    ul: "available",
+    ol: "available",
+    table: "available",
+    // The supplied .interior-card section.
+    "product-card": "available",
+    // The supplied .process-card section.
+    "process-card": "available",
+  },
+
+  helpers: ["partials.js"],
+
+  templates: {
+    "inner-page": "inner-page.js",
+    "inner-faq": "inner-faq.js",
+    ul: "ul.js",
+    ol: "ol.js",
+    table: "table.js",
+    "product-card": "product-card.js",
+    "process-card": "process-card.js",
+  },
+});

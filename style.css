@@ -101,12 +101,125 @@ body {
   border-radius: 10px;
 }
 
-.g-wrap:has(#btnDomTemplate.active) .g-panels > :last-child {
+.g-wrap.is-dom-template .g-panels > :last-child {
   grid-column: 1 / -1;
   width: 100%;
 }
 
-/* FAQ Dropdown */
+/* Website selector */
+
+.g-site {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.g-site-label {
+  font-weight: bold;
+}
+
+.g-site select {
+  border: 1px solid #111;
+  border-radius: 8px;
+  padding: 9px 12px;
+  background: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+
+.g-divider {
+  width: 1px;
+  align-self: stretch;
+  background: #ccc;
+  margin: 0 4px;
+}
+
+.g-site-notice {
+  padding: 3px 8px;
+  border: 1px solid #d97706;
+  border-radius: 6px;
+  background: #fffbeb;
+  color: #92400e;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.g-site-notice[hidden] {
+  display: none;
+}
+
+.g-dropdown-menu button:disabled {
+  cursor: not-allowed;
+}
+
+#modeBadge {
+  color: #555;
+  font-size: 13px;
+}
+
+#statusMsg {
+  color: #555;
+}
+
+/* Group buttons / dropdown triggers */
+
+.g-dropdown-label {
+  color: #777;
+}
+
+.g-group-btn.active .g-dropdown-label {
+  color: #bbb;
+}
+
+.g-dropdown-value {
+  font-weight: bold;
+}
+
+/* Visually hidden, still read by screen readers (dropdown group names). */
+.g-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.g-toggle button:focus-visible,
+.g-site select:focus-visible,
+.g-action-btn:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
+/* "No template for this website" markers */
+
+.g-menu-tag {
+  display: none;
+  margin-left: 8px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: #f1f1f1;
+  color: #888;
+  font-size: 11px;
+}
+
+.g-dropdown-menu button.is-missing {
+  color: #999;
+}
+
+.g-dropdown-menu button.is-missing .g-menu-tag {
+  display: inline-block;
+}
+
+.g-group-btn.is-missing:not(.active) {
+  border-style: dashed;
+}
+
+/* Dropdowns */
 
 .g-dropdown {
   position: relative;
@@ -128,7 +241,7 @@ body {
   position: absolute;
   top: calc(100% + 6px);
   left: 0;
-  min-width: 150px;
+  min-width: 190px;
   padding: 5px;
   background: #fff;
   border: 1px solid #ccc;
@@ -143,7 +256,11 @@ body {
 }
 
 .g-dropdown-menu button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   width: 100%;
+  white-space: nowrap;
   padding: 9px 12px;
   border: none;
   background: transparent;
@@ -170,7 +287,12 @@ body {
   }
 
   .g-dropdown-menu {
-    left: auto;
-    right: 0;
+    left: 0;
+    right: auto;
+    max-width: calc(100vw - 40px);
+  }
+
+  .g-divider {
+    display: none;
   }
 }

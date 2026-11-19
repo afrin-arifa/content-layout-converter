@@ -10,49 +10,21 @@
 
 <body>
 
-    <div class="g-wrap">
+    <div class="g-wrap" id="app">
 
         <div class="g-topbar">
-            <strong>Mode:</strong>
 
-            <div class="g-toggle">
+            <label class="g-site">
+                <span class="g-site-label">Website</span>
+                <select id="siteSelect" aria-label="Website" aria-describedby="siteNotice"></select>
+            </label>
 
-                <button id="btnInner" class="active">Inner Page</button>
+            <span id="siteNotice" class="g-site-notice" role="status" hidden></span>
 
-                <button id="btnBlog">Blog</button>
+            <span class="g-divider" aria-hidden="true"></span>
 
-                <div class="g-dropdown">
-                    <button id="faqDropdownBtn" class="g-dropdown-btn">
-                        FAQ
-                        <span class="g-dropdown-arrow">▾</span>
-                    </button>
-
-                    <div id="faqDropdownMenu" class="g-dropdown-menu">
-                        <button type="button" data-mode="faq">
-                            FAQ
-                        </button>
-
-                        <button type="button" data-mode="blog-faq">
-                            Blog FAQ
-                        </button>
-                    </div>
-                </div>
-
-                <button id="btnUl">UL</button>
-
-                <button id="btnOl">OL</button>
-
-                <button id="btnTable">Table</button>
-
-                <button id="btnImageLeft">Image Left</button>
-
-                <button id="btnImageRight">Image Right</button>
-
-                <button id="btnNoImage">No Image</button>
-
-                <button id="btnDomTemplate">DOM Template</button>
-
-            </div>
+            <!-- Filled from core/modes.js by app/ui.js -->
+            <div id="modeToolbar" class="g-toggle" role="toolbar" aria-label="Output type"></div>
 
             <span id="modeBadge">Content layout</span>
         </div>
@@ -72,7 +44,7 @@
                 Clear
             </button>
 
-            <span id="statusMsg"></span>
+            <span id="statusMsg" role="status"></span>
 
         </div>
 
@@ -111,37 +83,29 @@
     </div>
 
 
-    <script src="script/utils.js"></script>
+    <!-- Shared core (website-independent) -->
+    <script src="core/utils.js"></script>
+    <script src="core/modes.js"></script>
+    <script src="core/parser.js"></script>
+    <script src="core/section-grouper.js"></script>
+    <script src="core/content-normalizer.js"></script>
+    <script src="core/list-table-renderers.js"></script>
+    <script src="core/content-conventions.js"></script>
+    <script src="core/faq-sections.js"></script>
+    <script src="core/faq-renderer.js"></script>
+    <script src="core/site-registry.js"></script>
+    <script src="core/site-loader.js"></script>
+    <script src="core/dom-template-mapper.js"></script>
+    <script src="core/paste-sanitizer.js"></script>
+    <script src="core/template-engine.js"></script>
 
-    <script src="script/parser.js"></script>
+    <!-- Registered websites (each site's files load on demand) -->
+    <script src="sites/registry.js"></script>
 
-    <script src="script/renderers-common.js"></script>
-
-    <script src="script/template-mapper.js"></script>
-
-
-    <script src="script/renderers/inner.js"></script>
-
-    <script src="script/renderers/blog.js"></script>
-
-    <script src="script/renderers/faq.js"></script>
-
-    <script src="script/renderers/blog-faq.js"></script>
-
-    <script src="script/renderers/ul.js"></script>
-
-    <script src="script/renderers/ol.js"></script>
-
-    <script src="script/renderers/table.js"></script>
-
-    <script src="script/renderers/image-left.js"></script>
-
-    <script src="script/renderers/image-right.js"></script>
-
-    <script src="script/renderers/no-image.js"></script>
-
-
-    <script src="script/main.js"></script>
+    <!-- App -->
+    <script src="app/state.js"></script>
+    <script src="app/ui.js"></script>
+    <script src="app/main.js"></script>
 
 </body>
 
