@@ -110,7 +110,7 @@
     assert.ok(labels.includes("zihantech.com.bd"));
     assert.equal(
       [...q("#siteSelect").querySelectorAll("optgroup")].map((g) => `${g.label}:${g.children.length}`).join("|"),
-      "Configured:29|Templates pending:18",
+      "Configured:30|Templates pending:17",
     );
   });
 

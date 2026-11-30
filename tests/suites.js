@@ -878,7 +878,7 @@
   test("pending websites: listed, never loaded, never generate HTML", async (assert) => {
     const pendingSites = shipped().filter((s) => s.status === "pending");
 
-    assert.equal(pendingSites.length, 18);
+    assert.equal(pendingSites.length, 17);
     assert.ok(!pendingSites.some((s) => s.folder), "pending websites have no folder");
 
     const { site, pending, failed } = await CLC.siteLoader.ensureSiteLoaded("son-ac", "..");
@@ -7182,6 +7182,70 @@
   test("Sampan Resort Blog Page FAQ mode: the DOM's FAQ section", async (assert) => {
     const faq = [...SPB_REF.querySelectorAll("section")].find((s) => s.querySelector(".accordion"));
     const { out, body } = await sampan(window.sampanBlogInput(parse(`<div class="col-lg-8">${faq.outerHTML}</div>`)), "blog-faq");
+
+    assert.equal(out.status, "Generated ✓");
+    assert.equal(canon(body.firstElementChild), canon(faq));
+  });
+
+  /* ---------- For a Place to Live Blog Page (abit: blog/smart-home-devices-for-renters.html) ---------- */
+
+  const PL = "foraplacetolive-com";
+  const PLB_REF = parse(window.PLACETOLIVE_BLOG_REFERENCE);
+
+  async function placetolive(html = window.placetoliveBlogInput(PLB_REF), mode = "blog-page") {
+    await CLC.siteLoader.ensureSiteLoaded(PL, "..");
+    const out = CLC.engine.generate({ site: PL, mode, html, text: "" });
+
+    return { out, body: parse(out.html) };
+  }
+
+  test("For a Place to Live: configured from its own folder; Blog Page and its FAQ ready, every other component pending", async (assert) => {
+    const { pending, failed } = await CLC.siteLoader.ensureSiteLoaded(PL, "..");
+
+    assert.equal(pending, false);
+    assert.equal(failed.length, 0, `failed: ${failed.join(", ")}`);
+    assert.equal(CLC.registry.getListing(PL).domain, "foraplacetolive.com");
+    const ready = ["blog-page", "blog-faq"];
+
+    ready.forEach((mode) => assert.equal(CLC.registry.getComponentStatus(PL, mode), "ready", mode));
+    CLC.modes.all().filter((m) => ![...ready, "dom-template"].includes(m.id)).forEach((mode) =>
+      assert.equal(CLC.registry.getComponentStatus(PL, mode.id), "pending", mode.id));
+  });
+
+  test("For a Place to Live Blog Page vs source DOM: identical (article, tables, notes, subsections, pictures, CTA, FAQ, sidebar)", async (assert) => {
+    const { out, body } = await placetolive();
+    const expected = window.placetoliveBlogExpected(PLB_REF);
+    const column = (el) => el.querySelector(".col-md-10.col-lg-8");
+
+    assert.equal(out.status, "Generated ✓");
+    assert.equal(checkBalanced(out.html), null);
+    [...column(expected).children].forEach((part, n) =>
+      assert.equal(canon(column(body).children[n] || "-"), canon(part), `part ${n + 1}: ${(part.querySelector("h1,h2,h3,.cta-heading") || part).textContent.trim().slice(0, 40)}`));
+    assert.equal(canon(body.firstElementChild), canon(expected.firstElementChild), "the whole blog");
+    assert.ok(out.html.endsWith("</div>\n##related-widgets##"));
+  });
+
+  test("For a Place to Live Blog Page: defaults (article picture, button, sidebar), lists, note margins, unsafe input", async (assert) => {
+    const { out, body } = await placetolive("<h1>Renting <b>tips</b></h1><p>a</p><p>b</p><h2>One</h2><p>d</p><ul><li>x</li></ul><p>Note: check</p><p>Call: Call Now</p>" +
+      '<h2>Bad</h2><p><a href="javascript:alert(1)" onclick="x()">bad</a></p>', "blog-page");
+    const article = body.querySelector("article");
+    const one = body.querySelector("section");
+
+    assert.equal(norm(article.querySelector("h1")), norm('<h1>Renting <span class="text-green">tips</span></h1>'));
+    assert.equal(article.querySelector("img").getAttribute("src"), "/images/renting-tips.webp");
+    assert.ok(article.querySelector("p + picture.img-box.d-block.mb-3 + p"), "after the first paragraph");
+    assert.equal(norm(article.querySelector("a")), norm('<a href="/about-us/contact-us" class="btn-default mt-2" rel="nofollow">Contact Our Experts</a>'));
+    assert.equal(one.querySelector("ul").className, "square-list");
+    assert.equal(one.querySelector("blockquote").className, "highlighted-note mt-3");
+    assert.equal(norm(one.querySelector("a")), norm('<a href="tel:##phone##" class="btn-default mt-2" rel="nofollow">Call Now: ##phone##</a>'));
+    assert.equal(body.querySelector(".sidebar-widget .small-heading").textContent, "Need Smart Rental Housing in Houston?");
+    assert.notIncludes(out.html, "javascript:");
+    assert.notIncludes(out.html, "onclick");
+  });
+
+  test("For a Place to Live Blog Page FAQ mode: the DOM's FAQ section", async (assert) => {
+    const faq = [...PLB_REF.querySelectorAll("section")].find((s) => s.querySelector(".accordion"));
+    const { out, body } = await placetolive(window.placetoliveBlogInput(parse(`<div class="col-lg-8">${faq.outerHTML}</div>`)), "blog-faq");
 
     assert.equal(out.status, "Generated ✓");
     assert.equal(canon(body.firstElementChild), canon(faq));

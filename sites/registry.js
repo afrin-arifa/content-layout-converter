@@ -97,6 +97,7 @@
     "hijazhajjnumrah.com": { folder: "sites/hijazhajjnumrah-com" },
     "hajjwithaysha.com": { folder: "sites/hajjwithaysha-com" },
     "sampanresort.com": { folder: "sites/sampanresort-com" },
+    "foraplacetolive.com": { folder: "sites/foraplacetolive-com" },
   };
 
   [
