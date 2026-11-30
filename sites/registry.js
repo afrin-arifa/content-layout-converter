@@ -91,6 +91,7 @@
     "conspert.com": { folder: "sites/conspert-com" },
     "pestcontrolbd.com": { folder: "sites/pestcontrolbd-com" },
     "pestncontrol.com": { folder: "sites/pestncontrol-com" },
+    "abpowerbd.com": { folder: "sites/abpowerbd-com" },
   };
 
   [

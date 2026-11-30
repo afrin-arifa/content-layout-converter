@@ -877,7 +877,7 @@
   test("pending websites: listed, never loaded, never generate HTML", async (assert) => {
     const pendingSites = shipped().filter((s) => s.status === "pending");
 
-    assert.equal(pendingSites.length, 24);
+    assert.equal(pendingSites.length, 23);
     assert.ok(!pendingSites.some((s) => s.folder), "pending websites have no folder");
 
     const { site, pending, failed } = await CLC.siteLoader.ensureSiteLoaded("son-ac", "..");
@@ -6761,6 +6761,113 @@
   test("pestncontrol.com Inner Page FAQ mode: the DOM's FAQ section (Bangla boxes bn-font)", async (assert) => {
     const faq = [...PNI_REF.children].find((part) => part.querySelector(".accordion"));
     const { out, body } = await pestn(window.pestncontrolInnerInput(parse(faq.outerHTML)), "inner-faq");
+
+    assert.equal(out.status, "Generated ✓");
+    assert.equal(canon(body.firstElementChild), canon(faq));
+  });
+
+  /* ---------- AB Power Inner Page (abit: service and solution/switchgear-installation.html) ---------- */
+
+  const AB = "abpowerbd-com";
+  const ABI_REF = parse(window.ABPOWER_INNER_REFERENCE);
+
+  async function abpower(html = window.abpowerInnerInput(ABI_REF), mode = "inner-page") {
+    await CLC.siteLoader.ensureSiteLoaded(AB, "..");
+    const out = CLC.engine.generate({ site: AB, mode, html, text: "" });
+
+    return { out, body: parse(out.html) };
+  }
+
+  test("AB Power: configured from its own folder; Inner / Blog Page and their FAQs ready, every other component pending", async (assert) => {
+    const { pending, failed } = await CLC.siteLoader.ensureSiteLoaded(AB, "..");
+
+    assert.equal(pending, false);
+    assert.equal(failed.length, 0, `failed: ${failed.join(", ")}`);
+    assert.equal(CLC.registry.getListing(AB).domain, "abpowerbd.com");
+    const ready = ["inner-page", "inner-faq", "blog-page", "blog-faq"];
+
+    ready.forEach((mode) => assert.equal(CLC.registry.getComponentStatus(AB, mode), "ready", mode));
+    CLC.modes.all().filter((m) => ![...ready, "dom-template"].includes(m.id)).forEach((mode) =>
+      assert.equal(CLC.registry.getComponentStatus(AB, mode.id), "pending", mode.id));
+  });
+
+  test("AB Power Inner Page vs source DOM: every part identical (hero, cards, ol, image row, lists, ##common-cta##, FAQ)", async (assert) => {
+    const { out, body } = await abpower();
+    const expected = window.abpowerInnerExpected(ABI_REF);
+    const sig = (el) => [...el.children].map((p) => `${p.tagName}.${p.className}:${(p.querySelector("h1,h2,h3") || p).textContent.replace(/\s+/g, " ").trim().slice(0, 24)}`).join(" | ");
+
+    assert.equal(out.status, "Generated ✓");
+    assert.equal(checkBalanced(out.html), null);
+    assert.equal(sig(body), sig(expected), "same parts");
+    [...expected.children].forEach((part, n) => assert.equal(canon(body.children[n] || "-"), canon(part), `part ${n + 1}: ${sig({ children: [part] })}`));
+    assert.includes(out.html, "</section>\n##common-cta##\n<section");
+    assert.ok(out.html.endsWith("</section>\n##related-widgets##"));
+  });
+
+  test("AB Power Inner Page: defaults (hero image right .jpg, button, image rows in turn, plain sections), Call line, unsafe input", async (assert) => {
+    const { out, body } = await abpower("<h1>Panel work</h1><p>a</p><h2>One</h2><p>Image: one</p><p>b</p><h2>Two</h2><p>c</p><p>Call: Call Now</p>" +
+      '<h2>Three</h2><p>Image: three</p><p>d</p><h2>Bad</h2><p><a href="javascript:alert(1)" onclick="x()">bad</a></p>');
+    const [one, two, three] = body.querySelectorAll("section");
+
+    assert.ok(body.querySelector("article .col-lg-6.mb-5:not(.order-lg-last) > h1.common-heading"), "hero: image right");
+    assert.equal(norm(body.querySelector("article a")), norm('<a href="/about-us/contact-us" class="btn common-btn mt-4" rel="nofollow">Get a Free Quote</a>'));
+    assert.equal(body.querySelector("article img").getAttribute("src"), "/images/panel-work.jpg");
+    assert.ok(one.querySelector(".col-lg-6.order-lg-last"), "first image row: image left");
+    assert.ok(!two.querySelector("picture"), "no image: plain");
+    assert.ok(!three.querySelector(".order-lg-last"), "second image row: image right");
+    assert.equal(norm(two.querySelector("a")), norm('<a href="tel:##phonecode##" class="btn common-btn mt-4" rel="nofollow">Call Now: ##phone##</a>'));
+    assert.notIncludes(out.html, "javascript:");
+    assert.notIncludes(out.html, "onclick");
+  });
+
+  test("AB Power Inner Page FAQ mode: the DOM's FAQ section (Bangla boxes bn-font)", async (assert) => {
+    const faq = [...ABI_REF.children].find((part) => part.querySelector(".accordion"));
+    const { out, body } = await abpower(window.abpowerInnerInput(parse(faq.outerHTML)), "inner-faq");
+
+    assert.equal(out.status, "Generated ✓");
+    assert.equal(canon(body.firstElementChild), canon(faq));
+  });
+
+  /* ---------- AB Power Blog Page (abit: blog/solar-panel-price-bangla.html) ---------- */
+
+  const ABB_REF = parse(window.ABPOWER_BLOG_REFERENCE);
+
+  test("AB Power Blog Page vs source DOM: identical (article, solar cards, note, table, pictures, CTA, FAQ, Bangla sidebar)", async (assert) => {
+    const { out, body } = await abpower(window.abpowerBlogInput(ABB_REF), "blog-page");
+    const expected = window.abpowerBlogExpected(ABB_REF);
+    const column = (el) => el.querySelector(".col-md-10.col-lg-8");
+
+    assert.equal(out.status, "Generated ✓");
+    assert.equal(checkBalanced(out.html), null);
+    [...column(expected).children].forEach((part, n) =>
+      assert.equal(canon(column(body).children[n] || "-"), canon(part), `part ${n + 1}: ${(part.querySelector("h1,h2,h3,h4,.large-heading") || part).textContent.trim().slice(0, 40)}`));
+    assert.equal(canon(body.firstElementChild), canon(expected.firstElementChild), "the whole blog");
+    assert.ok(out.html.endsWith("</div>\n##related-widgets##"));
+  });
+
+  test("AB Power Blog Page: defaults (article picture after the first paragraph, button, sidebar), Bangla heading without a slug, unsafe input", async (assert) => {
+    const { out, body } = await abpower("<h1>Generator price</h1><p>a</p><p>b</p><h2>One</h2><p>d</p><p>Call: ফোন করুন</p>" +
+      '<p><a href="javascript:alert(1)" onclick="x()">bad</a></p>', "blog-page");
+    const article = body.querySelector("article");
+
+    assert.equal(article.querySelector("img").getAttribute("src"), "/images/generator-price.webp");
+    assert.ok(article.querySelector("p + picture.d-block.mb-5 + p"), "after the first paragraph");
+    assert.equal(norm(article.querySelector("a")), norm('<a href="/about-us/contact-us" class="btn common-btn mt-3" rel="nofollow">আজই যোগাযোগ করুন !</a>'));
+    assert.equal(norm(body.querySelector("section a")), norm('<a href="tel:##phonecode##" class="btn common-btn mt-3" rel="nofollow">ফোন করুন: ##phone-bn##</a>'));
+    assert.equal(body.querySelector(".sidebar-widget .small-heading").textContent, "আজই সোলারে সেভিং শুরু করুন");
+    assert.notIncludes(out.html, "javascript:");
+    assert.notIncludes(out.html, "onclick");
+
+    const bangla = (await abpower("<h1>সোলার</h1><p>a</p>", "blog-page")).body;
+
+    assert.ok(!bangla.querySelector("article picture"), "no slug: no default picture");
+  });
+
+  test("AB Power Blog Page FAQ mode: the DOM's FAQ section", async (assert) => {
+    const faq = [...ABB_REF.querySelectorAll("section")].find((s) => s.querySelector(".accordion"));
+    const html = `<h3>${faq.querySelector("h3").innerHTML}</h3>` +
+      [...faq.querySelectorAll(".accordion > .card")].map((c) => `<h4>${c.querySelector("button").textContent.trim()}</h4>${c.querySelector(".card-body").innerHTML}`).join("");
+    const { out, body } = await abpower(html, "blog-faq");
 
     assert.equal(out.status, "Generated ✓");
     assert.equal(canon(body.firstElementChild), canon(faq));
