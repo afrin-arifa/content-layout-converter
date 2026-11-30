@@ -383,9 +383,10 @@
     assert.equal(CLC.registry.getListing("test-other"), null);
   });
 
-  test("registry: gtmconsultancybd, hajjwithaysha and ctbinfo are pending websites", async (assert) => {
+  test("registry: hajjwithaysha and ctbinfo are pending websites (gtmconsultancybd is configured)", async (assert) => {
+    assert.equal(CLC.registry.getListing("gtmconsultancybd-com").status, "configured", "gtmconsultancybd: its own folder");
+
     const added = {
-      "gtmconsultancybd-com": "gtmconsultancybd.com",
       "hajjwithaysha-com": "hajjwithaysha.com",
       "ctbinfo-com": "ctbinfo.com",
     };
@@ -876,7 +877,7 @@
   test("pending websites: listed, never loaded, never generate HTML", async (assert) => {
     const pendingSites = shipped().filter((s) => s.status === "pending");
 
-    assert.equal(pendingSites.length, 33);
+    assert.equal(pendingSites.length, 28);
     assert.ok(!pendingSites.some((s) => s.folder), "pending websites have no folder");
 
     const { site, pending, failed } = await CLC.siteLoader.ensureSiteLoaded("son-ac", "..");
@@ -5938,6 +5939,537 @@
     assert.equal(canon(baMain((await barnomalaBlog()).body)), canon(baMain(BA_EXPECTED)), "Barnomala Blog Page unchanged");
   });
 
+  /* ---------- Dr. Tariq Akhtar Khan Blog Page (DOM pasted on 2026-11-30) ---------- */
+
+  const DT = "drtariqakhtarkhan-com";
+  const DT_REF = parse(window.DRTARIQ_BLOG_REFERENCE);
+
+  async function drtariq(html = window.drtariqBlogInput(DT_REF), mode = "blog-page") {
+    await CLC.siteLoader.ensureSiteLoaded(DT, "..");
+    const out = CLC.engine.generate({ site: DT, mode, html, text: "" });
+
+    return { out, body: parse(out.html) };
+  }
+
+  test("Dr. Tariq: configured from its own folder; Blog / Inner Page (+ FAQ), Service Card, UL, OL, Table ready, every other component pending", async (assert) => {
+    const { pending, failed } = await CLC.siteLoader.ensureSiteLoaded(DT, "..");
+    const listing = CLC.registry.getListing(DT);
+
+    assert.equal(pending, false);
+    assert.equal(failed.length, 0, `failed: ${failed.join(", ")}`);
+    assert.equal(listing.status, "configured");
+    assert.equal(listing.domain, "drtariqakhtarkhan.com");
+    const ready = ["blog-page", "blog-faq", "inner-page", "inner-faq", "service-card", "ul", "ol", "table"];
+
+    ready.forEach((mode) => assert.equal(CLC.registry.getComponentStatus(DT, mode), "ready", mode));
+    CLC.modes.all().filter((m) => ![...ready, "dom-template"].includes(m.id)).forEach((mode) => {
+      assert.equal(CLC.registry.getComponentStatus(DT, mode.id), "pending", mode.id);
+      assert.includes(CLC.engine.generate({ site: DT, mode: mode.id, html: "<h2>A</h2><p>b</p>", text: "" }).html, "<!--", `${mode.id}: comment, no HTML`);
+    });
+  });
+
+  test("Dr. Tariq Blog Page vs supplied DOM: identical (article, sections, numbered causes, tables, FAQ, disclaimer, sidebar)", async (assert) => {
+    const { out, body } = await drtariq();
+    const expected = window.drtariqBlogExpected(DT_REF);
+    const column = (el) => el.querySelector(".col-md-10.col-lg-8");
+
+    assert.equal(out.status, "Generated ✓");
+    assert.equal(checkBalanced(out.html), null);
+    [...column(expected).children].forEach((part, n) =>
+      assert.equal(canon(column(body).children[n] || "-"), canon(part), `part ${n + 1}: ${(part.querySelector("h1,h2,h3") || part).textContent.trim().slice(0, 40)}`));
+    assert.equal(canon(body.firstElementChild), canon(expected.firstElementChild), "the whole blog");
+    assert.ok(out.html.endsWith("</div>\n##related-widgets##"));
+  });
+
+  test("Dr. Tariq Blog Page: heading highlights, defaults, phone label, unsafe input", async (assert) => {
+    const { out, body } = await drtariq(
+      "<h1>Piles treatment</h1><p>a</p><p>b</p><p>c</p><h2><b>Causes of</b> piles</h2><p>Call for details</p>" +
+        '<h2><b>All bold</b></h2><p><a href="javascript:alert(1)" onclick="x()">bad</a></p>',
+    );
+    const article = body.querySelector("article");
+
+    assert.equal(article.querySelector("h1").innerHTML, "Piles treatment");
+    assert.equal(article.querySelector("picture img").getAttribute("src"), "/images/piles-treatment.webp", "the H1's slug image");
+    assert.ok(article.querySelector("p:nth-of-type(2) + picture"), "after the first two paragraphs");
+    assert.ok(!article.querySelector("picture img").hasAttribute("loading"), "article image eager");
+    assert.equal(norm(article.querySelector(".mt-4 a")), norm('<a href="/about-us/contact-us" class="main-btn" rel="nofollow">Book an Appointment<img src="/images/theme-icon/main-btn-arrow.svg" alt="Main Button Arrow Icon" class="ml-3" width="10" height="16"></a>'));
+    const [causes, bold] = body.querySelectorAll("section");
+
+    assert.equal(causes.querySelector("h2").innerHTML, '<span class="secondary-color">Causes of</span> piles');
+    assert.includes(causes.querySelector("a.main-btn").outerHTML, 'href="tel:##phone##"');
+    assert.includes(causes.querySelector("a.main-btn").textContent, "Consult with the Doctor: ##phone##");
+    assert.equal(bold.querySelector("h2").innerHTML, "All bold", "a heading bold throughout: no highlight");
+    assert.equal(body.querySelector(".sidebar-widget .small-heading").textContent, "Get Expert Colorectal Care", "config sidebar");
+    assert.includes(out.html, '<div class="container">##disclaimer-en##</div>');
+    assert.notIncludes(out.html, "javascript:");
+    assert.notIncludes(out.html, "onclick");
+  });
+
+  test("Dr. Tariq Blog Page FAQ mode: the DOM's FAQ section (div.mb-4, .card accordion, bn-font, first open)", async (assert) => {
+    const faq = [...DT_REF.querySelectorAll("section")].find((s) => s.querySelector(".accordion"));
+    const html = `<h2>${faq.querySelector("h2").innerHTML.replace(/<span class="secondary-color">/g, "<b>").replace(/<\/span>/g, "</b>")}</h2><p>${faq.querySelector(".mb-4 p").innerHTML}</p>` +
+      [...faq.querySelectorAll(".card")].map((c) => `<h3>${c.querySelector("button").textContent.trim()}</h3><p>${c.querySelector(".card-body").innerHTML.trim()}</p>`).join("");
+    const { out, body } = await drtariq(html, "blog-faq");
+    const expected = window.drtariqBlogExpected(parse(faq.outerHTML));
+
+    assert.equal(out.status, "Generated ✓");
+    assert.equal(canon(body.firstElementChild), canon(expected.firstElementChild));
+  });
+
+  /* ---------- Dr. Tariq Akhtar Khan Inner Page (DOM pasted on 2026-11-30) ---------- */
+
+  const DTI_REF = parse(window.DRTARIQ_INNER_REFERENCE);
+  const dtPart = (part) => `${part.tagName.toLowerCase()}.${part.className} ${(part.querySelector("h1,h2,h3") || part).textContent.trim().slice(0, 40)}`;
+
+  test("Dr. Tariq Inner Page vs supplied DOM: every part identical (hero, full-width, services, subsections, image row, centred, FAQ)", async (assert) => {
+    const { out, body } = await drtariq(window.drtariqInnerInput(DTI_REF), "inner-page");
+    const expected = window.drtariqInnerExpected(DTI_REF);
+
+    assert.equal(out.status, "Generated ✓");
+    assert.equal(checkBalanced(out.html), null);
+    assert.equal([...body.children].map(dtPart).join(" | "), [...expected.children].map(dtPart).join(" | "), "same parts in order");
+    [...expected.children].forEach((part, n) => assert.equal(canon(body.children[n] || "-"), canon(part), `part ${n + 1}: ${dtPart(part)}`));
+    assert.ok(out.html.endsWith("</section>\n##related-widgets##"));
+  });
+
+  test("Dr. Tariq Inner Page: defaults (phone button, slug images, image row), service columns, unsafe input", async (assert) => {
+    const { out, body } = await drtariq(
+      "<h1>Piles treatment</h1><p>a</p><h2><b>Causes</b> of piles</h2><p>b</p>" +
+        "<h2>Conditions</h2><p>Services:</p><h3>One</h3><p>1</p><h3>Two</h3><p>2</p><h3>Three</h3><p>3</p>" +
+        '<h2>Bad</h2><p><a href="javascript:alert(1)" onclick="x()">bad</a></p>',
+      "inner-page",
+    );
+    const hero = body.querySelector("article");
+
+    assert.includes(hero.querySelector("a.main-btn").outerHTML, 'href="tel:##phonecode##"');
+    assert.includes(hero.querySelector("a.main-btn").textContent, "Call for Appointment: ##phone##");
+    assert.equal(hero.querySelector(".img-box img").getAttribute("src"), "/images/piles-treatment.webp");
+    assert.equal(hero.querySelector("source").getAttribute("type"), "image/webp");
+    const causes = body.querySelector("section");
+
+    assert.equal(causes.querySelector("h2").innerHTML, '<span class="secondary-color">Causes</span> of piles');
+    assert.equal(causes.querySelector(".col-lg-6 .img-box img").getAttribute("src"), "/images/causes-of-piles.webp", "the heading's slug image");
+    assert.equal([...body.querySelectorAll(".service-box")].map((b) => b.parentElement.className).join("|"),
+      "col-md-6 col-lg-4 col-xl-3 mb-5 mb-lg-0|col-md-6 col-lg-4 col-xl-3 mb-5 mb-lg-0|col-md-6 col-lg-4 col-xl-3");
+    assert.notIncludes(out.html, "javascript:");
+    assert.notIncludes(out.html, "onclick");
+  });
+
+  test("Dr. Tariq Inner Page FAQ mode: the DOM's FAQ section (answers in <p>, disclaimer below)", async (assert) => {
+    const faq = [...DTI_REF.children].find((part) => part.querySelector(".accordion"));
+    const { out, body } = await drtariq(window.drtariqInnerInput(parse(faq.outerHTML)), "inner-faq");
+
+    assert.equal(out.status, "Generated ✓");
+    assert.equal(canon(body.firstElementChild), canon(window.drtariqInnerExpected(parse(faq.outerHTML)).firstElementChild));
+  });
+
+  /* ---------- Dr. Siraj Inner Page (sirajbd-inr.html skeleton) ---------- */
+
+  const DS = "drsirajbd-com";
+  const DS_REF = parse(window.DRSIRAJ_INNER_REFERENCE);
+
+  async function drsiraj(html = window.drsirajInnerInput(DS_REF), mode = "inner-page") {
+    await CLC.siteLoader.ensureSiteLoaded(DS, "..");
+    const out = CLC.engine.generate({ site: DS, mode, html, text: "" });
+
+    return { out, body: parse(out.html) };
+  }
+
+  test("Dr. Siraj: configured from its own folder; Inner / Blog Page and their FAQs ready, every other component pending", async (assert) => {
+    const { pending, failed } = await CLC.siteLoader.ensureSiteLoaded(DS, "..");
+
+    assert.equal(pending, false);
+    assert.equal(failed.length, 0, `failed: ${failed.join(", ")}`);
+    assert.equal(CLC.registry.getListing(DS).domain, "drsirajbd.com");
+    const ready = ["inner-page", "inner-faq", "blog-page", "blog-faq"];
+
+    ready.forEach((mode) => assert.equal(CLC.registry.getComponentStatus(DS, mode), "ready", mode));
+    CLC.modes.all().filter((m) => ![...ready, "dom-template"].includes(m.id)).forEach((mode) =>
+      assert.equal(CLC.registry.getComponentStatus(DS, mode.id), "pending", mode.id));
+  });
+
+  test("Dr. Siraj Inner Page vs supplied DOM: every part identical (hero, image rows, full width, steps, centred, ##common-cta##, FAQ)", async (assert) => {
+    const { out, body } = await drsiraj();
+    const expected = window.drsirajInnerExpected(DS_REF);
+    const sig = (el) => [...el.children].map((p) => `${p.tagName}.${p.className}:${(p.querySelector("h1,h2,h3") || p).textContent.trim().slice(0, 24)}`).join(" | ");
+
+    assert.equal(out.status, "Generated ✓");
+    assert.equal(checkBalanced(out.html), null);
+    assert.equal(sig(body), sig(expected), "same parts, backgrounds in turn");
+    [...expected.children].forEach((part, n) => assert.equal(canon(body.children[n] || "-"), canon(part), `part ${n + 1}: ${part.className} ${(part.querySelector("h1,h2,h3") || part).textContent.trim().slice(0, 30)}`));
+    assert.includes(out.html, "</section>\n##common-cta##\n<section", "##common-cta## where the DOM has it");
+    assert.ok(out.html.endsWith("</section>\n##related-widgets##"));
+  });
+
+  test("Dr. Siraj Inner Page: defaults (hero image left .jpg, button, slug images, sides and backgrounds in turn), phone button, unsafe input", async (assert) => {
+    const { out, body } = await drsiraj("<h1>Skin care</h1><p>a</p><h2>One</h2><p>b</p><h2>Two</h2><p>c</p><h2>Three</h2><p>Full width</p><p>Call for details</p>" +
+      '<h2>Bad</h2><p><a href="javascript:alert(1)" onclick="x()">bad</a></p>');
+    const [one, two, three, four] = body.querySelectorAll("section");
+
+    assert.ok(body.querySelector("article .col-lg-6.order-lg-last > .border-line > h1.theme-heading"), "hero: image left");
+    assert.equal(norm(body.querySelector("article a")), norm('<a href="/about-me/contact-us" class="theme-btn mt-4" rel="nofollow">Book An Appointment</a>'));
+    assert.equal(body.querySelector("article img").getAttribute("src"), "/images/skin-care.jpg");
+    assert.equal([one, two, three, four].map((s) => s.className).join("|"), "padding-top-bottom bg-green|padding-top-bottom|padding-top-bottom hexagon-bg|padding-top-bottom");
+    assert.ok(one.querySelector(".col-lg-7.mb-5 + .col-lg-5 > picture"), "first image row: image right");
+    assert.ok(two.querySelector(".col-lg-6.order-lg-last + .col-lg-6.col-xl-5"), "second: image left");
+    assert.equal(norm(three.querySelector("a")), norm('<a href="tel:##phonecode##" class="theme-btn mt-4" rel="nofollow">Consult with an Expert: ##phone##</a>'));
+    assert.includes(out.html, "##common-cta##\n##related-widgets##", "the CTA placeholder at the end without a line");
+    assert.notIncludes(out.html, "javascript:");
+    assert.notIncludes(out.html, "onclick");
+  });
+
+  test("Dr. Siraj Inner Page FAQ mode: the DOM's FAQ section", async (assert) => {
+    const faq = [...DS_REF.children].find((part) => part.querySelector(".accordion"));
+    const { out, body } = await drsiraj(window.drsirajInnerInput(parse(faq.outerHTML)), "inner-faq");
+
+    assert.equal(out.status, "Generated ✓");
+    assert.equal(canon(body.firstElementChild), canon(faq));
+  });
+
+  /* ---------- Dr. Siraj Blog Page (DOM pasted on 2026-11-30) ---------- */
+
+  const DSB_REF = parse(window.DRSIRAJ_BLOG_REFERENCE);
+
+  test("Dr. Siraj Blog Page vs supplied DOM: identical (article, sections, step sub-headings, table, pictures, FAQ, disclaimer, sidebar)", async (assert) => {
+    const { out, body } = await drsiraj(window.drsirajBlogInput(DSB_REF), "blog-page");
+    const expected = window.drsirajBlogExpected(DSB_REF);
+    const column = (el) => el.querySelector(".col-lg-8.col-md-10");
+
+    assert.equal(out.status, "Generated ✓");
+    assert.equal(checkBalanced(out.html), null);
+    [...column(expected).children].forEach((part, n) =>
+      assert.equal(canon(column(body).children[n] || "-"), canon(part), `part ${n + 1}: ${(part.querySelector("h1,h2,h3") || part).textContent.trim().slice(0, 40)}`));
+    assert.equal(canon(body.firstElementChild), canon(expected.firstElementChild), "the whole blog");
+    assert.ok(out.html.endsWith("</div>\n##related-widgets##"));
+  });
+
+  test("Dr. Siraj Blog Page: defaults (article picture .jpg, phone button, sidebar), headings, unsafe input", async (assert) => {
+    const { out, body } = await drsiraj("<h1>Acne care</h1><p>a</p><p>b</p><p>c</p><h2>Causes</h2><p>d</p><h3>Tips</h3><p>e</p>" +
+      '<p><a href="javascript:alert(1)" onclick="x()">bad</a></p>', "blog-page");
+    const article = body.querySelector("article");
+
+    assert.equal(article.querySelector("img").getAttribute("src"), "/images/acne-care.jpg");
+    assert.equal(article.querySelectorAll("source")[1].getAttribute("srcset"), "/images/acne-care.webp");
+    assert.ok(article.querySelector("p:nth-of-type(2) + picture"), "after the first two paragraphs");
+    assert.equal(norm(article.querySelector(":scope > a")), norm('<a href="tel:##phonecode##" class="theme-btn" rel="nofollow">Book Appointment</a>'));
+    assert.ok(body.querySelector("section > .border-line > h2.theme-heading"), "H2 in .border-line");
+    assert.ok(body.querySelector("section > h3:first-child"), "H3 plain");
+    assert.equal(body.querySelector(".sidebar-widget .small-heading").textContent, "Need Expert Advice?");
+    assert.notIncludes(out.html, "javascript:");
+    assert.notIncludes(out.html, "onclick");
+  });
+
+  test("Dr. Siraj Blog Page FAQ mode: the DOM's FAQ section", async (assert) => {
+    const faq = [...DSB_REF.querySelectorAll("section")].find((s) => s.querySelector(".accordion"));
+    const html = `<h2>${faq.querySelector("h2").innerHTML}</h2>${faq.querySelector(":scope > p").outerHTML}` +
+      [...faq.querySelectorAll(".faq-box")].map((b) => `<h3>${b.querySelector(".faq-title").textContent.trim()}</h3>${b.querySelector(".faq-body").innerHTML}`).join("");
+    const { out, body } = await drsiraj(html, "blog-faq");
+
+    assert.equal(out.status, "Generated ✓");
+    assert.equal(canon(body.firstElementChild), canon(faq));
+  });
+
+  /* ---------- Shivas Global Inner Page (DOM pasted on 2026-11-30) ---------- */
+
+  const SG2 = "shivasglobal-com";
+  const SGI_REF = parse(window.SHIVAS_INNER_REFERENCE);
+
+  async function shivas(html = window.shivasInnerInput(SGI_REF), mode = "inner-page") {
+    await CLC.siteLoader.ensureSiteLoaded(SG2, "..");
+    const out = CLC.engine.generate({ site: SG2, mode, html, text: "" });
+
+    return { out, body: parse(out.html) };
+  }
+
+  test("Shivas Global: configured from its own folder; Inner / Blog Page and their FAQs ready, every other component pending", async (assert) => {
+    const { pending, failed } = await CLC.siteLoader.ensureSiteLoaded(SG2, "..");
+
+    assert.equal(pending, false);
+    assert.equal(failed.length, 0, `failed: ${failed.join(", ")}`);
+    assert.equal(CLC.registry.getListing(SG2).domain, "shivasglobal.com");
+    const ready = ["inner-page", "inner-faq", "blog-page", "blog-faq"];
+
+    ready.forEach((mode) => assert.equal(CLC.registry.getComponentStatus(SG2, mode), "ready", mode));
+    CLC.modes.all().filter((m) => ![...ready, "dom-template"].includes(m.id)).forEach((mode) =>
+      assert.equal(CLC.registry.getComponentStatus(SG2, mode.id), "pending", mode.id));
+  });
+
+  test("Shivas Global Inner Page vs supplied DOM: every part identical (hero, image rows, centred, full width, cards, CTA, FAQ)", async (assert) => {
+    const { out, body } = await shivas();
+    const expected = window.shivasInnerExpected(SGI_REF);
+    const sig = (el) => [...el.children].map((p) => `${p.tagName}.${p.className}:${(p.querySelector("h1,h2,h3,.cta-heading") || p).textContent.trim().slice(0, 24)}`).join(" | ");
+
+    assert.equal(out.status, "Generated ✓");
+    assert.equal(checkBalanced(out.html), null);
+    assert.equal(sig(body), sig(expected), "same parts, backgrounds in turn");
+    [...expected.children].forEach((part, n) => assert.equal(canon(body.children[n] || "-"), canon(part), `part ${n + 1}: ${sig({ children: [part] })}`));
+    assert.ok(out.html.endsWith("</div>\n##related-widgets##"));
+  });
+
+  test("Shivas Global Inner Page: defaults (hero image right .jpg, button, slug images, sides and backgrounds in turn), phone button, unsafe input", async (assert) => {
+    const { out, body } = await shivas("<h1>Resort</h1><p>a</p><h2>One</h2><p>b</p><h2>Two</h2><p>c</p><h2>Three</h2><p>Full width</p><p>Call for details</p>" +
+      '<h2>Bad</h2><p><a href="javascript:alert(1)" onclick="x()">bad</a></p>');
+    const [one, two, three] = body.querySelectorAll("section");
+
+    assert.ok(body.querySelector("article .col-lg-6.mb-5:not(.order-lg-last) > h1.theme-heading"), "hero: image right");
+    assert.equal(norm(body.querySelector("article a")), norm('<a href="/about-us/contact-us" class="theme-btn mt-4" rel="nofollow"><span class="btn-inner">Book Your Stay</span></a>'));
+    assert.equal(body.querySelector("article img").getAttribute("src"), "/images/resort.jpg");
+    assert.equal([one, two, three].map((s) => s.className).join("|"), "padding-top-bottom bg-ash|padding-top-bottom|padding-top-bottom bg-ash");
+    assert.ok(one.querySelector(".col-lg-6.order-lg-last"), "first image row: image left");
+    assert.ok(two.querySelector(".col-lg-6.mb-5:not(.order-lg-last)"), "second: image right");
+    assert.equal(norm(three.querySelector("a")), norm('<a href="tel:##phonecode##" class="theme-btn mt-4" rel="nofollow"><span class="btn-inner">Call For Online Booking: ##phone##</span></a>'));
+    assert.notIncludes(out.html, "javascript:");
+    assert.notIncludes(out.html, "onclick");
+  });
+
+  test("Shivas Global Inner Page FAQ mode: the DOM's FAQ block", async (assert) => {
+    const faq = [...SGI_REF.children].find((part) => part.querySelector(".accordion"));
+    const { out, body } = await shivas(window.shivasInnerInput(parse(faq.outerHTML)), "inner-faq");
+
+    assert.equal(out.status, "Generated ✓");
+    assert.equal(canon(body.firstElementChild), canon(faq));
+  });
+
+  /* ---------- Shivas Global Blog Page (Bangla DOM pasted on 2026-11-30) ---------- */
+
+  const SGB_REF = parse(window.SHIVAS_BLOG_REFERENCE);
+
+  test("Shivas Global Blog Page vs supplied DOM: identical (article, sections, numbered parts in Bangla digits, small headings, FAQ, sidebar)", async (assert) => {
+    const { out, body } = await shivas(window.shivasBlogInput(SGB_REF), "blog-page");
+    const expected = window.shivasBlogExpected(SGB_REF);
+    const column = (el) => el.querySelector(".col-lg-8.col-md-10");
+
+    assert.equal(out.status, "Generated ✓");
+    assert.equal(checkBalanced(out.html), null);
+    [...column(expected).children].forEach((part, n) =>
+      assert.equal(canon(column(body).children[n] || "-"), canon(part), `part ${n + 1}: ${(part.querySelector("h1,h2,h3") || part).textContent.trim().slice(0, 40)}`));
+    assert.equal(canon(body.firstElementChild), canon(expected.firstElementChild), "the whole blog");
+    assert.ok(out.html.endsWith("</div>\n##related-widgets##"));
+  });
+
+  test("Shivas Global Blog Page: an English page drops .bn and uses 01 / ##phone##; defaults; unsafe input", async (assert) => {
+    const { out, body } = await shivas("<h1>Mobile accessories market</h1><p>a</p><p>b</p><h2>Shops</h2><p>Numbered:</p><h4>Covers</h4><p>c</p><h4>Chargers</h4><p>d</p>" +
+      '<p>Call for details</p><p><a href="javascript:alert(1)" onclick="x()">bad</a></p>', "blog-page");
+
+    assert.equal(body.firstElementChild.className, "padding-top-bottom-blog");
+    assert.equal(body.querySelector("article img").getAttribute("src"), "/images/mobile-accessories-market.jpg");
+    assert.ok(body.querySelector("article p + picture + p"), "picture after the first paragraph");
+    assert.equal([...body.querySelectorAll(".digit-style")].map((s) => s.textContent).join(","), "01,02");
+    assert.includes(out.html, "Call for Wholesale Price: ##phone##");
+    assert.notIncludes(out.html, "javascript:");
+    assert.notIncludes(out.html, "onclick");
+  });
+
+  test("Shivas Global Blog Page FAQ mode: the DOM's FAQ section", async (assert) => {
+    const faq = [...SGB_REF.querySelectorAll("section")].find((s) => s.querySelector(".accordion"));
+    const html = `<h2>${faq.querySelector("h2").innerHTML}</h2>` + [...faq.querySelectorAll(".faq-box")].map((b) => `<h3>${b.querySelector(".faq-title").textContent.trim()}</h3>${b.querySelector(".faq-body").innerHTML}`).join("");
+    const { out, body } = await shivas(html, "blog-faq");
+
+    assert.equal(out.status, "Generated ✓");
+    assert.equal(canon(body.firstElementChild), canon(faq));
+  });
+
+  /* ---------- GTM Consultancy Inner Page (DOM pasted on 2026-11-30) ---------- */
+
+  const GT = "gtmconsultancybd-com";
+  const GTI_REF = parse(window.GTM_INNER_REFERENCE);
+
+  async function gtm(html = window.gtmInnerInput(GTI_REF), mode = "inner-page") {
+    await CLC.siteLoader.ensureSiteLoaded(GT, "..");
+    const out = CLC.engine.generate({ site: GT, mode, html, text: "" });
+
+    return { out, body: parse(out.html) };
+  }
+
+  test("GTM Consultancy: configured from its own folder; Inner / Blog Page and their FAQs ready, every other component pending", async (assert) => {
+    const { pending, failed } = await CLC.siteLoader.ensureSiteLoaded(GT, "..");
+
+    assert.equal(pending, false);
+    assert.equal(failed.length, 0, `failed: ${failed.join(", ")}`);
+    assert.equal(CLC.registry.getListing(GT).domain, "gtmconsultancybd.com");
+    const ready = ["inner-page", "inner-faq", "blog-page", "blog-faq"];
+
+    ready.forEach((mode) => assert.equal(CLC.registry.getComponentStatus(GT, mode), "ready", mode));
+    CLC.modes.all().filter((m) => ![...ready, "dom-template"].includes(m.id)).forEach((mode) =>
+      assert.equal(CLC.registry.getComponentStatus(GT, mode.id), "pending", mode.id));
+  });
+
+  test("GTM Consultancy Inner Page vs supplied DOM: every part identical (hero, centred, cards, process, industries, CTA, FAQ)", async (assert) => {
+    const { out, body } = await gtm();
+    const expected = window.gtmInnerExpected(GTI_REF);
+    const sig = (el) => [...el.children].map((p) => `${p.tagName}.${p.className}:${(p.querySelector("h1,h2,h3,.cta-heading") || p).textContent.trim().slice(0, 24)}`).join(" | ");
+
+    assert.equal(out.status, "Generated ✓");
+    assert.equal(checkBalanced(out.html), null);
+    assert.equal(sig(body), sig(expected), "same parts, backgrounds in turn");
+    [...expected.children].forEach((part, n) => assert.equal(canon(body.children[n] || "-"), canon(part), `part ${n + 1}: ${sig({ children: [part] })}`));
+    assert.ok(out.html.endsWith("</section>\n##related-widgets##"));
+  });
+
+  test("GTM Consultancy Inner Page: defaults (hero image right .jpg, button, slug images, sides and backgrounds in turn), phone button, unsafe input", async (assert) => {
+    const { out, body } = await gtm("<h1>Advisory</h1><p>a</p><h2>One</h2><p>b</p><h2>Two</h2><p>c</p><h2>Three</h2><p>Full width</p><p>Call for details</p>" +
+      '<h2>Bad</h2><p><a href="javascript:alert(1)" onclick="x()">bad</a></p>');
+    const [one, two, three] = body.querySelectorAll("section");
+
+    assert.ok(body.querySelector("article .col-lg-6.mb-5:not(.order-lg-last) > h1.theme-heading"), "hero: image right");
+    assert.equal(norm(body.querySelector("article a")), norm('<a href="/about-us/contact-us" class="theme-btn mt-4" rel="nofollow"><span class="icon"></span><span class="btn-text">Book a Consultation</span></a>'));
+    assert.equal(body.querySelector("article img").getAttribute("src"), "/images/advisory.jpg");
+    assert.equal([one, two, three].map((s) => s.className).join("|"), "padding-top-bottom digital-sec|padding-top-bottom|padding-top-bottom bg-offer");
+    assert.ok(one.querySelector(".col-lg-6.order-lg-last"), "first image row: image left");
+    assert.equal(norm(three.querySelector("a")), norm('<a href="tel:##phonecode##" class="theme-btn mt-4" rel="nofollow"><span class="icon"></span><span class="btn-text">Talk to an Advisor: ##phone##</span></a>'));
+    assert.notIncludes(out.html, "javascript:");
+    assert.notIncludes(out.html, "onclick");
+  });
+
+  test("GTM Consultancy Inner Page FAQ mode: the DOM's FAQ section (Bangla boxes lang=bn)", async (assert) => {
+    const faq = [...GTI_REF.children].find((part) => part.querySelector(".accordion"));
+    const { out, body } = await gtm(window.gtmInnerInput(parse(faq.outerHTML)), "inner-faq");
+
+    assert.equal(out.status, "Generated ✓");
+    assert.equal(canon(body.firstElementChild), canon(faq));
+  });
+
+  /* ---------- GTM Consultancy Blog Page (DOM pasted on 2026-11-30) ---------- */
+
+  const GTB_REF = parse(window.GTM_BLOG_REFERENCE);
+
+  test("GTM Consultancy Blog Page vs supplied DOM: identical (article, sections with subsections, tables, note, pictures, FAQ, sidebar)", async (assert) => {
+    const { out, body } = await gtm(window.gtmBlogInput(GTB_REF), "blog-page");
+    const expected = window.gtmBlogExpected(GTB_REF);
+    const column = (el) => el.querySelector(".col-lg-8.col-md-10");
+
+    assert.equal(out.status, "Generated ✓");
+    assert.equal(checkBalanced(out.html), null);
+    [...column(expected).children].forEach((part, n) =>
+      assert.equal(canon(column(body).children[n] || "-"), canon(part), `part ${n + 1}: ${(part.querySelector("h1,h2,h3") || part).textContent.trim().slice(0, 40)}`));
+    assert.equal(canon(body.firstElementChild), canon(expected.firstElementChild), "the whole blog");
+    assert.ok(out.html.endsWith("</div>\n##related-widgets##"));
+  });
+
+  test("GTM Consultancy Blog Page: defaults (article picture .jpg, button, sidebar), headings as their own sections, unsafe input", async (assert) => {
+    const { out, body } = await gtm("<h1>Company setup</h1><p>a</p><p>b</p><p>c</p><h2>One</h2><p>d</p><h3>Two</h3><p>e</p>" +
+      '<p><a href="javascript:alert(1)" onclick="x()">bad</a></p>', "blog-page");
+    const article = body.querySelector("article");
+
+    assert.equal(article.querySelector("img").getAttribute("src"), "/images/company-setup.jpg");
+    assert.equal(article.querySelector("img").getAttribute("fetchpriority"), "high");
+    assert.ok(article.querySelector("p:nth-of-type(2) + picture"), "after the first two paragraphs");
+    assert.equal(article.querySelector("a .btn-text").textContent, "Get A Compliance Support");
+    assert.equal(body.querySelectorAll("section").length, 2, "without Subsections: every heading its own section");
+    assert.equal(body.querySelector(".sidebar-widget .small-heading").textContent, "Get Compliance Support");
+    assert.notIncludes(out.html, "javascript:");
+    assert.notIncludes(out.html, "onclick");
+  });
+
+  test("GTM Consultancy Blog Page FAQ mode: the DOM's FAQ section", async (assert) => {
+    const faq = [...GTB_REF.querySelectorAll("section")].find((s) => s.querySelector(".accordion"));
+    const html = `<h2>${faq.querySelector("h2").innerHTML}</h2>${faq.querySelector(":scope > p").outerHTML}` +
+      [...faq.querySelectorAll(".faq-box")].map((b) => `<h3>${b.querySelector(".faq-title").textContent.trim()}</h3>${b.querySelector(".faq-body").innerHTML}`).join("");
+    const { out, body } = await gtm(html, "blog-faq");
+
+    assert.equal(out.status, "Generated ✓");
+    assert.equal(canon(body.firstElementChild), canon(faq));
+  });
+
+  /* ---------- Dr. Salahuddin Blog Page (DOM pasted on 2026-11-30) ---------- */
+
+  const DSA = "drsalahuddin-com";
+  const DSA_REF = parse(window.SALAHUDDIN_BLOG_REFERENCE);
+
+  async function salahuddin(html = window.salahuddinBlogInput(DSA_REF), mode = "blog-page") {
+    await CLC.siteLoader.ensureSiteLoaded(DSA, "..");
+    const out = CLC.engine.generate({ site: DSA, mode, html, text: "" });
+
+    return { out, body: parse(out.html) };
+  }
+
+  test("Dr. Salahuddin: configured from its own folder; Blog / Inner Page and their FAQs ready, every other component pending", async (assert) => {
+    const { pending, failed } = await CLC.siteLoader.ensureSiteLoaded(DSA, "..");
+
+    assert.equal(pending, false);
+    assert.equal(failed.length, 0, `failed: ${failed.join(", ")}`);
+    assert.equal(CLC.registry.getListing(DSA).domain, "drsalahuddin.com");
+    const ready = ["blog-page", "blog-faq", "inner-page", "inner-faq"];
+
+    ready.forEach((mode) => assert.equal(CLC.registry.getComponentStatus(DSA, mode), "ready", mode));
+    CLC.modes.all().filter((m) => ![...ready, "dom-template"].includes(m.id)).forEach((mode) =>
+      assert.equal(CLC.registry.getComponentStatus(DSA, mode.id), "pending", mode.id));
+  });
+
+  test("Dr. Salahuddin Blog Page vs supplied DOM: identical (article, sections, simple cards, CTA, FAQ, disclaimer, sidebar)", async (assert) => {
+    const { out, body } = await salahuddin();
+    const expected = window.salahuddinBlogExpected(DSA_REF);
+    const column = (el) => el.querySelector(".col-md-10.col-lg-8");
+
+    assert.equal(out.status, "Generated ✓");
+    assert.equal(checkBalanced(out.html), null);
+    [...column(expected).children].forEach((part, n) =>
+      assert.equal(canon(column(body).children[n] || "-"), canon(part), `part ${n + 1}: ${(part.querySelector("h1,h2,h3,.cta-heading") || part).textContent.trim().slice(0, 40)}`));
+    assert.equal(canon(body.firstElementChild), canon(expected.firstElementChild), "the whole blog");
+    assert.ok(out.html.endsWith("</div>\n##related-widgets##"));
+  });
+
+  test("Dr. Salahuddin Blog Page: defaults (article picture .jpg, phone button), heading highlights, unsafe input", async (assert) => {
+    const { out, body } = await salahuddin("<h1><b>Child fever:</b> causes</h1><p>a</p><p>b</p><p>c</p><h2>Signs</h2><p>d</p>" +
+      '<p><a href="javascript:alert(1)" onclick="x()">bad</a></p>');
+    const article = body.querySelector("article");
+
+    assert.equal(article.querySelector("h1").innerHTML, '<span class="secondary-color">Child fever:</span> causes');
+    assert.equal(article.querySelector("img").getAttribute("src"), "/images/child-fever-causes.jpg");
+    assert.ok(article.querySelector("p:nth-of-type(2) + picture"), "after the first two paragraphs");
+    assert.equal(norm(article.querySelector("a.main-btn")), norm('<a href="tel:##phone##" class="main-btn white d-inline-block mt-4" rel="nofollow">Consult with Doctor</a>'), "after a paragraph: mt-4");
+    assert.includes(out.html, "##disclaimer-en##</div>");
+    assert.notIncludes(out.html, "javascript:");
+    assert.notIncludes(out.html, "onclick");
+  });
+
+  test("Dr. Salahuddin Blog Page FAQ mode: the DOM's FAQ section", async (assert) => {
+    const faq = [...DSA_REF.querySelectorAll("section")].find((s) => s.querySelector(".accordion"));
+    const { out, body } = await salahuddin(window.salahuddinBlogInput(parse(`<div class="col-md-10 col-lg-8">${faq.outerHTML}</div><div class="sidebar-widget"><div class="small-heading">x</div><p>y</p></div>`)).replace(/<p>Sidebar:[^<]*<\/p>/, ""), "blog-faq");
+
+    assert.equal(out.status, "Generated ✓");
+    assert.equal(canon(body.firstElementChild), canon(window.salahuddinBlogExpected(parse(faq.outerHTML)).firstElementChild));
+  });
+
+  /* ---------- Dr. Salahuddin Inner Page (DOM pasted on 2026-11-30) ---------- */
+
+  const DSAI_REF = parse(window.SALAHUDDIN_INNER_REFERENCE);
+
+  test("Dr. Salahuddin Inner Page vs supplied DOM: every part identical (hero, info boxes, image rows, full width, ##common-cta-section##, FAQ)", async (assert) => {
+    const { out, body } = await salahuddin(window.salahuddinInnerInput(DSAI_REF), "inner-page");
+    const expected = window.salahuddinInnerExpected(DSAI_REF);
+    const sig = (el) => [...el.children].map((p) => `${p.tagName}.${p.className}:${(p.querySelector("h1,h2,h3") || p).textContent.trim().slice(0, 24)}`).join(" | ");
+
+    assert.equal(out.status, "Generated ✓");
+    assert.equal(checkBalanced(out.html), null);
+    assert.equal(sig(body), sig(expected), "same parts, backgrounds in turn");
+    [...expected.children].forEach((part, n) => assert.equal(canon(body.children[n] || "-"), canon(part), `part ${n + 1}: ${sig({ children: [part] })}`));
+    assert.includes(out.html, "</section>\n##common-cta-section##\n<section", "##common-cta-section## where the DOM has it");
+    assert.ok(out.html.endsWith("</section>\n##related-widgets##"));
+  });
+
+  test("Dr. Salahuddin Inner Page: defaults (hero phone button, slug images, backgrounds in turn), unsafe input", async (assert) => {
+    const { out, body } = await salahuddin("<h1><b>Child fever</b> treatment</h1><p>a</p><h2>One</h2><p>b</p><h2>Two</h2><p>Full width</p><p>c</p>" +
+      '<h2>Bad</h2><p><a href="javascript:alert(1)" onclick="x()">bad</a></p>', "inner-page");
+    const [one, two] = body.querySelectorAll("section");
+
+    assert.equal(norm(body.querySelector("article a")), norm('<a href="tel:##phone##" class="main-btn mt-4" rel="nofollow">Consult with the Doctor: ##phone##</a>'));
+    assert.equal(body.querySelector("article img").getAttribute("src"), "/images/child-fever-treatment.webp");
+    assert.equal([one, two].map((s) => s.className).join("|"), "padding-top-bottom bg-green|padding-top-bottom");
+    assert.ok(one.querySelector(".col-lg-6.mb-5:not(.order-lg-last) > h2"), "image right by default");
+    assert.includes(out.html, "##common-cta-section##\n##related-widgets##", "the CTA placeholder at the end without a line");
+    assert.notIncludes(out.html, "javascript:");
+    assert.notIncludes(out.html, "onclick");
+  });
+
+  test("Dr. Salahuddin Inner Page FAQ mode: the DOM's FAQ section (bare answers, ##Disclaimer-en##)", async (assert) => {
+    const faq = [...DSAI_REF.children].find((part) => part.querySelector(".accordion"));
+    const { out, body } = await salahuddin(window.salahuddinInnerInput(parse(faq.outerHTML)), "inner-faq");
+
+    assert.equal(out.status, "Generated ✓");
+    assert.equal(canon(body.firstElementChild), canon(faq));
+  });
+
   /* ---------- Card output types built from a website's Inner Page DOM ---------- */
 
   /*
@@ -6094,6 +6626,38 @@
     }), "process steps");
   });
 
+  test("Dr. Tariq Service Card vs Inner Page DOM: the \"Common conditions\" .service-box section identical", async (assert) => {
+    sameCardSection(assert, await cardFromInner({
+      site: "drtariqakhtarkhan-com", mode: "service-card", ref: parse(window.DRTARIQ_INNER_REFERENCE),
+      input: (r) => window.drtariqInnerInput(r), expected: (r) => window.drtariqInnerExpected(r), pick: sectionWith(".service-box"),
+    }), "service boxes");
+  });
+
+  test("Dr. Tariq UL / OL from the Inner Page DOM: ul.check-item.mt-4 (standard UL rules), one ol.check-item.mt-4 per list", async (assert) => {
+    const lists = [...parse(window.DRTARIQ_INNER_REFERENCE).querySelectorAll("ul.check-item")];
+    const html = lists.slice(0, 2).map((ul) => `<ul>${ul.innerHTML}</ul>`).join("<p>between</p>");
+    const items = lists.slice(0, 2).flatMap((ul) => [...ul.children].map((li) => li.innerHTML.trim()));
+    const ul = parse((await drtariq(html, "ul")).out.html);
+    const ol = parse((await drtariq(html.replace(/ul>/g, "ol>"), "ol")).out.html);
+
+    assert.equal(ul.children.length, 1, "UL: one list");
+    assert.equal(ul.firstElementChild.className, "check-item mt-4");
+    assert.equal([...ul.querySelectorAll("li")].map((li) => li.innerHTML.replace(/^<b>|<\/b>.*$/g, "")).join("|"), items.join("|"), "every item, in order");
+    assert.includes(ul.querySelector("li").innerHTML, "between", "item 1 paired with paragraph 1");
+    assert.equal([...ol.children].map((el) => `${el.tagName}.${el.className}:${el.children.length}`).join("|"), "OL.check-item mt-4:6|OL.check-item mt-4:6");
+  });
+
+  test("Dr. Tariq Table vs the pasted table DOM: identical (thead.bg-primary.text-white, bold cells kept); a blank line between tables", async (assert) => {
+    const tables = [...parse(window.DRTARIQ_BLOG_REFERENCE).querySelectorAll(".table-responsive")];
+    const html = tables.map((t) => t.querySelector("table").outerHTML).join("<p>between</p>");
+    const { out, body } = await drtariq(html, "table");
+
+    assert.equal(out.status, "Generated ✓");
+    assert.equal(body.children.length, 2);
+    tables.forEach((t, n) => assert.equal(canon(body.children[n]), canon(t), `table ${n + 1}`));
+    assert.includes(out.html, "</div>\n\n<div class=\"table-responsive\">");
+  });
+
   test("Card output types without a section heading: only the cards, in each website's markup", async (assert) => {
     const html = "<h3>Card one</h3><p>Text one.</p><h3>Card two</h3><p>Text two.</p>";
     const cases = [
@@ -6107,6 +6671,7 @@
       ["saifhajjumrahtravels-com", "process-card", ".process-list > li"],
       ["sangenbd-com", "step-card", ".step-card"],
       ["sangenbd-com", "service-card", ".destination-card"],
+      ["drtariqakhtarkhan-com", "service-card", ".service-box"],
       ["conceptexcellence-com", "process-card", ".process-list > li"],
     ];
 

@@ -93,6 +93,11 @@ sites/
   saifhajjumrahtravels-com/ saifhajjumrahtravels.com: Inner Page, Blog Page, Inner Page FAQ, Blog Page FAQ, Process Card (docs/saif-hajj-dom.md)
   kmslubricabd-com/        kmslubricabd.com: Inner Page, Blog Page, Inner Page FAQ, Blog Page FAQ, UL, Table (docs/kms-lubrica-dom.md)
   trendyfurnitureltd-com/  trendyfurnitureltd.com: Inner Page, Blog Page, Inner Page FAQ, Blog Page FAQ, Service / Process Card, UL, Table (docs/trendy-furniture-dom.md)
+  drsalahuddin-com/        drsalahuddin.com: Inner Page, Blog Page, Inner Page FAQ, Blog Page FAQ (docs/salahuddin-dom.md)
+  gtmconsultancybd-com/    gtmconsultancybd.com: Inner Page, Blog Page, Inner Page FAQ, Blog Page FAQ (docs/gtm-dom.md)
+  shivasglobal-com/        shivasglobal.com: Inner Page, Blog Page, Inner Page FAQ, Blog Page FAQ (docs/shivas-dom.md)
+  drsirajbd-com/           drsirajbd.com: Inner Page, Blog Page, Inner Page FAQ, Blog Page FAQ (docs/drsiraj-dom.md)
+  drtariqakhtarkhan-com/   drtariqakhtarkhan.com: Inner Page, Blog Page, Inner Page FAQ, Blog Page FAQ, Service Card, UL, OL, Table (docs/drtariq-dom.md)
   propertychai-com/        propertychai.com: Inner Page, Blog Page, Inner Page FAQ, Blog Page FAQ, Service Card (docs/propertychai-dom.md)
   dr-tarafder/             drtarafderent.com (docs/dr-tarafder-dom.md)
     config.js              settings, component availability, template files
@@ -110,7 +115,7 @@ docs/                      one markup reference per website (the DOM its templat
   optimal-interior-dom.md, concept-excellence-dom.md, csrm-dom.md,
   assure-group-dom.md, barnomala-interior-dom.md, frhajjumrah-dom.md,
   zihantech-dom.md, saif-hajj-dom.md, kms-lubrica-dom.md,
-  trendy-furniture-dom.md, propertychai-dom.md
+  trendy-furniture-dom.md, propertychai-dom.md, drtariq-dom.md, drsiraj-dom.md, shivas-dom.md, gtm-dom.md, salahuddin-dom.md
 tests/                     automated tests (see below)
 ```
 

@@ -23,6 +23,8 @@
  * `markup.thClass` (opt-in, default ""): class on every header-row <th>.
  * `markup.headerBold` (opt-in, default false): header-row cell content is
  * wrapped in <b> (for a DOM that writes <th><b>…</b></th>).
+ * `markup.firstThClass` (opt-in, default ""): class on the first header-row
+ * <th> only (for a DOM such as Dr. Siraj's <th class="align-middle">Context</th>).
  * `markup.lastThClass` (opt-in, default ""): class on the last header-row
  * <th> only (for a DOM such as Assure Group's <th class="align-middle">).
  */
@@ -42,7 +44,7 @@
   });
 
   /* Opt-in options that are not part of the v1 output (off by default). */
-  const OPTIONS = Object.freeze({ rowHeaders: false, thClass: "", headerBold: false, lastThClass: "" });
+  const OPTIONS = Object.freeze({ rowHeaders: false, thClass: "", headerBold: false, lastThClass: "", firstThClass: "" });
 
   function markupOf(markup) {
     return markup ? { ...DEFAULT_MARKUP, ...OPTIONS, ...markup } : { ...DEFAULT_MARKUP, ...OPTIONS };
@@ -114,7 +116,7 @@
     rows[0].forEach((cell, c) => {
       const html = m.headerBold && String(cell).trim() ? `<b>${unwrapBold(cell)}</b>` : unwrapBold(cell);
 
-      const className = [m.thClass, c === rows[0].length - 1 ? m.lastThClass : ""].filter(Boolean).join(" ");
+      const className = [m.thClass, c === 0 ? m.firstThClass : "", c === rows[0].length - 1 ? m.lastThClass : ""].filter(Boolean).join(" ");
 
       lines.push(`${u}${u}${u}<th${classAttr(className)}${attrs(0, c)}>${html}</th>`);
     });

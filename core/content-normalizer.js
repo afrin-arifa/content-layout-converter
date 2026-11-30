@@ -18,7 +18,8 @@
  *   Section        { tag, level, title, titleHtml, slug, isIntro, blocks, children: [Section],
  *                    faq?: { open, bangla } (a pasted .faq-title question) }
  *                  (title: plain text; titleHtml: the heading's inline HTML,
- *                   sanitized to i/em/u/a/sup/sub – no b/strong)
+ *                   sanitized to i/em/u/a/sup/sub – no b/strong; titleBoldHtml:
+ *                   the same with b/strong kept)
  *   ParagraphBlock { type: "paragraph", html, button: null | { label, href }, quote }
  *                  (quote: true when the paragraph was inside a <blockquote>)
  *                  (label/href are "" when not given; templates apply the
@@ -140,6 +141,8 @@
       title: section.title,
       // Headings are bold already: <b>/<strong> are unwrapped (text kept).
       titleHtml: section.titleHtml ? unwrapBold(sanitizeInlineHtml(section.titleHtml)) : escapeText(section.title),
+      // The same with <b> kept, for a website that styles bold heading parts (e.g. a highlight span).
+      titleBoldHtml: section.titleHtml ? sanitizeInlineHtml(section.titleHtml) : escapeText(section.title),
       slug: createImageSlug(section.title),
       isIntro: Boolean(section.isIntro),
       blocks: section.content.map(normalizeBlock).filter(Boolean),

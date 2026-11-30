@@ -82,6 +82,11 @@
     "kmslubricabd.com": { folder: "sites/kmslubricabd-com" },
     "trendyfurnitureltd.com": { folder: "sites/trendyfurnitureltd-com" },
     "propertychai.com": { folder: "sites/propertychai-com" },
+    "drtariqakhtarkhan.com": { folder: "sites/drtariqakhtarkhan-com" },
+    "drsirajbd.com": { folder: "sites/drsirajbd-com" },
+    "shivasglobal.com": { folder: "sites/shivasglobal-com" },
+    "gtmconsultancybd.com": { folder: "sites/gtmconsultancybd-com" },
+    "drsalahuddin.com": { folder: "sites/drsalahuddin-com" },
   };
 
   [
