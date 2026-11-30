@@ -1,229 +1,201 @@
 /*
- * Turns the supplied Sangen Inner Page DOM back into the content an editor
- * would paste (classes dropped, <picture> elements pasted as they are, an
- * empty "Image left:" line where the image sits on the left,
- * card rows -> "Cards:" + headings, buttons -> "Button:" / "Call:" lines,
- * notes -> "Note:" paragraphs, the CTA block -> a "CTA:" line). Used by the
- * Sangen Inner Page tests to generate the page from the reference's own
- * content and compare the result with the reference.
+ * Sangen Inner Page test helpers (DOM pasted on 2026-11-30, "Study in Europe
+ * from Bangladesh", tests/fixtures/sangen-inner-reference.js).
+ *
+ * sangenInnerInput(ref): the DOM turned into the content a writer pastes
+ * (headings, paragraphs, lists, pictures, blockquotes) plus the content lines
+ * the template reads:
+ *   "Banner: slug | alt | caption"   "Button: <link>"   "Call: label"
+ *   "Full width"   "Image left:"   "Columns: 2" / "Columns: lg-2"
+ *   "Steps:" / "Destinations:" / "Subjects:" / "Cards:" / "Stories:" … "End …"
+ *   "Eyebrow: text"   "Subheading: text"   "Video: <link>"
+ *   "CTA: title | highlight | description"   "##inner-review##"
+ * Each part is pasted on its own, so a single part (one card section) works too.
+ *
+ * sangenInnerExpected(ref): the reference with the documented differences
+ * (docs/sangen-dom.md) applied:
+ *   1. every section button gets rel="nofollow" ("Explore Scholarships" has none);
+ *   2. an image-left text column is "col-lg-6 order-lg-last mb-5 mb-lg-0"
+ *      (one section writes "col-lg-6 mb-5 mb-lg-0 order-lg-last");
+ *   3. a story's play link is labelled "Play <title>" (the first one ends in " story").
  */
 (function (root) {
-  "use strict";
+  const tag = (node) => node.tagName.toLowerCase();
+  const text = (node) => node.textContent.replace(/\s+/g, " ").trim();
+  const plain = (node) => `<${tag(node)}>${node.innerHTML}</${tag(node)}>`;
 
-  const text = (el) => el.textContent.replace(/\s+/g, " ").trim();
-
-  /* The pasted <picture> itself (attributes kept); "Image left:" when on the left. */
-  function imageLine(picture, left) {
-    return `${left ? "<p>Image left:</p>" : ""}${picture.outerHTML}`;
-  }
-
-  function button(a) {
+  function buttonLine(a) {
     const label = text(a);
 
-    return a.getAttribute("href").startsWith("tel:")
-      ? `<p>Call: ${label.replace(/\s*##phone##$/, "")}</p>`
-      : `<p>Button: <a href="${a.getAttribute("href")}">${label}</a></p>`;
+    if (/^tel:/.test(a.getAttribute("href"))) {
+      return `<p>Call: ${label.replace(/\s*##phone##$/, "")}</p>`;
+    }
+
+    return `<p>Button: <a href="${a.getAttribute("href")}">${label}</a></p>`;
   }
 
-  function paste(el) {
-    const tag = el.tagName.toLowerCase();
+  /* One node -> pasted HTML (lists after a count class get their "Columns:" line). */
+  function paste(node) {
+    const t = tag(node);
 
-    if (/^h[1-6]$/.test(tag)) {
-      return `<${tag}>${el.innerHTML}</${tag}>`;
+    if (/^h[1-6]$/.test(t) || t === "p") {
+      return plain(node);
     }
 
-    if (tag === "div" && el.classList.contains("small-heading")) {
-      return `<h3>${el.innerHTML}</h3>`; // a <div> heading cannot be pasted
+    if (t === "ul" || t === "ol") {
+      const columns = node.classList.contains("count-lg-2") ? "<p>Columns: lg-2</p>" : node.classList.contains("count-md-2") ? "<p>Columns: 2</p>" : "";
+
+      return `${columns}<${t}>${node.innerHTML}</${t}>`;
     }
 
-    if (tag === "ul" || tag === "ol") {
-      const copy = el.cloneNode(true);
-
-      copy.removeAttribute("class");
-      return copy.outerHTML;
+    if (t === "blockquote") {
+      return `<blockquote><p>${node.innerHTML.trim()}</p></blockquote>`;
     }
 
-    if (tag === "div" && el.querySelector("table")) {
-      const copy = el.querySelector("table").cloneNode(true);
-
-      copy.removeAttribute("class");
-      return copy.outerHTML;
+    if (t === "picture" || t === "img") {
+      return node.outerHTML;
     }
 
-    if (tag === "blockquote") {
-      return `<p>${el.innerHTML.trim()}</p>`;
+    if (t === "a") {
+      return buttonLine(node);
     }
 
-    if (tag === "a") {
-      return button(el);
+    if (t === "div" && node.classList.contains("small-heading")) {
+      return `<p>Subheading: ${text(node)}</p>`;
     }
 
-    if (tag === "div" && el.classList.contains("text-center") && el.querySelector("a")) {
-      return button(el.querySelector("a"));
+    if (t === "span" && node.classList.contains("eyebrow-style")) {
+      return "";
     }
 
-    return el.outerHTML; // p
+    return [...node.children].map(paste).join("");
   }
 
-  function section(container) {
-    const out = [];
+  /* Header (eyebrow, heading, intro): the eyebrow line goes after the heading. */
+  function pasteHeader(head) {
+    const eyebrow = head.querySelector(".eyebrow-style");
+    const out = [...head.children].map(paste).join("");
+
+    return eyebrow ? out.replace(/(<\/h[1-6]>)/, `$1<p>Eyebrow: ${text(eyebrow)}</p>`) : out;
+  }
+
+  function pastePart(part) {
+    if (tag(part) === "figure") {
+      const img = part.querySelector("img");
+      const slug = img.getAttribute("src").replace(/^.*\/|\.webp$/g, "");
+
+      return `<p>Banner: ${slug} | ${img.getAttribute("alt")} | ${text(part.querySelector("figcaption"))}</p>`;
+    }
+
+    if (part.classList.contains("home-page-cta")) {
+      const title = part.querySelector(".cta-title");
+      const highlight = text(title.querySelector("span"));
+
+      return `<p>CTA: ${text(title).replace(highlight, "").trim()} | ${highlight} | ${text(part.querySelector(".cta-description"))}</p>`;
+    }
+
+    const container = part.querySelector(":scope > .container");
+
+    if (text(container) === "##inner-review##") {
+      return "<p>##inner-review##</p>";
+    }
+
+    const level = (h) => Number(h.tagName[1]) + 1;
+
+    if (container.querySelector(".process-grid")) {
+      const head = container.firstElementChild;
+      const steps = [...container.querySelectorAll(".step-card")].map((card) =>
+        `<h${level(head.querySelector("h2,h3"))}>${card.querySelector(".small-heading").innerHTML}</h${level(head.querySelector("h2,h3"))}>${[...card.querySelectorAll(".step-content > p")].map(paste).join("")}`);
+
+      return `${pasteHeader(head)}<p>Steps:</p>${steps.join("")}`;
+    }
+
+    if (container.querySelector(".destination-card")) {
+      const head = container.firstElementChild;
+      const h = level(head.querySelector("h2,h3"));
+      const cards = [...container.querySelectorAll(".destination-card")].map((card) => {
+        const link = card.querySelector(".content .small-heading a");
+
+        return `<h${h}><a href="${link.getAttribute("href")}">${text(link)}</a></h${h}>${card.querySelector("picture").outerHTML}${card.querySelector(".services-icon img").outerHTML}${[...card.querySelectorAll(".content > p")].map(paste).join("")}`;
+      });
+      const below = container.querySelector(":scope > .text-center a");
+
+      return `${pasteHeader(head)}<p>Destinations:</p>${cards.join("")}<p>End destinations</p>${below ? buttonLine(below) : ""}`;
+    }
+
+    if (container.querySelector(".subject-grid")) {
+      const column = container.querySelector(".featured-column");
+      const h = level(column.querySelector("h2,h3"));
+      const items = [...container.querySelectorAll(".subject-item")].map((item) => {
+        const name = text(item.querySelector(".subject-name"));
+        const icon = item.querySelector(".subject-icon img");
+        const title = item.tagName === "A" ? `<a href="${item.getAttribute("href")}">${name}</a>` : name;
+
+        return `<h${h}>${title}</h${h}><img src="${icon.getAttribute("src")}" alt="${icon.getAttribute("alt")}">`;
+      });
+
+      return `${[...column.children].map(paste).join("")}<p>Subjects:</p>${items.join("")}`;
+    }
+
+    if (container.querySelector(".story-banner")) {
+      const head = container.firstElementChild;
+      const h = level(head.querySelector("h2,h3"));
+      const stories = [...container.querySelectorAll(".story-banner")].map((story) => {
+        const img = story.querySelector(".story-banner-bg");
+        const play = story.querySelector(".story-play");
+
+        return `<h${h}>${text(story.querySelector(".small-heading"))}</h${h}><img src="${img.getAttribute("src")}" alt="${img.getAttribute("alt")}"><p>Video: <a href="${play.getAttribute("href")}">${play.getAttribute("href")}</a></p>`;
+      });
+
+      return `${pasteHeader(head)}<p>Stories:</p>${stories.join("")}<p>End stories</p>${buttonLine(container.querySelector(":scope > .text-center a"))}`;
+    }
+
+    const cardRow = container.querySelector(":scope > .row.justify-content-center");
+
+    if (cardRow) {
+      const before = [...container.children].slice(0, [...container.children].indexOf(cardRow));
+      const after = [...container.children].slice([...container.children].indexOf(cardRow) + 1);
+      const h = level(before.find((n) => /^H[1-6]$/.test(n.tagName)));
+      const cards = [...cardRow.querySelectorAll(".common-card")].map((card) =>
+        `<h${h}>${card.querySelector(".small-heading").innerHTML}</h${h}>${[...card.children].slice(1).map(paste).join("")}`);
+
+      return `${paste(before[0])}<p>Full width</p>${before.slice(1).map(paste).join("")}<p>Cards:</p>${cards.join("")}<p>End cards</p>${after.map(paste).join("")}`;
+    }
+
+    const row = container.querySelector(":scope > .row.align-items-center");
+
+    if (row) {
+      const [col, media] = row.children;
+      const pasted = [...col.children].map(paste).join("");
+      const left = col.classList.contains("order-lg-last") ? "<p>Image left:</p>" : "";
+
+      return pasted.replace(/(<\/h[1-6]>)/, `$1${left}`) + paste(media);
+    }
 
     if (container.querySelector(".accordion")) {
-      [...container.children].forEach((el) => {
-        if (el.classList.contains("accordion")) {
-          el.querySelectorAll(".faq-box").forEach((box) => {
-            out.push(`<h3>${box.querySelector(".faq-title").innerHTML}</h3>`);
-            [...box.querySelector(".faq-body").children].forEach((child) => out.push(paste(child)));
-          });
-        } else {
-          out.push(paste(el));
-        }
-      });
+      const boxes = [...container.querySelectorAll(".faq-box")].map((box) =>
+        `<h3>${box.querySelector(".faq-title").innerHTML}</h3>${[...box.querySelector(".faq-body").children].map(paste).join("")}`);
 
-      return out;
+      return `${paste(container.querySelector(".heading-theme"))}${[...container.querySelectorAll(":scope > p")].map(paste).join("")}${boxes.join("")}`;
     }
 
-    if (container.querySelector(".common-card")) {
-      const columns = container.querySelector(".col-lg-4") ? 3 : 2;
+    // A full-width section.
+    const [head, ...body] = [...container.children];
 
-      [...container.children].forEach((el) => {
-        if (el.classList.contains("col-xl-11")) {
-          [...el.children].forEach((child) => out.push(paste(child)));
-        } else if (el.classList.contains("row")) {
-          out.push(`<p>Cards: ${columns}</p>`);
-          el.querySelectorAll(".common-card").forEach((card) => [...card.children].forEach((child) => out.push(paste(child))));
-          out.push("<p>End cards</p>");
-        } else {
-          out.push(paste(el));
-        }
-      });
-
-      return out;
-    }
-
-    [...container.children].forEach((el) => {
-      if (el.classList.contains("row") && el.querySelector("picture")) {
-        const [textCol, imageCol] = [...el.children].sort((a, b) => (a.querySelector("picture") ? 1 : 0) - (b.querySelector("picture") ? 1 : 0));
-
-        [...textCol.children].forEach((child) => out.push(paste(child)));
-        out.push(imageLine(imageCol.querySelector("picture"), textCol.classList.contains("order-lg-last")));
-      } else {
-        out.push(paste(el));
-      }
-    });
-
-    return out;
+    return `${paste(head)}<p>Full width</p>${body.map(paste).join("")}`;
   }
 
-  /*
-   * The reference with the documented, known differences applied (things
-   * pasted content cannot express – see docs/sangen-dom.md). Everything
-   * else must match the generated page exactly.
-   */
-  root.sangenInnerExpected = function (body) {
-    const doc = body.ownerDocument;
-    const copy = body.cloneNode(true);
-    const sections = [...copy.children];
-    const byHeading = (needle) => sections.find((s) => s.querySelector("h1,h2,h3,h4,h5,h6,.small-heading") && s.textContent.includes(needle));
-
-    // 1. Spacing class on card headings (mb-3) and list modifiers (count-md-2, mb-5).
-    copy.querySelectorAll("h3.small-heading.mb-3").forEach((h) => h.classList.remove("mb-3"));
-    copy.querySelectorAll("ul.theme-list").forEach((ul) => ul.classList.remove("count-md-2", "mb-5"));
-
-    // 2. Heading + intro above an image row: written inside the text column.
-    const why = byHeading("Why study at Anhui");
-    const whyContainer = why.querySelector(".container");
-    const whyText = whyContainer.querySelector(".row > .order-lg-last");
-
-    [...whyContainer.children].filter((el) => !el.classList.contains("row")).reverse().forEach((el) => whyText.prepend(el));
-
-    // 3. Every heading is its own section (global rule): the H2 with three
-    //    h3.small-heading sub-headings becomes four sections, plain <h3>.
-    const req = byHeading("admission requirements for Bangladeshi");
-    const parts = [];
-
-    [...req.querySelector(".container").children].forEach((el) => {
-      if (/^H[1-6]$/.test(el.tagName)) {
-        el.removeAttribute("class");
-        parts.push([]);
-      }
-      parts[parts.length - 1].push(el);
-    });
-    parts.forEach((els) => {
-      const section = doc.createElement("section");
-      const container = doc.createElement("div");
-
-      section.className = "area-padding";
-      container.className = "container";
-      container.append(...els);
-      section.append(container);
-      req.before(section);
-    });
-    req.remove();
-
-    // 4. Text-column classes are always "col-lg-6 mb-5 mb-lg-0[ order-lg-last]".
-    copy.querySelectorAll(".row.align-items-center > div:not(:has(picture))").forEach((col) => {
-      col.className = `col-lg-6 mb-5 mb-lg-0${col.classList.contains("order-lg-last") ? " order-lg-last" : ""}`;
-    });
-
-    // 5. A <div class="small-heading"> cannot be pasted; it is pasted as <h3>.
-    copy.querySelectorAll("div.small-heading").forEach((div) => {
-      const h3 = doc.createElement("h3");
-
-      h3.innerHTML = div.innerHTML;
-      div.replaceWith(h3);
-    });
-
-    // 6. Every content section has an image (requirement): a section without
-    //    one gets the image/text row with the heading's slug image –
-    //    heading + blocks up to the first table in the text column, the rest
-    //    below the row; a card section: heading + intro in the row, then cards.
-    const slugOf = (title) => window.CLC.utils.createImageSlug(title);
-
-    [...copy.children].filter((s) => s.tagName === "SECTION" && !s.querySelector("picture, .accordion")).forEach((s) => {
-      const container = s.querySelector(".container");
-      const centred = container.querySelector(":scope > .col-xl-11");
-
-      if (centred) {
-        centred.replaceWith(...centred.children);
-      }
-
-      const children = [...container.children];
-      const title = children.find((el) => /^H[1-6]$/.test(el.tagName)).textContent.replace(/\s+/g, " ").trim();
-      const cardRow = children.findIndex((el) => el.classList.contains("row"));
-      const table = children.findIndex((el) => el.classList.contains("dvTable"));
-      const split = cardRow >= 0 ? cardRow : table >= 0 ? table : children.length;
-      const row = doc.createElement("div");
-
-      row.className = `row align-items-center${split < children.length ? " mb-5" : ""}`;
-      row.innerHTML =
-        '<div class="col-lg-6 mb-5 mb-lg-0"></div><div class="col-lg-6"><picture>' +
-        `<source media="(max-width: 440px)" srcset="/images/${slugOf(title)}-sm.webp">` +
-        `<img src="/images/${slugOf(title)}.webp" alt="" width="690" height="450" loading="lazy"></picture></div>`;
-      row.querySelector("img").setAttribute("alt", title);
-      row.firstChild.append(...children.slice(0, split));
-      container.prepend(row);
-    });
-
-    return copy;
+  root.sangenInnerInput = function (ref) {
+    return [...ref.children].map(pastePart).join("");
   };
 
-  root.sangenInnerInput = function (body) {
-    const out = [];
+  root.sangenInnerExpected = function (ref) {
+    const copy = ref.cloneNode(true);
 
-    [...body.children].forEach((el) => {
-      if (el.tagName === "ARTICLE" || el.tagName === "SECTION") {
-        out.push(...section(el.querySelector(".container")));
-      } else if (el.classList.contains("home-page-cta")) {
-        const title = el.querySelector(".cta-title");
-        const highlight = text(title.querySelector("span"));
-        const first = text(title).replace(highlight, "").trim();
+    copy.querySelectorAll("section .container > a.theme-btn:not([rel])").forEach((a) => a.setAttribute("rel", "nofollow"));
+    copy.querySelectorAll(".col-lg-6.order-lg-last").forEach((col) => (col.className = "col-lg-6 order-lg-last mb-5 mb-lg-0"));
+    copy.querySelectorAll(".story-play").forEach((a) => a.setAttribute("aria-label", `Play ${a.closest(".story-banner").querySelector(".small-heading").textContent.trim()}`));
 
-        // Before the FAQ heading: the CTA sits between the content and the FAQ.
-        out.push(`<p>CTA: ${first} | ${highlight} | ${text(el.querySelector(".cta-description"))}</p>`);
-      }
-    });
-
-    return out.join("");
+    return copy;
   };
 })(window);

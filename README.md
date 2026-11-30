@@ -88,7 +88,7 @@ sites/
   assuregroupbd-com/       assuregroupbd.com: Inner Page, Inner Page FAQ, UL, OL, Table, Product Card, Process Card (docs/assure-group-dom.md)
   barnomala-interior/      barnomalainterior.com: Blog Page, Blog Page FAQ, Inner Page, Inner Page FAQ, Service / Step Card, UL, OL, Table (docs/barnomala-interior-dom.md)
   frhajjumrah-com/         frhajjumrah.com: Inner Page, Blog Page, Inner Page FAQ, Process Card, UL, OL, Table (docs/frhajjumrah-dom.md)
-  sangenbd-com/            sangenbd.com: Blog Page, Inner Page, Common Card, UL/OL/Table, FAQ (docs/sangen-dom.md)
+  sangenbd-com/            sangenbd.com: Blog Page, Inner Page, Common / Step / Service Card, UL/OL/Table, FAQ (docs/sangen-dom.md)
   zihantech-com-bd/        zihantech.com.bd: Inner Page, Blog Page, Inner Page FAQ, Blog Page FAQ, Service Card, UL, Table (docs/zihantech-dom.md)
   saifhajjumrahtravels-com/ saifhajjumrahtravels.com: Inner Page, Blog Page, Inner Page FAQ, Blog Page FAQ, Process Card (docs/saif-hajj-dom.md)
   kmslubricabd-com/        kmslubricabd.com: Inner Page, Blog Page, Inner Page FAQ, Blog Page FAQ, UL, Table (docs/kms-lubrica-dom.md)

@@ -1,7 +1,9 @@
 /*
- * Sangen – sangenbd.com (Bangla blog).
+ * Sangen – sangenbd.com.
  *
- * Built from the supplied Sangen Bangla blog DOM (see docs/sangen-dom.md).
+ * Blog Page, Common Card, UL / OL / Table and Blog FAQ: the supplied Bangla
+ * blog DOM. Inner Page, Inner Page FAQ, Step Card and Service Card: the Inner
+ * Page DOM pasted on 2026-11-30 ("Study in Europe"). See docs/sangen-dom.md.
  * Only components whose DOM has been supplied are available; everything
  * else stays pending (Left / Right / No Image layouts, other cards).
  */
@@ -32,25 +34,32 @@ CLC.registry.registerSite({
     },
   },
 
-  // Inner Page (study-abroad/china/anhui-normal-university.html). Labels,
-  // hrefs and placeholders exactly as written in that DOM – it uses both
-  // ##phone-code## and ##phonecode##, each kept where the DOM has it.
+  // Inner Page (DOM pasted on 2026-11-30, "Study in Europe from Bangladesh").
+  // Labels, hrefs and placeholders exactly as written in that DOM – it uses
+  // both ##phonecode## (section buttons) and ##phone-code## (the CTA).
   innerPage: {
     buttons: {
-      // a.theme-btn > span (hero / sections); "Button: <link>" overrides.
-      link: { label: "Check Your Eligibility", href: "/about-us/contact-us" },
-      // "Call for details" / "Call: label" in a section.
-      phone: { label: "Get Counseling:", href: "tel:##phone-code##", number: "##phone##" },
-      // Phone CTA centred under a card row (a.slider-btn).
-      cardsPhone: { href: "tel:##phonecode##", number: "##phone##" },
+      // a.theme-btn > span; "Button: <link>" overrides (hero: the DOM's button).
+      link: { label: "Get Counseling", href: "/about-us/contact-us" },
+      // "Call for details" / "Call: label" -> "label ##phone##".
+      phone: { label: "Get Counseling:", href: "tel:##phonecode##", number: "##phone##" },
+    },
+    // Section backgrounds in turn (the CTA, review and FAQ take a turn too).
+    backgrounds: ["common-bg", ""],
+    // .destination-card picture and its wave image, as in the DOM.
+    destinations: {
+      media: "(max-width: 440px)",
+      width: 545,
+      height: 330,
+      wave: { src: "/images/wave-img.svg", alt: "Wave Image", width: 545, height: 70 },
     },
     // div.home-page-cta. A "CTA: title | highlight | description" line replaces
     // title / highlight / description; the buttons are always these two.
     cta: {
-      title: "Planning to",
-      highlight: "Study Abroad?",
+      title: "Start Your",
+      highlight: "Study Abroad Journey",
       description:
-        "Talk to ##siteName## about your academic profile, preferred course and scholarship plan. We can check the available route before you start the application.",
+        "Get expert guidance for university admission, visa processing, scholarships and career planning — all in one place with Sangen Edu Ltd.",
       buttons: [
         { label: "Book a Free Consultation", href: "/about-us/contact-us/" },
         { label: "Get Counseling: ##phone##", href: "tel:##phone-code##" },
@@ -67,12 +76,16 @@ CLC.registry.registerSite({
   // and pasted <picture> / <img> stay in their section as image blocks.
   parsing: {
     "inner-page": { keepRepeatedText: true, keepImages: true },
+    "step-card": { keepRepeatedText: true, keepImages: true },
+    "service-card": { keepRepeatedText: true, keepImages: true },
   },
 
   // Every heading (H1–H6) starts its own independent <section>.
   sectionGrouping: {
     "blog-page": "independent",
     "inner-page": "independent",
+    "step-card": "independent",
+    "service-card": "independent",
     ul: "independent",
     ol: "independent",
     table: "independent",
@@ -90,6 +103,9 @@ CLC.registry.registerSite({
     "blog-page": "available",
     "common-card": "available",
     "inner-page": "available",
+    // Card sections of the Inner Page DOM (.step-card, .destination-card).
+    "step-card": "available",
+    "service-card": "available",
     // Lists / tables from the supplied DOM (ul.ul-style-dark,
     // .table-responsive > table.table.table-bordered; OL written plain).
     ul: "available",
@@ -107,6 +123,8 @@ CLC.registry.registerSite({
     "blog-page": "blog-page.js",
     "common-card": "common-card.js",
     "inner-page": "inner-page.js",
+    "step-card": "step-card.js",
+    "service-card": "service-card.js",
     ul: "ul.js",
     ol: "ol.js",
     table: "table.js",

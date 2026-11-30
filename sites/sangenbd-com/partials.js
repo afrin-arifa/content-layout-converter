@@ -222,25 +222,6 @@
     return lines;
   }
 
-  /*
-   * Inner Page FAQ: section.area-padding > .container >
-   *   .col-xl-11.mx-auto.text-center (h2 + intro)   – the supplied FAQ top
-   *   .accordion                                     – new-index.html
-   */
-  function innerFaqSection(site, faq) {
-    return [
-      '<section class="area-padding">',
-      '    <div class="container">',
-      '        <div class="col-xl-11 mx-auto text-center">',
-      heading(faq.section, "            "),
-      ...renderBlocks(site, faq.section.blocks, "            "),
-      "        </div>",
-      ...accordion(site, faq.items, "        ", { bnFont: true }),
-      "    </div>",
-      "</section>",
-    ];
-  }
-
   /* Blog FAQ, as inside the Sangen Bangla blog: <section> + h2 + intro + .accordion.mt-5. */
   function blogFaqSection(site, faq, indent = "") {
     const inner = `${indent}    `;
@@ -273,7 +254,6 @@
     list,
     table,
     accordion,
-    innerFaqSection,
     blogFaqSection,
     renderBlocks,
     indentLines,

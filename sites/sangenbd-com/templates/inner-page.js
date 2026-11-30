@@ -1,84 +1,111 @@
 /*
- * Sangen – Inner Page, from the supplied Sangen Inner Page DOM
- * (study-abroad/china/anhui-normal-university.html, docs/sangen-dom.md).
+ * Sangen – Inner Page, from the Sangen Inner Page DOM pasted on 2026-11-30
+ * ("Study in Europe from Bangladesh", docs/sangen-dom.md).
  *
- *   first heading      -> <article class="area-padding"> hero: two columns,
- *                         H1 + intro + CTA | <picture> 690×540
- *   later headings     -> one <section class="area-padding"> each
- *                         (every H1–H6 is independent). EVERY section has
- *                         the image/text row; its image is the first pasted
- *                         <picture>/<img> (kept as pasted), else the first
- *                         "Image:" line, else /images/{heading-slug}.webp.
- *     "Image: slug | alt"       names the image (image right)
- *     "Image left: slug | alt"  same, image left (order-lg-last); an empty
- *                               "Image left:" only moves the image left
- *     "Cards:" / "Cards: 3"     the following deeper headings become
- *                               .common-card columns (2 or 3 per row) up to
- *                               an "End cards" line; a button after it is
- *                               the centred CTA below the row
- *     "Note: …"                 blockquote.highlighted-note.mt-4
- *   "CTA: a | b | text" -> <div class="home-page-cta"> (else config defaults)
- *   FAQ heading + deeper question headings -> FAQ section (accordion mt-4)
+ *   first heading   -> figure banner ("Banner: slug | alt | caption", else the
+ *                      H1) + article.area-padding hero (h1, text, a.theme-btn.mt-2
+ *                      | picture 690×450)
+ *   later headings  -> one section.area-padding each (every H1–H6 independent),
+ *                      backgrounds in turn: common-bg, plain, … Every content
+ *                      section is the image row (pasted image / "Image:" line,
+ *                      else /images/{heading-slug}.webp), unless:
+ *     "Full width"               the DOM's imageless layout
+ *     "Image left:"              image on the left (order-lg-last)
+ *     "Steps:" … "End steps"     the deeper headings -> .process-grid > .step-card
+ *     "Destinations:" … "End destinations"  -> .destination-card row ("Eyebrow: text")
+ *     "Subjects:" … "End subjects"          -> .featured-column + .subject-grid
+ *     "Cards:" … "End cards"     -> .common-card row (div.small-heading.mb-3)
+ *     "Stories:" … "End stories" -> section.student-stories-bg, .story-banner ("Video: link")
+ *     "Columns: 2" / "Columns: lg-2"        the next list's count-md-2 / count-lg-2
+ *     "Subheading: text"         div.small-heading
+ *   "CTA: title | highlight | description" -> div.home-page-cta right after that
+ *                      section (else the config CTA before the FAQ)
+ *   "##inner-review##" -> its own section right after that section
+ *   FAQ heading + deeper question headings -> FAQ section (.heading-theme, bn-font boxes)
  *   ##related-widgets##
+ * The CTA, the review section and the FAQ take a background turn, as in the DOM.
  */
 CLC.registry.defineTemplate("sangenbd-com", "inner-page", function (content, ctx) {
   const { site, helpers } = ctx;
   const h = helpers.inner;
   const { findFaq, withoutFaq } = CLC.faqSections;
   const faq = findFaq(content.sections);
-  let cta = null;
+  const all = withoutFaq(content.sections, faq);
+  const hasIntro = all.length > 0 && all[0].isIntro;
+  const [first, ...rest] = hasIntro ? all.slice(1) : all;
 
-  // The "CTA:" line can sit in any section; it is taken out of that section.
-  const sections = withoutFaq(content.sections, faq).map((section) => {
-    const blocks = section.blocks.filter((block) => {
-      const line = h.ctaLine(block);
+  if (!first) {
+    return "";
+  }
 
-      if (line && !cta) {
-        cta = line;
-      }
-
-      return !line;
-    });
-
-    return { ...section, blocks };
-  });
-
-  const [first, ...rest] = sections;
-  const out = [...h.hero(site, first)];
+  const out = [...h.hero(site, hasIntro ? { ...first, blocks: [...all[0].blocks, ...first.blocks] } : first)];
+  let n = 0;
+  let ctaDone = false;
+  const next = () => h.sectionClass(site, n++);
 
   for (let index = 0; index < rest.length; index += 1) {
     const section = rest[index];
-    const marker = section.blocks.find((block) => h.cardColumns(block) != null);
+    const layout = h.layoutOf(section);
+    const items = [];
+    let after = [];
 
-    if (marker) {
-      // Cards: the following deeper headings, up to an "End cards" line (or
-      // the next heading at the section's own level or higher).
-      const cards = [];
-      let after = [];
+    if (layout) {
+      // The deeper headings that follow, up to "End <layout>".
+      const isEnd = h.isEnd(layout);
 
       while (index + 1 < rest.length && rest[index + 1].level > section.level) {
-        const card = rest[(index += 1)];
-        const end = card.blocks.findIndex(h.isEndCards);
+        const item = { ...rest[(index += 1)] };
+        const end = item.blocks.findIndex(isEnd);
 
         if (end >= 0) {
-          cards.push({ ...card, blocks: card.blocks.slice(0, end) });
-          after = card.blocks.slice(end + 1);
+          after = item.blocks.slice(end + 1);
+          item.blocks = item.blocks.slice(0, end);
+          items.push(item);
           break;
         }
 
-        cards.push(card);
+        items.push(item);
       }
+    }
 
-      out.push(...h.cardSection(site, section, h.cardColumns(marker), cards, after));
+    if (layout === "steps") {
+      out.push(...h.stepsSection(site, section, items, after, next()));
+    } else if (layout === "destinations") {
+      out.push(...h.destinationsSection(site, section, items, after, next()));
+    } else if (layout === "subjects") {
+      out.push(...h.subjectsSection(site, section, items, after, next()));
+    } else if (layout === "cards") {
+      out.push(...h.cardsSection(site, section, items, after, next()));
+    } else if (layout === "stories") {
+      n += 1;
+      out.push(...h.storiesSection(site, section, items, after));
     } else {
-      out.push(...h.contentSection(site, section));
+      out.push(...h.contentSection(site, section, next()));
+    }
+
+    // "##inner-review##" / "CTA:" lines anywhere in this part: their own blocks after it.
+    const blocks = [section, ...items].flatMap((part) => part.blocks).concat(after);
+
+    if (blocks.some(h.isReviewLine)) {
+      out.push(...h.reviewSection(next()));
+    }
+
+    const cta = blocks.map(h.ctaLine).find(Boolean);
+
+    if (cta && !ctaDone) {
+      ctaDone = true;
+      n += 1;
+      out.push(...h.ctaSection(site, cta));
     }
   }
 
-  out.push(...h.ctaSection(site, cta));
+  if (!ctaDone) {
+    n += 1;
+    out.push(...h.ctaSection(site, null));
+  }
 
   if (faq) {
-    out.push(...h.faqSection(site, faq, helpers.accordion));
+    out.push(...h.faqSection(site, faq, next(), helpers.accordion));
   }
 
   out.push(site.placeholders.relatedWidgets);

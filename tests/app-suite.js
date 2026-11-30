@@ -339,15 +339,12 @@
 
     data.setData(
       "text/html",
-      '<h1 style="color:red">Study at Anhui Normal University</h1><p>Intro with <a href="/study-abroad/china">link</a>.</p>' +
-        "<p>Image: study-at-anhui | Study at Anhui</p>" +
-        "<h2>At a glance</h2><table><tr><th><b>Info</b></th><th>Details</th></tr><tr><td>Founded</td><td>1928</td></tr></table>" +
-        "<p><b>Note:</b> estimates only.</p>" +
-        "<h2>Programs</h2><p>Cards: 2</p><h3>Bachelor's</h3><p>HSK 4.</p><ul><li>Physics</li></ul><h3>Master's</h3><ul><li>Physics</li></ul>" +
-        "<p>End cards</p><p>Call: Check Your Eligibility:</p>" +
-        "<h2>Why</h2><ul><li><b>History:</b> 1928</li></ul><p>Image left: why-ahnu | Why AHNU</p>" +
-        "<p>CTA: Planning to | Study at Anhui Normal University? | Talk to ##siteName##.</p>" +
-        "<h2>FAQs about Anhui</h2><p>Questions.</p><h3>Is it open?</h3><p>Yes.</p><h3>Fees?</h3><p>CNY 15,000.</p>",
+      '<p>Banner: study-in-europe | Study in Europe Made Easy | Study in Europe</p><h1 style="color:red">Study in Europe</h1><p>Intro with <a href="/study-abroad">link</a>.</p>' +
+        "<h2>Why Europe</h2><p>Reasons.</p><p>Steps:</p><h3>Degrees</h3><p>Recognised.</p><h3>Options</h3><p>Many.</p>" +
+        '<h2>Countries</h2><p>Eyebrow: STUDY IN EUROPE</p><p>Choose.</p><p>Destinations:</p><h3><a href="/study-abroad/sweden">Study in Sweden</a></h3><p>Sweden.</p><p>End destinations</p><p>Button: <a href="/about-us/contact-us">Choose Your Country</a></p>' +
+        "<h3>Admission</h3><p>Full width</p><p>Documents.</p><p>Cards:</p><h4>Common</h4><ul><li>Passport</li></ul><h4>Masters</h4><ul><li>Passport</li></ul><p>End cards</p><p>Note: review first.</p><p>Call: Get Visa Support</p>" +
+        "<p>CTA: Start Your | Study Abroad Journey | Talk to ##siteName##.</p>" +
+        "<h2>FAQs about studying in Europe</h2><p>Questions.</p><h3>Which country?</h3><p>Any.</p><h3>খরচ কত?</h3><p>দেশভেদে।</p>",
     );
     editor.dispatchEvent(new win.ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }));
     await wait(100);
@@ -357,19 +354,19 @@
     const body = new win.DOMParser().parseFromString(`<body>${out}</body>`, "text/html").body;
 
     assert.equal(q("#statusMsg").textContent, "Generated ✓");
-    assert.ok(out.startsWith('<article class="area-padding">'), "hero first");
-    assert.includes(out, "<h1>Study at Anhui Normal University</h1>");
-    assert.includes(out, '<img src="/images/study-at-anhui.webp" alt="Study at Anhui" width="690" height="540">');
-    assert.ok(body.querySelector('.dvTable.table-responsive > table.table.table-bordered.table-striped > thead:not([class]) th'));
-    assert.includes(out, "<th>Info</th>");
-    assert.includes(out, '<blockquote class="highlighted-note mt-4">');
-    assert.equal(body.querySelectorAll(".common-card > h3.small-heading").length, 2);
-    assert.equal(body.querySelectorAll(".common-card ul.theme-list li").length, 2, "repeated 'Physics' kept in both cards");
-    assert.includes(out, '<a href="tel:##phonecode##" class="slider-btn" rel="nofollow">Check Your Eligibility: ##phone##</a>');
-    assert.ok(body.querySelector(".row.align-items-center > .col-lg-6.mb-5.mb-lg-0.order-lg-last > h2 + ul.theme-list"), "image left layout");
-    assert.equal(body.querySelector(".cta-title span").textContent, "Study at Anhui Normal University?");
-    assert.ok(body.querySelector(".home-page-cta + section h2.theme-heading + p + .accordion.mt-4"), "CTA, then FAQ");
+    assert.ok(out.startsWith("<figure>"), "banner first");
+    assert.includes(out, '<img src="/images/banner/study-in-europe.webp" alt="Study in Europe Made Easy" title="Study in Europe Made Easy" width="1920" height="250" />');
+    assert.ok(body.querySelector("figure + article.area-padding h1"), "then the hero");
+    assert.includes(out, "<h1>Study in Europe</h1>");
+    assert.equal(body.querySelectorAll("section.common-bg .process-grid > .step-card").length, 2, "steps");
+    assert.equal(body.querySelector(".destination-card .small-heading a").getAttribute("href"), "/study-abroad/sweden");
+    assert.equal(body.querySelector(".eyebrow-style").textContent, "STUDY IN EUROPE");
+    assert.equal(body.querySelectorAll(".common-card > div.small-heading.mb-3 + ul.theme-list").length, 2, "repeated 'Passport' kept in both cards");
+    assert.includes(out, '<blockquote class="highlighted-note">');
+    assert.includes(out, '<a href="tel:##phonecode##" class="theme-btn mt-3" rel="nofollow"><span>Get Visa Support ##phone##</span></a>');
+    assert.ok(body.querySelector(".home-page-cta + section .heading-theme > h2"), "CTA, then FAQ");
     assert.equal(body.querySelectorAll(".faq-box").length, 2);
+    assert.equal(body.querySelectorAll(".faq-box.bn-font").length, 1, "Bangla question: bn-font");
     assert.ok(out.endsWith("</section>\n##related-widgets##"));
 
     // The Blog Page of the same website still gives the blog DOM.

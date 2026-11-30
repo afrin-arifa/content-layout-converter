@@ -5,19 +5,22 @@ The source is the supplied Sangen Bangla blog DOM,
 `tests/fixtures/sangen-blog-reference.js`, and the tests compare the
 generated output against it.
 
-The FAQ markup comes from Sangen's own `/home/afrin/abit/Sangen/new-index.html`
-(lines 1616–1823, copied verbatim to `tests/fixtures/sangen-faq-reference.js`).
-It is the same `.accordion > .faq-box` markup Dr. Tarafder uses.
+The Inner Page, Inner Page FAQ, Step Card and Service Card come from the Inner
+Page DOM pasted on 2026-11-30 ("Study in Europe from Bangladesh"; verbatim copy:
+`tests/fixtures/sangen-inner-reference.js`). It replaced the earlier
+`study-abroad/china/anhui-normal-university.html` reference.
 
 | Output type | Status | File |
 |---|---|---|
 | Blog Page | available | `templates/blog-page.js` |
-| Inner Page | available: `study-abroad/china/anhui-normal-university.html` (see "Inner Page" below) | `templates/inner-page.js`, `partials-inner.js` |
-| Common Card | available | `templates/common-card.js` |
+| Inner Page | available: the "Study in Europe" DOM (see "Inner Page" below) | `templates/inner-page.js`, `partials-inner.js` |
+| Common Card | available (from the Bangla blog DOM) | `templates/common-card.js` |
+| Step Card | available: the Inner Page DOM's `.process-grid > .step-card` section | `templates/step-card.js` |
+| Service Card | available: the Inner Page DOM's `.destination-card` section | `templates/service-card.js` |
 | UL | available: `ul.ul-style-dark`; standard UL rules (all items in one list, item N paired with paragraph N as `<b>item</b> paragraph`) | `templates/ul.js` |
 | OL | available: each list its own plain `<ol>` (the DOM has no ordered list, so no class) | `templates/ol.js` |
 | Table | available: the same table DOM as inside the Blog Page (below); blank line between tables | `templates/table.js` |
-| Inner Page FAQ | available: supplied FAQ top (`col-xl-11 mx-auto text-center`) + new-index.html accordion | `templates/inner-faq.js` |
+| Inner Page FAQ | available: the Inner Page DOM's FAQ section (`.heading-theme`, `bn-font` boxes) | `templates/inner-faq.js` |
 | Blog FAQ | available: the Bangla blog's FAQ `<section>` with the faq-box accordion | `templates/blog-faq.js` |
 | Everything else | **pending**: no DOM supplied | — |
 
@@ -90,15 +93,15 @@ The cards are numbered ০১, ০২, …. A number written at the start of a h
 
 ## FAQ
 
-Inner Page FAQ (top as supplied, accordion from new-index.html):
+Inner Page FAQ (the Inner Page DOM's FAQ section):
 
 ```html
-<section class="area-padding">
+<section class="area-padding common-bg">
     <div class="container">
-        <div class="col-xl-11 mx-auto text-center">
+        <div class="heading-theme">
             <h2>{FAQ heading}</h2>
-            <p>{intro}</p>
         </div>
+        <p>{intro}</p>
         <div class="accordion">
             <div class="faq-box">                 <!-- "faq-box bn-font" for a Bangla question -->
                 <h3 class="faq-title open">{question}</h3>     <!-- first one: open / active -->
@@ -143,84 +146,47 @@ Pasted content can't express these:
 
 ## Inner Page
 
-The source is `/home/afrin/abit/Sangen/study-abroad/china/anhui-normal-university.html`
-(661 lines). A verbatim copy is in `tests/fixtures/sangen-inner-reference.js`.
-`tests/sangen-inner-input.js` turns it back into pasted content, and the tests
-compare the generated page with it element by element.
+Source: the Inner Page DOM pasted on 2026-11-30 ("Study in Europe from
+Bangladesh: Cost, scholarship and Visa assistance"). Verbatim copy:
+`tests/fixtures/sangen-inner-reference.js`; `tests/sangen-inner-input.js`
+turns it back into pasted content, and the test compares every part.
 
-| Pasted content | Output |
-|---|---|
-| first heading (H1) + blocks | `article.area-padding > .container > .row.align-items-center`: `.col-lg-6.mb-5.mb-lg-0` (H1, blocks, CTA) + `.col-lg-6 > picture` 690×540 |
-| every later heading | its own `section.area-padding > .container` (global rule), **always** with the image/text row: `.row.align-items-center` > text column `col-lg-6 mb-5 mb-lg-0` (heading + blocks before the image) + `col-lg-6 > picture` 690×450 lazy; blocks after the image go below the row (row gets `mb-5`) |
-| a pasted `<picture>` / `<img>` | the section's image, kept as pasted (src, srcset, media, alt, width, height, loading); what it lacks is filled in (mobile source `-sm` + extension, media `(max-width: 440px)`, 690×450, `loading="lazy"`, alt = heading) |
-| `Image: slug \| alt` | the section's image `/images/{slug}.webp` (+ `-sm.webp`) |
-| no image in the section | `/images/{heading-slug}.webp` (+ `-sm.webp`), alt = heading – the same slug rule as the hero and other templates; blocks from the first table on go below the row |
-| `Image left: slug \| alt`, or an empty `Image left:` | text column gets `order-lg-last` (image on the left) |
-| further images in a section | kept where they are, as their own `<picture>` |
-| `Cards:` / `Cards: 2` | heading + intro in the image row, then the following deeper headings → `.row.justify-content-center > .col-md-6.mb-5 > .common-card > h3.small-heading + blocks` (images inside a card stay in the card) |
-| `Cards: 3` | same, columns `col-md-6 col-lg-4` |
-| `End cards` | closes the card row; a button after it → `div.text-center.mt-4` (link: `a.theme-btn > span`, phone: `a.slider-btn`, `tel:##phonecode##`) |
-| `Note: …` / pasted blockquote | `blockquote.highlighted-note.mt-4` with the inline content (`<b>Note:</b>` kept / added) |
-| `Button: <link>` | `a.theme-btn.mt-4 > span` |
-| `Call: label` / `Call for details` | `a.theme-btn.mt-4[href="tel:##phone-code##"] > span` "label ##phone##" |
-| `CTA: title \| highlight \| description` | `div.home-page-cta` (title `<br> <span>highlight</span>`, description, the two DOM buttons); without the line: config defaults |
-| FAQ heading + deeper question headings | `section.area-padding > .container > h2.theme-heading + intro + .accordion.mt-4 > .faq-box`, placed after the CTA; questions never become sections |
-| — | `##related-widgets##` last |
+| Part | Markup | Content |
+|---|---|---|
+| Banner | `figure > img` (1920×250, alt = title) + `figcaption` | `Banner: slug | alt | caption`, else the H1 |
+| Hero | `article.area-padding` > `.row.align-items-center` > `.col-lg-6.mb-5.mb-lg-0` (h1, text, `a.theme-btn.mt-2 > span`) + `.col-lg-6 > picture` 690×450 | first heading; button default "Get Counseling" |
+| Content section | `section.area-padding[.common-bg]` (in turn) > image row: text `.col-lg-6[.order-lg-last].mb-5.mb-lg-0` + `.col-lg-6 > picture` 690×450 lazy, `media="(max-width:440px)"` | every heading; image = pasted / `Image:` line / `/images/{slug}.webp`; `Image left:`; `Full width` = the DOM's imageless layout |
+| Steps | `.col-xl-11.text-center.mx-auto.mb-5` + `.process-grid > .step-card > .step-number + .step-content > div.small-heading + p` | `Steps:` + deeper headings (`End steps`) |
+| Destinations | `.col-xl-11.mx-auto.text-center.mb-5` (`span.eyebrow-style`) + `.row` > `.destination-card` (linked picture 545×330, `.services-icon`, `.wave-img`, `.content > div.small-heading > a + p`) + `.text-center.mt-4 > a.theme-btn` | `Destinations:` + linked deeper headings, each with its picture and flag icon (`End destinations`); `Eyebrow: text` |
+| Subjects | `.col-lg-6.mb-4.mb-lg-0 > .featured-column` + `.col-lg-6.subject-grid-column > .subject-grid > a/div.subject-item` (icon, name, →) | `Subjects:` + deeper headings (linked → `a`), each with its icon image; `Subheading: text` → `div.small-heading` |
+| Cards | `.row.justify-content-center` > `.col-lg-4.col-md-6… > .common-card > div.small-heading.mb-3` + blocks | `Cards:` + deeper headings (`End cards`) |
+| Stories | `section.area-padding.student-stories-bg` > `.stories-heading.text-center` + `.row` > `.story-banner` (img 545×436, title, `a.story-play[data-fancybox]`) + `.text-center.mt-4 > a.theme-btn` (no rel) | `Stories:` + deeper headings, each with its image and `Video: <link>` (`End stories`) |
+| Lists, notes, buttons | `ul.theme-list[.count-md-2|.count-lg-2]`, `blockquote.highlighted-note > b Note:`, `a.theme-btn.mt-3[rel=nofollow] > span` (phone: `tel:##phonecode##`, "label ##phone##") | `Columns: 2` / `Columns: lg-2`, `Note:`, `Button:`, `Call: label` / `Call for details` |
+| CTA | `div.home-page-cta` (title, highlight, description, two buttons) | `CTA: title | highlight | description` → right after that section; else the config CTA before the FAQ |
+| Review | `section.area-padding > .container > ##inner-review##` | a `##inner-review##` paragraph → right after that section |
+| FAQ | as "Inner Page FAQ" above | FAQ heading + deeper question headings |
 
-Card column margins follow the DOM. Every card has `mb-5` except the last.
-Cards in the last md row get `mb-md-0`, and cards in the last lg row
-(3 columns) get `mb-lg-0`.
-
-Lists and tables use the shared renderers (core/list-table-renderers.js) with
-their default classes: `ul/ol.theme-list` and
-`table.table.table-bordered.table-striped`, inside the DOM's
-`div.dvTable.table-responsive` with a plain `<thead>`.
-
-Placeholders are written exactly where the DOM has them. `##phone-code##` is
-used for hero/section/CTA phone buttons, and `##phonecode##` for the phone
-button under a card row. `##siteName##` and `##phone##` pass through untouched.
-
-Parsing for this mode only (config `parsing`):
-- `keepRepeatedText`: a list item or paragraph is kept even when the same text
-  appeared earlier. The DOM repeats subjects across cards ("Physics",
-  "Chemistry").
-- `keepImages`: every `<picture>` / `<img>` becomes an image block in the
-  section where it appears. That includes images inside a heading, paragraph,
-  list item or FAQ answer. An image inside a table cell stays in the table.
-
-The paste handler keeps an image's `src` / `alt` / `width` / `height` /
-`loading` and its `<source>` `srcset` / `media` / `type`. Values are sanitized:
-no event handlers and no `javascript:` / `data:` URLs.
-
-Every other website and mode keeps the v1 behaviour: repeated text is
-dropped, images are not extracted, and an `<img>` inside a paragraph has no
-attributes.
+Backgrounds alternate `common-bg`, plain, … The CTA, the review section and the
+FAQ each take a turn (as in the DOM); the stories section always uses
+`student-stories-bg`. Content sections without an image get one (the heading's
+slug image), as on every other website's Inner Page; `Full width` gives the
+DOM's imageless layout.
 
 ### Inner Page: known differences from the DOM
 
-Pasted content can't express these, and the reference test applies them to a
-copy of the DOM before comparing:
-- `h3.small-heading.mb-3` → `h3.small-heading`. List modifiers `count-md-2` and
-  `mb-5` are not produced.
-- A section whose heading and intro sit above an image row ("Why study at…"):
-  the heading and intro are written inside the text column.
-- The H2 with three `h3.small-heading` sub-headings ("admission requirements")
-  becomes four sections (every heading is independent). Their headings are
-  plain `<h3>`.
-- Text columns are always `col-lg-6 mb-5 mb-lg-0[ order-lg-last]`. The DOM has
-  one plain `col-lg-6` and one `col-lg-6 order-lg-last mb-5 mb-lg-0`.
-- `<div class="small-heading">` can't be pasted. It is pasted as `<h3>` and
-  written as `<h3>`.
-- Every content section has an image (requirement). Sections that have none
-  in the DOM get the image/text row with their heading's slug image, and
-  `Cards: 3` no longer writes the centred `col-xl-11` heading block. The
-  heading and intro go in the image row instead.
-- The DOM's FAQ section never closes its `.container`. The output closes it.
-- Without a `CTA:` line, the CTA uses the config defaults ("Planning to" /
-  "Study Abroad?" and the DOM's description).
-- The paste sanitizer removes `target` / `rel` from inline links and turns
-  `<strong>` into `<b>`. The reference comparison bypasses it.
-- The standalone Inner Page FAQ mode keeps its own markup (the requested
-  `col-xl-11 mx-auto text-center` top, `bn-font` for Bangla questions). The
-  Inner Page's FAQ follows this DOM (`h2.theme-heading`, `accordion mt-4`, no
-  `bn-font`).
+1. Every section button gets `rel="nofollow"`; the DOM's "Explore Scholarships"
+   button has none.
+2. An image-left text column is written `col-lg-6 order-lg-last mb-5 mb-lg-0`;
+   one DOM section writes `col-lg-6 mb-5 mb-lg-0 order-lg-last`.
+3. A story's play link is labelled `Play <title>`; the DOM's first one is
+   `Play Europe’s Best Destination story`.
+
+## Step Card and Service Card (from the Inner Page DOM)
+
+Both reuse the Inner Page's `Steps:` / `Destinations:` sections through
+`core/card-sections.js`: the first heading (when every later heading is deeper)
+is the section heading + intro, every other heading is one card, and
+`End steps` / `End destinations` or a button in the last card goes below.
+Step Card: `section.area-padding.common-bg` as in the DOM. Service Card:
+`section.area-padding` with the `.destination-card` row. Without a section
+heading only the cards are written.

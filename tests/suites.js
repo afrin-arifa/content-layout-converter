@@ -1165,17 +1165,17 @@
     return copy;
   }
 
-  test("Sangen: sangenbd.com is configured, Blog Page, Inner Page, Common Card, UL/OL/Table, FAQ ready, rest pending", async (assert) => {
+  test("Sangen: sangenbd.com is configured, Blog Page, Inner Page, Common / Step / Service Card, UL/OL/Table, FAQ ready, rest pending", async (assert) => {
     const { failed, pending } = await CLC.siteLoader.ensureSiteLoaded(SG, "..");
 
     assert.equal(failed.length, 0);
     assert.equal(pending, false);
     assert.equal(CLC.registry.getListing(SG).label, "sangenbd.com");
     assert.equal(CLC.registry.getComponentStatus(SG, "blog-page"), "ready");
-    assert.equal(CLC.registry.getComponentStatus(SG, "common-card"), "ready");
+    ["common-card", "step-card", "service-card"].forEach((mode) => assert.equal(CLC.registry.getComponentStatus(SG, mode), "ready", mode));
     ["ul", "ol", "table", "inner-faq", "blog-faq"].forEach((mode) => assert.equal(CLC.registry.getComponentStatus(SG, mode), "ready", mode));
     assert.equal(CLC.registry.getComponentStatus(SG, "inner-page"), "ready", "inner-page");
-    ["left-image", "right-image", "no-image", "service-card", "process-card", "product-card", "step-card"].forEach((mode) => {
+    ["left-image", "right-image", "no-image", "process-card", "product-card"].forEach((mode) => {
       assert.equal(CLC.registry.getComponentStatus(SG, mode), "pending", mode);
       assert.ok(!CLC.registry.hasTemplate(SG, mode), mode);
     });
@@ -1333,59 +1333,6 @@
   });
 
   /* FAQ section of the supplied Sangen DOM (new-index.html). */
-  const REF_FAQ = parse(window.SANGEN_FAQ_REFERENCE).querySelector("section");
-
-  /* The reference FAQ as pasted content: heading, intro, one H3 + answer per box. */
-  function faqReferenceInput() {
-    const intro = [...REF_FAQ.querySelectorAll(".container > p")].map((p) => p.outerHTML).join("");
-    const boxes = [...REF_FAQ.querySelectorAll(".faq-box")]
-      .map((box) => `<h3>${box.querySelector(".faq-title").innerHTML}</h3>${box.querySelector(".faq-body").innerHTML}`)
-      .join("");
-
-    return `<h2>${REF_FAQ.querySelector("h2").textContent}</h2>${intro}${boxes}`;
-  }
-
-  test("Sangen Inner Page FAQ: supplied top (col-xl-11 mx-auto text-center) + new-index.html accordion", (assert) => {
-    const out = CLC.engine.generate({ site: SG, mode: "inner-faq", html: faqReferenceInput(), text: "" });
-    const body = parse(out.html);
-    const container = body.querySelector("section.area-padding > .container");
-    const top = container.firstElementChild;
-    const heading = REF_FAQ.querySelector("h2").textContent;
-    const intro = [...REF_FAQ.querySelectorAll(".container > p")].map((p) => p.outerHTML).join("");
-
-    assert.equal(out.status, "Generated ✓");
-    assert.equal(norm(top), norm(`<div class="col-xl-11 mx-auto text-center"><h2>${heading}</h2>${intro}</div>`), "supplied FAQ top");
-    assert.equal(container.children.length, 2, "top + accordion only");
-    assert.ok(body.querySelector(".heading-theme, .eyebrow-style") == null, "no eyebrow");
-    // Accordion: identical to the supplied DOM (16 boxes, open/active, bn-font).
-    assert.equal(norm(container.querySelector(":scope > .accordion")), norm(REF_FAQ.querySelector(".accordion")));
-    assert.notIncludes(out.html, "##related-widgets##");
-  });
-
-  test("Sangen Inner Page FAQ: exact top markup, unsafe input, headings without bold", (assert) => {
-    const html =
-      "<h2><b>FAQs about Studying at Anhui Normal University, China</b></h2><p>Here are some questions.</p>" +
-      '<h3><strong>Q1?</strong></h3><p><a href="javascript:alert(1)" onclick="x()">a</a></p><h3>Q2?</h3><ul><li>l</li></ul>';
-    const out = CLC.engine.generate({ site: SG, mode: "inner-faq", html, text: "" }).html;
-    const body = parse(out);
-
-    assert.includes(out, [
-      '<section class="area-padding">',
-      '    <div class="container">',
-      '        <div class="col-xl-11 mx-auto text-center">',
-      "            <h2>FAQs about Studying at Anhui Normal University, China</h2>",
-      "            <p>Here are some questions.</p>",
-      "        </div>",
-      '        <div class="accordion">',
-    ].join("\n"));
-    assert.equal(body.querySelector("h3.faq-title.open").innerHTML, "Q1?");
-    assert.equal(body.querySelectorAll(".faq-body.active").length, 1);
-    assert.ok(body.querySelector(".faq-box.bn-font") == null, "English questions: plain faq-box");
-    assert.equal(norm(body.querySelectorAll(".faq-body")[1]), '<div class="faq-body"><ul class="ul-style-dark"><li>l</li></ul></div>');
-    assert.notIncludes(out, "javascript:");
-    assert.notIncludes(out, "onclick");
-  });
-
   test("Sangen Blog FAQ: <section> + h2 + intro + .accordion.mt-5 > .faq-box", (assert) => {
     const html = "<h2>সাধারণ প্রশ্নোত্তর</h2><p>ভূমিকা</p><h3>প্রশ্ন ১?</h3><p>উত্তর ১</p><h3>প্রশ্ন ২?</h3><p>উত্তর ২</p>";
     const out = CLC.engine.generate({ site: SG, mode: "blog-faq", html, text: "" }).html;
@@ -1427,252 +1374,86 @@
     assert.ok(col.nextElementSibling.querySelector(".sticky-sidebar"), "sidebar follows");
   });
 
-  /* ---------- Sangen Inner Page (study-abroad/china/anhui-normal-university.html) ---------- */
+  /* ---------- Sangen Inner Page (DOM pasted on 2026-11-30, "Study in Europe from Bangladesh") ---------- */
 
   const REF_INNER = parse(window.SANGEN_INNER_REFERENCE);
   const innerGenerate = (html) => CLC.engine.generate({ site: SG, mode: "inner-page", html, text: "" });
-  const innerFromReference = () => parse(innerGenerate(sangenInnerInput(REF_INNER)).html);
+  const sgPart = (part) => `${part.tagName.toLowerCase()}.${part.className} ${(part.querySelector("h1,h2,h3,figcaption,.cta-title") || part).textContent.trim().slice(0, 40)}`;
 
-  test("Sangen Inner Page vs supplied DOM: every element identical (documented differences only)", (assert) => {
+  test("Sangen Inner Page vs supplied DOM: every part identical (documented differences only)", (assert) => {
     const out = innerGenerate(sangenInnerInput(REF_INNER));
     const generated = [...parse(out.html).children];
     const expected = [...sangenInnerExpected(REF_INNER).children];
 
     assert.equal(out.status, "Generated ✓");
-    assert.equal(generated.length, expected.length, "same number of top-level elements");
-    expected.forEach((el, i) => assert.equal(norm(generated[i] || "-"), norm(el), `element ${i + 1}`));
+    assert.equal(checkBalanced(out.html), null);
+    assert.equal(generated.map(sgPart).join(" | "), expected.map(sgPart).join(" | "), "same parts, backgrounds in order");
+    expected.forEach((el, n) => assert.equal(canon(generated[n] || "-"), canon(el), `part ${n + 1}: ${sgPart(el)}`));
     assert.ok(out.html.endsWith("</section>\n##related-widgets##"), "##related-widgets## last");
   });
 
-  test("Sangen Inner Page vs supplied DOM: hero, image sections, CTA and FAQ identical with no adjustment", (assert) => {
-    const gen = innerFromReference();
-    const pick = (body, selector, needle) => [...body.querySelectorAll(selector)].find((el) => el.textContent.includes(needle));
+  test("Sangen Inner Page vs supplied DOM: parts identical with no adjustment (banner, hero, cards, CTA, FAQ)", (assert) => {
+    const generated = [...parse(innerGenerate(sangenInnerInput(REF_INNER)).html).children];
+    const supplied = [...REF_INNER.children];
 
-    assert.equal(norm(gen.querySelector("article")), norm(REF_INNER.querySelector("article")), "hero");
-    ["Apply to Anhui Normal University through"].forEach((needle) => {
-      assert.equal(norm(pick(gen, ":scope > section", needle)), norm(pick(REF_INNER, ":scope > section", needle)), needle);
-    });
-    assert.equal(norm(gen.querySelector(".home-page-cta")), norm(REF_INNER.querySelector(".home-page-cta")), "CTA");
-    assert.equal(norm(pick(gen, ":scope > section", "FAQs about")), norm(pick(REF_INNER, ":scope > section", "FAQs about")), "FAQ");
-    assert.equal(gen.querySelectorAll(".dvTable.table-responsive > table.table.table-bordered.table-striped > thead:not([class])").length, 3, "tables");
-    assert.equal(gen.querySelectorAll("blockquote.highlighted-note.mt-4").length, 2, "notes");
-    assert.equal(gen.querySelectorAll(".common-card > h3.small-heading").length, 10, "cards");
+    [0, 1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 14, 15, 16, 18].forEach((n) => assert.equal(canon(generated[n]), canon(supplied[n]), `part ${n + 1}: ${sgPart(supplied[n])}`));
   });
 
   test("Sangen Inner Page: placeholders exactly as in the DOM (##phonecode## and ##phone-code## both kept)", (assert) => {
     const out = innerGenerate(sangenInnerInput(REF_INNER)).html;
-    const count = (s, p) => s.split(p).length - 1;
+    const count = (str, p) => str.split(p).length - 1;
 
-    ["##siteName##", "##phone##", "##phonecode##", "##phone-code##", "##related-widgets##"].forEach((p) => {
-      assert.equal(count(out, p), count(window.SANGEN_INNER_REFERENCE, p), p);
-    });
-    assert.includes(out, '<a href="tel:##phonecode##" class="slider-btn" rel="nofollow">Check Your Eligibility: ##phone##</a>');
-    assert.includes(out, '<a href="tel:##phone-code##" class="theme-btn mt-4" rel="nofollow"><span>Get Counseling: ##phone##</span></a>');
+    ["##siteName##", "##phone##", "##phonecode##", "##phone-code##", "##inner-review##", "##related-widgets##"].forEach((p) =>
+      assert.equal(count(out, p), count(window.SANGEN_INNER_REFERENCE, p), p));
   });
 
-  test("Sangen Inner Page FAQ: questions stay inside the accordion, open/active first, no bn-font", (assert) => {
-    const gen = innerFromReference();
-    const faq = [...gen.querySelectorAll(":scope > section")].find((s) => s.querySelector(".accordion"));
-    const questions = [...faq.querySelectorAll(".faq-box > h3.faq-title")].map((h) => h.textContent.trim());
-    const sectionHeadings = [...gen.querySelectorAll(":scope > section > .container > h3, :scope > section .row h3:not(.faq-title)")].map((h) => h.textContent.trim());
-
-    assert.equal(questions.length, 10);
-    assert.equal(questions[0], "Is Anhui Normal University open to Bangladeshi students?");
-    assert.equal(questions[9], "আনহুই নরমাল ইউনিভার্সিটির টিউশন ফি কত?");
-    assert.ok(questions.every((q) => !sectionHeadings.includes(q)), "no question became a section");
-    assert.equal(faq.querySelectorAll(".faq-title.open").length, 1);
-    assert.ok(faq.querySelector(".faq-box:first-child > .faq-title.open + .faq-body.active"));
-    assert.equal(faq.querySelectorAll(".faq-body.active").length, 1);
-    assert.equal(faq.querySelectorAll(".bn-font").length, 0, "the Inner Page DOM has no bn-font");
-    assert.ok(faq.querySelector(":scope > .container > h2.theme-heading + p + .accordion.mt-4"), "heading, intro, accordion.mt-4");
-    assert.ok(faq.nextSibling == null || faq.nextElementSibling == null, "FAQ is the last section");
-    assert.ok(gen.querySelector(".home-page-cta + section .accordion"), "CTA right before the FAQ");
-  });
-
-  test("Sangen Inner Page: minimal content -> hero defaults, CTA defaults, no FAQ, widgets last", (assert) => {
-    const out = innerGenerate("<h1>বিদেশে পড়াশোনা</h1><p>Intro</p><h2>A</h2><p>a</p>").html;
+  test("Sangen Inner Page: minimal content -> banner + hero defaults, image rows, backgrounds in turn, CTA defaults, no FAQ", (assert) => {
+    const out = innerGenerate("<h1>Study in Japan</h1><p>Intro</p><h2>A</h2><p>a</p><h2>B</h2><p>Full width</p><p>b</p>").html;
     const body = parse(out);
 
-    assert.equal(norm(body.querySelector("article .col-lg-6.mb-5.mb-lg-0 a")), '<a href="/about-us/contact-us" class="theme-btn mt-4" rel="nofollow"><span>Check Your Eligibility</span></a>');
-    assert.equal(body.querySelector("article picture img").getAttribute("alt"), "বিদেশে পড়াশোনা");
-    assert.equal(body.querySelector("article picture img").getAttribute("height"), "540");
+    assert.equal(norm(body.querySelector("figure")), '<figure><img src="/images/banner/study-in-japan.webp" alt="Study in Japan" title="Study in Japan" width="1920" height="250"><figcaption>Study in Japan</figcaption></figure>');
+    assert.equal(norm(body.querySelector("article .col-lg-6.mb-5 a")), '<a href="/about-us/contact-us" class="theme-btn mt-2" rel="nofollow"><span>Get Counseling</span></a>');
     assert.ok(!body.querySelector("article picture img").hasAttribute("loading"), "hero image is eager");
+    const [a, b] = body.querySelectorAll(":scope > section");
+
     assert.equal(
-      norm(body.querySelector(":scope > section")),
-      '<section class="area-padding"><div class="container"><div class="row align-items-center"><div class="col-lg-6 mb-5 mb-lg-0"><h2>A</h2><p>a</p></div>' +
-        '<div class="col-lg-6"><picture><source media="(max-width: 440px)" srcset="/images/a-sm.webp"><img src="/images/a.webp" alt="A" width="690" height="450" loading="lazy"></picture></div></div></div></section>',
-      "a section without an image gets the heading's slug image",
+      norm(a),
+      '<section class="area-padding common-bg"><div class="container"><div class="row align-items-center"><div class="col-lg-6 mb-5 mb-lg-0"><h2>A</h2><p>a</p></div>' +
+        '<div class="col-lg-6"><picture><source media="(max-width:440px)" srcset="/images/a-sm.webp"><img src="/images/a.webp" alt="A" width="690" height="450" loading="lazy"></picture></div></div></div></section>',
+      "a section without an image: the heading's slug image",
     );
-    assert.equal(body.querySelector(".cta-title span").textContent, "Study Abroad?", "config default");
+    assert.equal(norm(b), '<section class="area-padding"><div class="container"><h2>B</h2><p>b</p></div></section>', "Full width");
+    assert.equal(body.querySelector(".cta-title span").textContent, "Study Abroad Journey", "config CTA");
     assert.ok(!body.querySelector(".accordion"), "no FAQ without a FAQ heading");
     assert.ok(out.endsWith("</div>\n##related-widgets##"));
   });
 
-  test("Sangen Inner Page: Image left, Note line bolded, buttons, OL, independent headings, unsafe input", (assert) => {
+  test("Sangen Inner Page: buttons, notes, columns, image left, unsafe input", (assert) => {
     const out = innerGenerate(
-      "<h1>T</h1><p>x</p><h2>A</h2><p>a</p><p>Image left: some-slug | Alt &amp; text</p><p>after</p>" +
-        "<h2>B</h2><h3>B1</h3><p>Note: plain note</p><ol><li>o</li></ol><p>Call for details</p>" +
-        '<p>Button: <a href="/x">Go</a></p><h4><b>C</b></h4><p><a href="javascript:alert(1)" onclick="y()">bad</a></p>',
+      "<h1>T</h1><p>x</p><h2>A</h2><p>Note: plain note</p><p>Columns: lg-2</p><ul><li>u</li></ul>" +
+        '<p>Call for details</p><p>Button: <a href="/x">Go</a></p><p><a href="javascript:alert(1)" onclick="y()">bad</a></p><p>Image left: some-slug | Alt &amp; text</p>',
     ).html;
     const body = parse(out);
-    const sections = [...body.querySelectorAll(":scope > section")];
+    const col = body.querySelector("section .col-lg-6.order-lg-last.mb-5.mb-lg-0");
 
-    assert.equal(sections.length, 4, "A, B, B1, C: one section per heading");
-    assert.ok(sections[0].querySelector('.row.align-items-center.mb-5 > .col-lg-6.mb-5.mb-lg-0.order-lg-last > h2 + p'), "image left: text column order-lg-last");
-    assert.equal(sections[0].querySelector("img").getAttribute("src"), "/images/some-slug.webp");
-    assert.equal(sections[0].querySelector("img").getAttribute("alt"), "Alt & text");
-    assert.equal(norm(sections[0].querySelector(".container > .row + p")), "<p>after</p>", "blocks after the image line go below the row");
-    assert.equal(sections[2].querySelector("blockquote.highlighted-note.mt-4").innerHTML.trim(), "<b>Note:</b> plain note");
-    assert.equal(norm(sections[2].querySelector("ol")), '<ol class="theme-list"><li>o</li></ol>', "shared OL output");
-    assert.includes(out, '<a href="tel:##phone-code##" class="theme-btn mt-4" rel="nofollow"><span>Get Counseling: ##phone##</span></a>');
-    assert.includes(out, '<a href="/x" class="theme-btn mt-4" rel="nofollow"><span>Go</span></a>');
-    assert.equal(sections[3].querySelector("h4").innerHTML, "C", "no <b> in headings");
+    assert.ok(col, "image left");
+    assert.equal(body.querySelector("section picture img").getAttribute("src"), "/images/some-slug.webp");
+    assert.equal(norm(col.querySelector("blockquote")), norm('<blockquote class="highlighted-note"><b>Note:</b> plain note</blockquote>'));
+    assert.ok(col.querySelector("ul.theme-list.count-lg-2"));
+    assert.includes(out, '<a href="tel:##phonecode##" class="theme-btn mt-3" rel="nofollow"><span>Get Counseling: ##phone##</span></a>');
+    assert.includes(out, '<a href="/x" class="theme-btn mt-3" rel="nofollow"><span>Go</span></a>');
     assert.notIncludes(out, "javascript:");
     assert.notIncludes(out, "onclick");
   });
 
-  test("Sangen Inner Page: card column classes follow the DOM (2 and 3 columns)", (assert) => {
-    const { cardColumnClass } = CLC.registry.getHelpers(SG).inner;
-    const classes = (n, columns) => Array.from({ length: n }, (_, i) => cardColumnClass(i, n, columns)).join(" | ");
+  test("Sangen Inner Page FAQ mode: the DOM's FAQ section (heading-theme, intro, bn-font boxes, first open)", (assert) => {
+    const faq = [...REF_INNER.children].find((part) => part.querySelector(".accordion"));
+    const html = `<h2>${faq.querySelector("h2").innerHTML}</h2>${[...faq.querySelectorAll(".container > p")].map((p) => p.outerHTML).join("")}` +
+      [...faq.querySelectorAll(".faq-box")].map((box) => `<h3>${box.querySelector(".faq-title").innerHTML}</h3>${box.querySelector(".faq-body").innerHTML}`).join("");
+    const out = CLC.engine.generate({ site: SG, mode: "inner-faq", html, text: "" });
 
-    // DOM: four 2-column cards and six 3-column cards.
-    assert.equal(classes(4, 2), "col-md-6 mb-5 | col-md-6 mb-5 | col-md-6 mb-5 mb-md-0 | col-md-6");
-    assert.equal(classes(6, 3), "col-md-6 col-lg-4 mb-5 | col-md-6 col-lg-4 mb-5 | col-md-6 col-lg-4 mb-5 | col-md-6 col-lg-4 mb-5 mb-lg-0 | col-md-6 col-lg-4 mb-5 mb-md-0 | col-md-6 col-lg-4");
-    assert.equal(classes(1, 2), "col-md-6");
-    assert.equal(classes(3, 2), "col-md-6 mb-5 | col-md-6 mb-5 | col-md-6");
-  });
-
-  test("Sangen Inner Page: cards end at 'End cards'; a later deeper heading is a normal section", (assert) => {
-    const body = parse(innerGenerate(
-      "<h1>T</h1><p>x</p><h2>Cards</h2><p>Cards: 3</p><h3>One</h3><p>1</p><h3>Two</h3><p>2</p><p>End cards</p>" +
-        '<p>Button: <a href="/go">Go</a></p><h3>Next</h3><p>n</p>',
-    ).html);
-    const sections = [...body.querySelectorAll(":scope > section")];
-
-    assert.equal(sections.length, 2);
-    assert.equal(sections[0].querySelectorAll(".common-card").length, 2);
-    assert.ok(sections[0].querySelector(".container > .row.align-items-center.mb-5 > .col-lg-6.mb-5.mb-lg-0 > h2"), "card section: heading in the image row");
-    assert.equal(sections[0].querySelector(".row.align-items-center img").getAttribute("src"), "/images/cards.webp");
-    assert.ok(sections[0].querySelector(".row.align-items-center + .row.justify-content-center > .col-md-6.col-lg-4"), "then the 3-column card row");
-    assert.equal(norm(sections[0].querySelector(".container > .text-center.mt-4")), '<div class="text-center mt-4"><a href="/go" class="theme-btn" rel="nofollow"><span>Go</span></a></div>');
-    assert.equal(sections[1].querySelector("h3").textContent, "Next");
-    assert.notIncludes(body.innerHTML, "End cards");
-    assert.notIncludes(body.innerHTML, "Cards: 3");
-  });
-
-  test("Sangen Inner Page: repeated text kept (opt-in); default parsing unchanged elsewhere", (assert) => {
-    const html = "<h1>T</h1><p>x</p><h2>A</h2><ul><li>Physics</li><li>Chemistry</li></ul><h2>B</h2><ul><li>Physics</li></ul><table><tr><td><p>cell</p></td></tr></table>";
-    const items = (siteId, mode) => parse(CLC.engine.generate({ site: siteId, mode, html, text: "" }).html).querySelectorAll("li").length;
-
-    assert.equal(items(SG, "inner-page"), 3, "Sangen Inner Page keeps the repeated item");
-    assert.equal(items(SG, "blog-page"), 2, "Sangen Blog Page: v1 behaviour");
-    assert.equal(items(SITE, "inner-page"), 2, "Website A: v1 behaviour");
-    assert.equal(items("dr-tarafder", "inner-page"), 2, "Dr. Tarafder: v1 behaviour");
-    assert.notIncludes(innerGenerate(html).html, "<p>cell</p>", "a <p> inside a cell is not extracted twice");
-  });
-
-  /* ---------- Sangen Inner Page: images ---------- */
-
-  const PIC = (slug, alt, extra = "") =>
-    `<picture><source media="(max-width: 440px)" srcset="/images/${slug}-sm.webp"><img src="/images/${slug}.webp" alt="${alt}" width="690" height="450"${extra}></picture>`;
-  const imageColumn = (section) => section.querySelector(":scope > .container > .row.align-items-center > .col-lg-6:not(.mb-5) > picture");
-
-  test("Sangen Inner Page images: every content section of the reference page has an image", (assert) => {
-    const gen = innerFromReference();
-    const sections = [...gen.querySelectorAll(":scope > section")].filter((s) => !s.querySelector(".accordion"));
-    const refPictures = [...REF_INNER.querySelectorAll("picture")].map((p) => norm(p));
-    const genPictures = [...gen.querySelectorAll("picture")].map((p) => norm(p));
-
-    assert.equal(sections.length, 15, "12 DOM sections + 3 from the split requirements section");
-    sections.forEach((s) => assert.ok(imageColumn(s), `image column: ${s.querySelector("h1,h2,h3,h4,h5,h6").textContent}`));
-    refPictures.forEach((p, i) => assert.ok(genPictures.includes(p), `reference picture ${i + 1} kept exactly`));
-    assert.ok(genPictures.length === sections.length + 1, "one per section + the hero, none lost");
-    assert.equal(norm(gen.querySelector("article picture")), norm(REF_INNER.querySelector("article picture")), "hero picture as pasted");
-  });
-
-  test("Sangen Inner Page images: pasted <picture> keeps src, srcset, media, alt, width, height, loading", (assert) => {
-    const body = parse(innerGenerate(
-      "<h1>T</h1><p>x</p><h2>A</h2><p>a</p>" +
-        '<picture><source media="(max-width: 600px)" srcset="/images/custom-mobile.webp 1x"><img src="/images/custom.webp" alt="Custom alt" width="800" height="500" loading="eager"></picture>' +
-        '<h2>B</h2><p>b</p><img src="/images/plain.webp" alt="">',
-    ).html);
-    const [a, b] = body.querySelectorAll(":scope > section");
-
-    assert.equal(
-      norm(imageColumn(a)),
-      '<picture><source media="(max-width: 600px)" srcset="/images/custom-mobile.webp"><img src="/images/custom.webp" alt="Custom alt" width="800" height="500" loading="eager"></picture>',
-    );
-    // A bare <img>: mobile source derived (-sm), defaults filled, alt = heading.
-    assert.equal(norm(imageColumn(b)), PIC("plain", "B", ' loading="lazy"'));
-    assert.equal(body.querySelectorAll("picture").length, 3, "hero + A + B");
-  });
-
-  test("Sangen Inner Page images: stay in their own section; extra images kept in place; never the previous section's", (assert) => {
-    const body = parse(innerGenerate(
-      "<h1>T</h1><p>x</p><h2>One</h2><p>1</p>" + PIC("one", "One img") + "<p>after one</p>" + PIC("one-extra", "Extra") +
-        "<h3>Two</h3><p>2</p><h4>Three</h4><p>3</p>" + PIC("three", "Three img"),
-    ).html);
-    const [one, two, three] = body.querySelectorAll(":scope > section");
-
-    assert.equal(imageColumn(one).querySelector("img").getAttribute("src"), "/images/one.webp");
-    assert.equal(one.querySelector(".container > .row + p + picture img").getAttribute("src"), "/images/one-extra.webp", "second image kept below the row");
-    assert.equal(imageColumn(two).querySelector("img").getAttribute("src"), "/images/two.webp", "no image: its own heading's slug, not the previous one");
-    assert.equal(imageColumn(three).querySelector("img").getAttribute("src"), "/images/three.webp");
-    assert.equal(two.querySelectorAll("picture").length, 1);
-    assert.equal(body.querySelectorAll("picture").length, 5, "hero + one + one-extra + two + three");
-  });
-
-  test("Sangen Inner Page images: inside paragraphs, list items, cards and FAQ answers kept; table-cell images stay in the table", (assert) => {
-    const body = parse(innerGenerate(
-      '<h1>T</h1><p>x</p><h2>P</h2><p>Text <img src="/images/in-p.webp" alt="in p"></p>' +
-        '<h2>L</h2><ul><li>Item <img src="/images/in-li.webp" alt="in li"></li></ul>' +
-        '<h2>Tbl</h2><table><tr><th>H</th></tr><tr><td><img src="/images/in-td.webp" alt="cell"></td></tr></table>' +
-        "<h2>Cards</h2><p>Cards:</p><h3>C1</h3><p>c</p>" + PIC("card-pic", "Card pic") + "<h3>C2</h3><p>d</p><p>End cards</p>" +
-        "<h2>FAQ</h2><h3>Q?</h3><p>A</p>" + PIC("faq-pic", "FAQ pic"),
-    ).html);
-    const src = (img) => img.getAttribute("src");
-    const sections = [...body.querySelectorAll(":scope > section")];
-
-    assert.equal(src(imageColumn(sections[0]).querySelector("img")), "/images/in-p.webp", "image from a paragraph");
-    assert.equal(sections[0].querySelector(".col-lg-6.mb-5 p").innerHTML, "Text", "paragraph text kept");
-    assert.equal(src(imageColumn(sections[1]).querySelector("img")), "/images/in-li.webp", "image from a list item");
-    assert.ok(sections[2].querySelector("td img"), "table-cell image stays in the table");
-    assert.equal(src(imageColumn(sections[2]).querySelector("img")), "/images/tbl.webp", "the section still gets its image");
-    assert.equal(src(sections[3].querySelector(".common-card picture img")), "/images/card-pic.webp", "card image inside the card");
-    assert.equal(src(body.querySelector(".faq-body picture img")), "/images/faq-pic.webp", "FAQ answer image inside the answer");
-  });
-
-  test("Sangen Inner Page images: through the paste handler; unsafe sources dropped", (assert) => {
-    const pasted = CLC.pasteSanitizer.sanitizePastedHtml(
-      '<h1>T</h1><p>x</p><h2>A</h2><picture><source media="(max-width: 440px)" srcset="/images/a1-sm.webp" onerror="window.__img=1">' +
-        '<img src="/images/a1.webp" alt="A1" width="690" height="450" loading="lazy" style="x" onload="window.__img=1"></picture>' +
-        '<h2>B</h2><p>b</p><img src="javascript:alert(1)" alt="bad"><h2>C</h2><source srcset="javascript:alert(1)">',
-    );
-
-    assert.includes(pasted, '<img src="/images/a1.webp" alt="A1" width="690" height="450" loading="lazy">', "sanitizer keeps image attributes");
-    assert.includes(pasted, 'srcset="/images/a1-sm.webp"');
-    assert.notIncludes(pasted, "onerror");
-    assert.notIncludes(pasted, "onload");
-    assert.notIncludes(pasted, "style");
-    assert.notIncludes(pasted, "javascript:");
-
-    const body = parse(innerGenerate(pasted).html);
-    const [a, b] = body.querySelectorAll(":scope > section");
-
-    assert.equal(norm(imageColumn(a)), PIC("a1", "A1", ' loading="lazy"'));
-    assert.equal(imageColumn(b).querySelector("img").getAttribute("src"), "/images/b.webp", "no usable src: the heading's image");
-    assert.notIncludes(body.innerHTML, "javascript:");
-  });
-
-  test("Sangen Inner Page images: other websites and modes parse images exactly as before", (assert) => {
-    const html = "<h1>T</h1><p>x</p><h2>A</h2><p>a</p>" + PIC("p", "P") + '<p>Text <img src="/images/q.webp" alt="q"></p>';
-
-    [[SITE, "inner-page"], ["dr-tarafder", "inner-page"], ["dr-tarafder", "blog-page"], [SG, "blog-page"]].forEach(([siteId, mode]) => {
-      const out = CLC.engine.generate({ site: siteId, mode, html, text: "" }).html;
-
-      assert.notIncludes(out, "/images/p.webp", `${siteId} ${mode}: a pasted <picture> is not extracted (v1)`);
-      assert.includes(out, "<p>Text <img></p>", `${siteId} ${mode}: <img> in a paragraph keeps no attributes (v1 UI output)`);
-    });
+    assert.equal(out.status, "Generated ✓");
+    assert.equal(canon(parse(out.html).firstElementChild), canon(faq));
   });
 
   test("Sangen: other websites' output unaffected", (assert) => {
@@ -6279,6 +6060,18 @@
     }), "service cards");
   });
 
+  /* Sangen */
+
+  const SG_CARD = { site: "sangenbd-com", ref: parse(window.SANGEN_INNER_REFERENCE), input: (r) => window.sangenInnerInput(r), expected: (r) => window.sangenInnerExpected(r) };
+
+  test("Sangen Step Card vs Inner Page DOM: the \"Why study in Europe\" step grid identical", async (assert) => {
+    sameCardSection(assert, await cardFromInner({ ...SG_CARD, mode: "step-card", pick: sectionWith(".step-card") }), "step cards");
+  });
+
+  test("Sangen Service Card vs Inner Page DOM: the destination cards section identical (eyebrow, flag icons, wave, button)", async (assert) => {
+    sameCardSection(assert, await cardFromInner({ ...SG_CARD, mode: "service-card", pick: sectionWith(".destination-card") }), "destination cards");
+  });
+
   /* Trendy Furniture, Saif Hajj Umrah */
 
   const TF_CARD = {
@@ -6312,6 +6105,8 @@
       ["trendyfurnitureltd-com", "service-card", ".service-card"],
       ["trendyfurnitureltd-com", "process-card", ".process-card"],
       ["saifhajjumrahtravels-com", "process-card", ".process-list > li"],
+      ["sangenbd-com", "step-card", ".step-card"],
+      ["sangenbd-com", "service-card", ".destination-card"],
       ["conceptexcellence-com", "process-card", ".process-list > li"],
     ];
 
