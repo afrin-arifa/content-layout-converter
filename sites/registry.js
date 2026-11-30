@@ -92,6 +92,7 @@
     "pestcontrolbd.com": { folder: "sites/pestcontrolbd-com" },
     "pestncontrol.com": { folder: "sites/pestncontrol-com" },
     "abpowerbd.com": { folder: "sites/abpowerbd-com" },
+    "ecosphereasia.com": { folder: "sites/ecosphereasia-com" },
   };
 
   [
