@@ -97,6 +97,7 @@ sites/
   nbiswasgroup-com/        nbiswasgroup.com: Inner Page, Blog Page, Inner Page FAQ, Blog Page FAQ (docs/nbiswas-dom.md)
   conspert-com/            conspert.com: Inner Page, Inner Page FAQ (docs/conspert-dom.md)
   pestcontrolbd-com/       pestcontrolbd.com: Inner Page, Inner Page FAQ (docs/pestcontrolbd-dom.md)
+  pestncontrol-com/        pestncontrol.com: Inner Page, Inner Page FAQ (docs/pestncontrol-dom.md)
   gtmconsultancybd-com/    gtmconsultancybd.com: Inner Page, Blog Page, Inner Page FAQ, Blog Page FAQ (docs/gtm-dom.md)
   shivasglobal-com/        shivasglobal.com: Inner Page, Blog Page, Inner Page FAQ, Blog Page FAQ (docs/shivas-dom.md)
   drsirajbd-com/           drsirajbd.com: Inner Page, Blog Page, Inner Page FAQ, Blog Page FAQ (docs/drsiraj-dom.md)
@@ -119,7 +120,7 @@ docs/                      one markup reference per website (the DOM its templat
   assure-group-dom.md, barnomala-interior-dom.md, frhajjumrah-dom.md,
   zihantech-dom.md, saif-hajj-dom.md, kms-lubrica-dom.md,
   trendy-furniture-dom.md, propertychai-dom.md, drtariq-dom.md, drsiraj-dom.md, shivas-dom.md, gtm-dom.md, salahuddin-dom.md,
-  nbiswas-dom.md, conspert-dom.md, pestcontrolbd-dom.md
+  nbiswas-dom.md, conspert-dom.md, pestcontrolbd-dom.md, pestncontrol-dom.md
 tests/                     automated tests (see below)
 ```
 
