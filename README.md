@@ -85,8 +85,13 @@ sites/
   csrm-com-bd/             csrm.com.bd: Inner Page, Blog Page, Inner Page FAQ, Blog Page FAQ, UL, OL, Table (docs/csrm-dom.md)
   assuregroupbd-com/       assuregroupbd.com: Inner Page, Inner Page FAQ, UL, OL, Table, Product Card, Process Card (docs/assure-group-dom.md)
   barnomala-interior/      barnomalainterior.com: Blog Page, Blog Page FAQ, Inner Page, Inner Page FAQ, Service / Step Card, UL, OL, Table (docs/barnomala-interior-dom.md)
-  frhajjumrah-com/         frhajjumrah.com: Inner Page, Blog Page, Inner Page FAQ, UL, OL, Table (docs/frhajjumrah-dom.md)
+  frhajjumrah-com/         frhajjumrah.com: Inner Page, Blog Page, Inner Page FAQ, Process Card, UL, OL, Table (docs/frhajjumrah-dom.md)
   sangenbd-com/            sangenbd.com: Blog Page, Inner Page, Common Card, UL/OL/Table, FAQ (docs/sangen-dom.md)
+  zihantech-com-bd/        zihantech.com.bd: Inner Page, Blog Page, Inner Page FAQ, Blog Page FAQ, UL, Table (docs/zihantech-dom.md)
+  saifhajjumrahtravels-com/ saifhajjumrahtravels.com: Inner Page, Blog Page, Inner Page FAQ, Blog Page FAQ (docs/saif-hajj-dom.md)
+  kmslubricabd-com/        kmslubricabd.com: Inner Page, Blog Page, Inner Page FAQ, Blog Page FAQ, UL, Table (docs/kms-lubrica-dom.md)
+  trendyfurnitureltd-com/  trendyfurnitureltd.com: Inner Page, Blog Page, Inner Page FAQ, Blog Page FAQ, UL, Table (docs/trendy-furniture-dom.md)
+  propertychai-com/        propertychai.com: Inner Page, Blog Page, Inner Page FAQ, Blog Page FAQ (docs/propertychai-dom.md)
   dr-tarafder/             drtarafderent.com (docs/dr-tarafder-dom.md)
     config.js              settings, component availability, template files
     partials.js            Dr. Tarafder's shared markup pieces
@@ -96,9 +101,14 @@ sites/
     partials.js            Website A's shared markup pieces
     partials-image-layout.js
     templates/*.js         one file per output type
-docs/website-a-dom.md      reference for Website A's markup
-docs/dr-tarafder-dom.md    reference for Dr. Tarafder's markup and content conventions
-docs/sangen-dom.md         reference for Sangen's (sangenbd.com) Bangla blog markup
+docs/                      one markup reference per website (the DOM its templates reproduce)
+  website-a-dom.md         Website A
+  dr-tarafder-dom.md       Dr. Tarafder, plus its content conventions
+  sangen-dom.md            Sangen (sangenbd.com) Bangla blog
+  optimal-interior-dom.md, concept-excellence-dom.md, csrm-dom.md,
+  assure-group-dom.md, barnomala-interior-dom.md, frhajjumrah-dom.md,
+  zihantech-dom.md, saif-hajj-dom.md, kms-lubrica-dom.md,
+  trendy-furniture-dom.md, propertychai-dom.md
 tests/                     automated tests (see below)
 ```
 
