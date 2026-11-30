@@ -103,6 +103,7 @@ sites/
   rongininterior-com/      rongininterior.com: Inner Page, Inner Page FAQ (docs/rongin-dom.md)
   hijazhajjnumrah-com/     hijazhajjnumrah.com: Blog Page, Blog Page FAQ (docs/hijaz-dom.md)
   hajjwithaysha-com/       hajjwithaysha.com: Inner Page, Inner Page FAQ (docs/aysha-dom.md)
+  sampanresort-com/        sampanresort.com: Blog Page, Blog Page FAQ (docs/sampan-dom.md)
   gtmconsultancybd-com/    gtmconsultancybd.com: Inner Page, Blog Page, Inner Page FAQ, Blog Page FAQ (docs/gtm-dom.md)
   shivasglobal-com/        shivasglobal.com: Inner Page, Blog Page, Inner Page FAQ, Blog Page FAQ (docs/shivas-dom.md)
   drsirajbd-com/           drsirajbd.com: Inner Page, Blog Page, Inner Page FAQ, Blog Page FAQ (docs/drsiraj-dom.md)
@@ -126,7 +127,7 @@ docs/                      one markup reference per website (the DOM its templat
   zihantech-dom.md, saif-hajj-dom.md, kms-lubrica-dom.md,
   trendy-furniture-dom.md, propertychai-dom.md, drtariq-dom.md, drsiraj-dom.md, shivas-dom.md, gtm-dom.md, salahuddin-dom.md,
   nbiswas-dom.md, conspert-dom.md, pestcontrolbd-dom.md, pestncontrol-dom.md, abpower-dom.md,
-  ecosphere-dom.md, rongin-dom.md, hijaz-dom.md, aysha-dom.md
+  ecosphere-dom.md, rongin-dom.md, hijaz-dom.md, aysha-dom.md, sampan-dom.md
 tests/                     automated tests (see below)
 ```
 

@@ -878,7 +878,7 @@
   test("pending websites: listed, never loaded, never generate HTML", async (assert) => {
     const pendingSites = shipped().filter((s) => s.status === "pending");
 
-    assert.equal(pendingSites.length, 19);
+    assert.equal(pendingSites.length, 18);
     assert.ok(!pendingSites.some((s) => s.folder), "pending websites have no folder");
 
     const { site, pending, failed } = await CLC.siteLoader.ensureSiteLoaded("son-ac", "..");
@@ -7119,6 +7119,69 @@
   test("Hajj with Aysha Inner Page FAQ mode: the DOM's FAQ section (Bangla boxes lang=bn)", async (assert) => {
     const faq = [...HAI_REF.children].find((part) => part.querySelector(".accordion"));
     const { out, body } = await aysha(window.ayshaInnerInput(parse(faq.outerHTML)), "inner-faq");
+
+    assert.equal(out.status, "Generated ✓");
+    assert.equal(canon(body.firstElementChild), canon(faq));
+  });
+
+  /* ---------- Sampan Resort Blog Page (abit: blog/dhaka-coxs-bazar-train-service-bn.html) ---------- */
+
+  const SP = "sampanresort-com";
+  const SPB_REF = parse(window.SAMPAN_BLOG_REFERENCE);
+
+  async function sampan(html = window.sampanBlogInput(SPB_REF), mode = "blog-page") {
+    await CLC.siteLoader.ensureSiteLoaded(SP, "..");
+    const out = CLC.engine.generate({ site: SP, mode, html, text: "" });
+
+    return { out, body: parse(out.html) };
+  }
+
+  test("Sampan Resort: configured from its own folder; Blog Page and its FAQ ready, every other component pending", async (assert) => {
+    const { pending, failed } = await CLC.siteLoader.ensureSiteLoaded(SP, "..");
+
+    assert.equal(pending, false);
+    assert.equal(failed.length, 0, `failed: ${failed.join(", ")}`);
+    assert.equal(CLC.registry.getListing(SP).domain, "sampanresort.com");
+    const ready = ["blog-page", "blog-faq"];
+
+    ready.forEach((mode) => assert.equal(CLC.registry.getComponentStatus(SP, mode), "ready", mode));
+    CLC.modes.all().filter((m) => ![...ready, "dom-template"].includes(m.id)).forEach((mode) =>
+      assert.equal(CLC.registry.getComponentStatus(SP, mode.id), "pending", mode.id));
+  });
+
+  test("Sampan Resort Blog Page vs source DOM: identical (article, tables, notes, pictures, subsections, buttons, FAQ, Bangla sidebar)", async (assert) => {
+    const { out, body } = await sampan();
+    const expected = window.sampanBlogExpected(SPB_REF);
+    const column = (el) => el.querySelector(".col-lg-8.col-md-10");
+
+    assert.equal(out.status, "Generated ✓");
+    assert.equal(checkBalanced(out.html), null);
+    [...column(expected).children].forEach((part, n) =>
+      assert.equal(canon(column(body).children[n] || "-"), canon(part), `part ${n + 1}: ${(part.querySelector("h1,h2,h3") || part).textContent.trim().slice(0, 40)}`));
+    assert.equal(canon(body.firstElementChild), canon(expected.firstElementChild), "the whole blog");
+    assert.ok(out.html.endsWith("</div>\n##related-widgets##"));
+  });
+
+  test("Sampan Resort Blog Page: defaults (article picture .webp, button, sidebar), highlights, external link in a new tab, unsafe input", async (assert) => {
+    const { out, body } = await sampan('<h1>Cox <b>Bazar</b> trip</h1><p>a</p><p>b</p><h2>One</h2><p>d</p><p>Button: <a href="https://example.com/x">Book</a></p><p>Call for details</p>' +
+      '<h2>Bad</h2><p><a href="javascript:alert(1)" onclick="x()">bad</a></p>');
+    const article = body.querySelector("article");
+    const [one] = body.querySelectorAll("section");
+
+    assert.equal(norm(article.querySelector("h1")), norm("<h1>Cox <span>Bazar</span> trip</h1>"));
+    assert.equal(article.querySelector("img").getAttribute("src"), "/images/cox-bazar-trip.webp");
+    assert.ok(article.querySelector("p + picture.d-block.mb-5 + p"), "after the first paragraph");
+    assert.equal(norm(article.querySelector("a")), norm('<a href="/resort/sampan-resort-cox-bazar" class="btn common-btn mt-2" rel="nofollow">আজই রুম বুক করুন</a>'));
+    assert.equal(norm(one.querySelectorAll("a")[0]), norm('<a href="https://example.com/x" class="btn common-btn mt-2" target="_blank" rel="nofollow">Book</a>'));
+    assert.equal(norm(one.querySelectorAll("a")[1]), norm('<a class="btn common-btn mt-2" href="tel:##phone##" rel="nofollow">কল করুন: ##phone-bn##</a>'));
+    assert.equal(body.querySelector(".sidebar-widget .small-heading").textContent, "কক্সবাজারে সেরা হোটেল খুঁজছেন?");
+    assert.notIncludes(out.html, "javascript:");
+    assert.notIncludes(out.html, "onclick");
+  });
+
+  test("Sampan Resort Blog Page FAQ mode: the DOM's FAQ section", async (assert) => {
+    const faq = [...SPB_REF.querySelectorAll("section")].find((s) => s.querySelector(".accordion"));
+    const { out, body } = await sampan(window.sampanBlogInput(parse(`<div class="col-lg-8">${faq.outerHTML}</div>`)), "blog-faq");
 
     assert.equal(out.status, "Generated ✓");
     assert.equal(canon(body.firstElementChild), canon(faq));
