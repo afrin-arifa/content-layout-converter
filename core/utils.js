@@ -214,7 +214,26 @@
       .join("\n");
   }
 
+  /* Any Bengali (Bangla) character. */
+  const BENGALI = /[ঀ-৿]/;
+
+  /* A section's heading as inline HTML (escaped plain title when it has none). */
+  function titleHtml(section) {
+    return section.titleHtml != null ? section.titleHtml : escapeText(section.title);
+  }
+
+  /*
+   * Image slug from a heading: "" for a Bangla heading (no usable slug), and
+   * ##placeholders## are left out ("Visa ##city##" -> "visa").
+   */
+  function headingSlug(title) {
+    return BENGALI.test(title) ? "" : createImageSlug(String(title).replace(/##[^#\s]+##/g, " "));
+  }
+
   CLC.utils = {
+    BENGALI,
+    titleHtml,
+    headingSlug,
     createInertContainer,
     cleanText,
     sanitizeHref,

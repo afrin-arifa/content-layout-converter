@@ -64,14 +64,16 @@ app/                       UI only: state, toolbar, wiring
   ui.js                    toolbar built from core/modes.js
   main.js                  paste, generate, copy, clear
 core/                      shared by every website, contains no website markup
-  utils.js                 text cleanup, slug, escaping, inert HTML parsing
+  utils.js                 text cleanup, slug, escaping, inert HTML parsing, titleHtml / headingSlug
   modes.js                 catalog of output types (toolbar groups)
   parser.js                content → raw sections (one per heading)
   section-grouper.js       flat or hierarchical grouping, chosen per mode
   content-normalizer.js    sections → plain data the templates read
-  content-conventions.js   "Image:" / "Banner:" / … content lines templates may read
+  content-conventions.js   "Image:" / "Call:" / "Note:" / … content lines, and the shared tests
+                           website partials use (isPhone, isButton, isNote, isImage, imageLine …)
   list-table-renderers.js  the one shared UL / OL / Table renderer (all websites, all templates)
   faq-sections.js          finds FAQ heading + questions in sections (no markup)
+  card-sections.js         splits a card section: heading + intro, cards, what follows (no markup)
   faq-renderer.js          shared FAQ accordion renderer (.faq-box / .faq-title / .faq-body), classes from website config
   site-registry.js         website / template / partials registry
   site-loader.js           loads a website's files on demand
@@ -80,18 +82,18 @@ core/                      shared by every website, contains no website markup
   paste-sanitizer.js       cleans pasted clipboard HTML
 sites/
   registry.js              list of websites (dropdown order)
-  optimalinterior-com/     optimalinterior.com: Inner Page, Inner Page FAQ, UL, OL, Table (docs/optimal-interior-dom.md)
-  conceptexcellence-com/   conceptexcellence.com: Inner Page, Blog Page, Inner Page FAQ, Blog Page FAQ, UL, OL, Table (docs/concept-excellence-dom.md)
-  csrm-com-bd/             csrm.com.bd: Inner Page, Blog Page, Inner Page FAQ, Blog Page FAQ, UL, OL, Table (docs/csrm-dom.md)
+  optimalinterior-com/     optimalinterior.com: Inner Page, Inner Page FAQ, Product Card, UL, OL, Table (docs/optimal-interior-dom.md)
+  conceptexcellence-com/   conceptexcellence.com: Inner Page, Blog Page, Inner Page FAQ, Blog Page FAQ, Service / Process Card, UL, OL, Table (docs/concept-excellence-dom.md)
+  csrm-com-bd/             csrm.com.bd: Inner Page, Blog Page, Inner Page FAQ, Blog Page FAQ, Common Card, UL, OL, Table (docs/csrm-dom.md)
   assuregroupbd-com/       assuregroupbd.com: Inner Page, Inner Page FAQ, UL, OL, Table, Product Card, Process Card (docs/assure-group-dom.md)
   barnomala-interior/      barnomalainterior.com: Blog Page, Blog Page FAQ, Inner Page, Inner Page FAQ, Service / Step Card, UL, OL, Table (docs/barnomala-interior-dom.md)
   frhajjumrah-com/         frhajjumrah.com: Inner Page, Blog Page, Inner Page FAQ, Process Card, UL, OL, Table (docs/frhajjumrah-dom.md)
   sangenbd-com/            sangenbd.com: Blog Page, Inner Page, Common Card, UL/OL/Table, FAQ (docs/sangen-dom.md)
-  zihantech-com-bd/        zihantech.com.bd: Inner Page, Blog Page, Inner Page FAQ, Blog Page FAQ, UL, Table (docs/zihantech-dom.md)
-  saifhajjumrahtravels-com/ saifhajjumrahtravels.com: Inner Page, Blog Page, Inner Page FAQ, Blog Page FAQ (docs/saif-hajj-dom.md)
+  zihantech-com-bd/        zihantech.com.bd: Inner Page, Blog Page, Inner Page FAQ, Blog Page FAQ, Service Card, UL, Table (docs/zihantech-dom.md)
+  saifhajjumrahtravels-com/ saifhajjumrahtravels.com: Inner Page, Blog Page, Inner Page FAQ, Blog Page FAQ, Process Card (docs/saif-hajj-dom.md)
   kmslubricabd-com/        kmslubricabd.com: Inner Page, Blog Page, Inner Page FAQ, Blog Page FAQ, UL, Table (docs/kms-lubrica-dom.md)
-  trendyfurnitureltd-com/  trendyfurnitureltd.com: Inner Page, Blog Page, Inner Page FAQ, Blog Page FAQ, UL, Table (docs/trendy-furniture-dom.md)
-  propertychai-com/        propertychai.com: Inner Page, Blog Page, Inner Page FAQ, Blog Page FAQ (docs/propertychai-dom.md)
+  trendyfurnitureltd-com/  trendyfurnitureltd.com: Inner Page, Blog Page, Inner Page FAQ, Blog Page FAQ, Service / Process Card, UL, Table (docs/trendy-furniture-dom.md)
+  propertychai-com/        propertychai.com: Inner Page, Blog Page, Inner Page FAQ, Blog Page FAQ, Service Card (docs/propertychai-dom.md)
   dr-tarafder/             drtarafderent.com (docs/dr-tarafder-dom.md)
     config.js              settings, component availability, template files
     partials.js            Dr. Tarafder's shared markup pieces
@@ -155,6 +157,13 @@ ctx = { site /* config.js */, mode, helpers /* partials */, utils /* core/utils.
 
 ## Adding a website
 
+**Card templates:** a card section inside a website's own Inner Page DOM is
+that website's card markup. Its Card output type reuses the Inner Page's card
+code, and `core/card-sections.js` splits the content: the first heading (when
+every later one is deeper) is the section heading + intro, every other heading
+is one card, and "End cards" / "End steps" or a button in the last card goes
+below the cards.
+
 **FAQ templates:** each website's FAQ output (Inner Page FAQ, Blog Page FAQ) is
 built only from that website's own FAQ HTML DOM, once it has been supplied.
 Until then, its FAQ types stay *pending*. Never copy another website's FAQ
@@ -214,6 +223,10 @@ You only add files under `sites/`. The parser, engine and UI don't change.
    ```
    - Titles are plain text, so pass them through `escapeText` / `escapeAttr`.
    - Paragraph and list `html` has already been sanitized and is inline HTML.
+   - Don't copy content-line helpers from another website. Import them from
+     `CLC.conventions` (`isPhone`, `callLabel`, `isButton`, `isNote`, `isImage`,
+     `imageLine`, `isLine`, `lowerText` …) and `CLC.utils` (`titleHtml`,
+     `headingSlug`, `BENGALI`). Write your own only when the site's rule really differs.
 4. **Test it.** Open `index.html`, select the new website, and generate each output type.
    - Optionally add expectations to `tests/suites.js`.
 

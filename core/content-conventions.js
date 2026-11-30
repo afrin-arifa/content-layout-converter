@@ -73,7 +73,55 @@
     return blockText(block).toLowerCase() === "call for details";
   }
 
-  const escapeRe = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  /* ---------- Shared content-line tests used by website partials ---------- */
+
+  /* A paragraph's plain text, lowercased ("" for any other block). */
+  const lowerText = (block) => blockText(block).toLowerCase();
+
+  /* "Call: label" -> "label" (a phone button with that label); else null. */
+  function callLabel(block) {
+    const parts = keywordLine(block, "call");
+
+    return parts && !block.button ? parts.join(" | ") : null;
+  }
+
+  /*
+   * The phone CTA: "Call for details", a "Call: label" line, or a "Button:"
+   * paragraph whose link is tel:. (isPhoneButton only matches the first.)
+   */
+  function isPhone(block) {
+    return lowerText(block) === "call for details" || callLabel(block) != null || Boolean(block.button && /^tel:/i.test(block.button.href || ""));
+  }
+
+  /* A paragraph rendered as a button (link or phone). */
+  const isButton = (block) => block.type === "paragraph" && (Boolean(block.button) || isPhone(block));
+
+  /* A quote (pasted <blockquote>) or a paragraph starting "Note:". */
+  const isNote = (block) => block.type === "paragraph" && (block.quote || /^note\s*:/i.test(blockText(block)));
+
+  /* A pasted image or an "Image:" line. */
+  const isImage = (block) => block.type === "image" || (block.type === "paragraph" && Boolean(imageFromBlock(block)));
+
+  /* A "Columns: 2" line. */
+  const isColumnsLine = (block) => /^columns\s*:\s*2$/.test(lowerText(block));
+
+  /* isLine("cards") -> a test for a paragraph that reads "Cards" or "Cards:" (word is lowercase). */
+  const isLine = (word) => (block) => block.type === "paragraph" && new RegExp(`^${word}\\s*:?$`).test(lowerText(block));
+
+  /* "Image: slug | alt" (image right) or "Image left: slug | alt" -> { slug, alt, left }; else null. */
+  function imageLine(block) {
+    const right = imageFromBlock(block);
+
+    if (right) {
+      return { ...right, left: false };
+    }
+
+    const left = imageFromBlock(block, "image left");
+
+    return left ? { ...left, left: true } : null;
+  }
+
+  const escapeRe =(text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
   /*
    * A paragraph starting "Note:" / "Important:" (the given labels, any case)
@@ -107,5 +155,14 @@
     withoutImages,
     hasButton,
     isPhoneButton,
+    lowerText,
+    callLabel,
+    isPhone,
+    isButton,
+    isNote,
+    isImage,
+    isColumnsLine,
+    isLine,
+    imageLine,
   };
 })((window.CLC = window.CLC || {}));

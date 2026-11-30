@@ -20,7 +20,8 @@ Built only from the DOMs the user pastes in chat. The files in
 | Inner Page FAQ | ready: the Inner Page DOM's FAQ `<section>` |
 | UL | ready (`templates/ul.js`): `ul.theme-list` (both DOMs write it the same way); every pasted list's items in one `<ul>` |
 | Table | ready (`templates/table.js`): the Inner Page DOM's `div.table-responsive > table.table.table-bordered.table-striped > thead.thead-color` (the Blog Page DOM has no table); a blank line between tables |
-| Left / Right / No Image, OL, card output types | pending: DOM not pasted yet |
+| Service Card, Process Card | ready: the Inner Page DOM's card / process sections (see below) |
+| Left / Right / No Image, OL, other card output types | pending: DOM not pasted yet |
 
 ## Inner Page
 
@@ -88,3 +89,17 @@ Checked on https://www.trendyfurnitureltd.com on 2026-11-19.
 
 Known differences from the DOM: the 2 imageless sections get a picture;
 pasted `<strong>` becomes `<b>` (the app's paste handler).
+
+## Card output types (from the Inner Page DOM)
+
+| Output | Section | Markup |
+|---|---|---|
+| Service Card | "Complete apartment interior design services in Dhaka" | `section.padding-top-bottom.bg-color` > `.col-xl-11.text-center.mx-auto.mb-5` + `.row.justify-content-center` > `.service-card` |
+| Process Card | "Our apartment interior design process" | the same header + `.row.justify-content-center.process-wrapper` > `.process-card > .process-content` (no image) |
+
+Built from the card section embedded in the Inner Page DOM (the same markup the
+Inner Page writes after a `Cards:` / `Steps:` line), through the shared splitter
+`core/card-sections.js`: the first heading, when every later heading is deeper,
+is the section heading + intro; every other heading is one card / step; `End cards` / `End steps`
+or a button in the last card / step goes below. A pasted `Cards:` / `Steps:` line is ignored.
+Without a section heading only the card row is written.

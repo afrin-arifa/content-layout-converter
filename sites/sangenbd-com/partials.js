@@ -6,8 +6,8 @@
 (function (CLC) {
   "use strict";
 
-  const { escapeText, escapeAttr, indentLines } = CLC.utils;
-  const { blockText, keywordLine, imageFromBlock, isPhoneButton } = CLC.conventions;
+  const { escapeText, escapeAttr, indentLines, BENGALI } = CLC.utils;
+  const { imageFromBlock, isPhoneButton, isNote, callLabel } = CLC.conventions;
 
   /* Sidebar column, verbatim from the supplied DOM (lines 708–746). */
   const SIDEBAR = [
@@ -66,20 +66,8 @@
     return imageFromBlock(block, "banner");
   }
 
-  /* "Note: text" (or a pasted <blockquote> paragraph) -> highlighted note. */
-  function isNote(block) {
-    return block.type === "paragraph" && (block.quote || /^note\s*:/i.test(blockText(block)));
-  }
-
   function noteHtml(block) {
     return block.quote ? block.html : block.html.replace(/^\s*note\s*:\s*/i, "");
-  }
-
-  /* "Call: label" -> phone CTA with that label. */
-  function callLabel(block) {
-    const parts = keywordLine(block, "call");
-
-    return parts && !block.button ? parts.join(" | ") : null;
   }
 
   function isConventionLine(block) {
@@ -205,8 +193,6 @@
   }
 
   /* ---------- FAQ (faq-box accordion, from the supplied Sangen DOM) ---------- */
-
-  const BENGALI = /[\u0980-\u09FF]/;
 
   /*
    * .accordion > .faq-box > h3.faq-title + .faq-body; the first is open/active.

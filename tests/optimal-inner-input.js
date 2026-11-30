@@ -41,6 +41,8 @@
     }).join("");
   }
 
+  window.optimalPlainChildren = plainChildren;
+
   window.optimalInnerInput = function (ref) {
     const out = [];
     const article = ref.querySelector("article");

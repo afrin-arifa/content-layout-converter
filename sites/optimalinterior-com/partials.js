@@ -25,7 +25,7 @@
   "use strict";
 
   const { escapeText, escapeAttr, cleanText, createInertContainer, createImageSlug, sanitizeHref } = CLC.utils;
-  const { blockText, keywordLine, imageFromBlock } = CLC.conventions;
+  const { keywordLine, imageFromBlock, lowerText: lower } = CLC.conventions;
   const R = CLC.listTableRenderers;
 
   const LIST_TABLE_MARKUP = Object.freeze({
@@ -50,7 +50,6 @@
 
   /* ---------- Content lines ---------- */
 
-  const lower = (block) => blockText(block).toLowerCase();
   const isCardsMarker = (block) => /^cards\s*:$/.test(lower(block));
   const isProductsMarker = (block) => /^products\s*:$/.test(lower(block));
   const isEndCards = (block) => lower(block) === "end cards";
@@ -472,6 +471,8 @@
     contentSection,
     cardSection,
     productSection,
+    // Product Card output type (templates/product-card.js)
+    product,
     cardColumnClass,
     isCardsMarker,
     isProductsMarker,

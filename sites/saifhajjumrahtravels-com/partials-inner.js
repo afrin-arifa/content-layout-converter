@@ -18,19 +18,17 @@
 (function (CLC) {
   "use strict";
 
-  const { escapeText, escapeAttr, createImageSlug } = CLC.utils;
-  const { blockText, keywordLine, imageFromBlock, noteFromBlock } = CLC.conventions;
+  const { escapeText, escapeAttr, createImageSlug, BENGALI, titleHtml } = CLC.utils;
+  const { imageFromBlock, noteFromBlock, lowerText: lower, callLabel, isPhone, isButton, isImage } = CLC.conventions;
   const R = CLC.listTableRenderers;
 
   const UNIT = "    ";
   const i = (indent, n) => indent + UNIT.repeat(n);
-  const BENGALI = /[ঀ-৿]/;
   // Lists: ul.checked / ol.checked; tables: the site's own table markup (the shared renderer's).
   const LIST_MARKUP = Object.freeze({ ulClass: "checked", olClass: "checked", unit: UNIT });
 
   /* ---------- Content lines ---------- */
 
-  const lower = (block) => blockText(block).toLowerCase();
   const line = (re) => (block) => block.type === "paragraph" && re.test(lower(block));
   const isStepsMarker = line(/^steps\s*:?$/);
   const isEndSteps = line(/^end steps\s*:?$/);
@@ -46,26 +44,10 @@
     return match ? (match[1] === "lg-2" ? "count-lg-2" : "count-md-2") : null;
   }
 
-  function callLabel(block) {
-    const parts = keywordLine(block, "call");
-
-    return parts && !block.button ? parts.join(" | ") : null;
-  }
-
-  function isPhone(block) {
-    return lower(block) === "call for details" || callLabel(block) != null || Boolean(block.button && /^tel:/i.test(block.button.href || ""));
-  }
-
-  const isButton = (block) => block.type === "paragraph" && (Boolean(block.button) || isPhone(block));
-  const isImage = (block) => block.type === "image" || (block.type === "paragraph" && Boolean(imageFromBlock(block)));
   const isControlLine = (block) =>
     Boolean(imageFromBlock(block) || columnsClass(block) || sideLine(block) || isStepsMarker(block) || isEndSteps(block) || isSplit(block) || isNextColumn(block) || isEndSplit(block));
 
   /* ---------- Pieces ---------- */
-
-  function titleHtml(section) {
-    return section.titleHtml != null ? section.titleHtml : escapeText(section.title);
-  }
 
   function heading(section, indent) {
     return `${indent}<${section.tag}>${titleHtml(section)}</${section.tag}>`;
@@ -300,6 +282,21 @@
     return wrap("section", sectionClass(style), sectionBody(site, section, { lazy: true, side: style.image }, i("", 2), page, steps, after));
   }
 
+  /*
+   * Process Card output type: the DOM's process section as supplied – no
+   * image (that section has none); heading + blocks, ul.process-list, then
+   * the blocks after the steps. Without a heading (section null): the list only.
+   */
+  function processSection(site, section, n, steps, after) {
+    const I2 = i("", 2);
+
+    return wrap("section", sectionClass(styleAt(site, n)), [
+      ...(section ? [heading(section, I2), ...renderBlocks(site, section.blocks, I2)] : []),
+      ...processList(site, steps, I2),
+      ...renderBlocks(site, after, I2),
+    ]);
+  }
+
   /* .card: .card-header#faq-N > h3 > button + #collapseN.collapse[.show] > .card-body. */
   function faqCard(site, item, n, open, indent) {
     const f = site.innerPage.faq;
@@ -356,6 +353,8 @@
       hero,
       contentSection,
       faqSection,
+      // Process Card output type (templates/process-card.js)
+      processSection,
     },
   });
 })((window.CLC = window.CLC || {}));

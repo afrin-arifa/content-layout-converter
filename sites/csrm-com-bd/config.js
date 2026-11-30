@@ -53,12 +53,14 @@ CLC.registry.registerSite({
   // their section as image blocks (hero, image rows, product cards).
   parsing: {
     "inner-page": { keepRepeatedText: true, keepImages: true },
+    "common-card": { keepRepeatedText: true, keepImages: true },
     "blog-page": { keepRepeatedText: true, keepImages: true },
   },
 
   // Every heading (H1–H6) starts its own independent section.
   sectionGrouping: {
     "inner-page": "independent",
+    "common-card": "independent",
     "inner-faq": "independent",
     "blog-page": "independent",
     "blog-faq": "independent",
@@ -75,6 +77,8 @@ CLC.registry.registerSite({
   // Undeclared components are pending (no CSRM DOM supplied).
   components: {
     "inner-page": "available",
+    // Card section embedded in the Inner Page DOM (same markup).
+    "common-card": "available",
     "inner-faq": "available",
     ul: "available",
     ol: "available",
@@ -88,6 +92,7 @@ CLC.registry.registerSite({
 
   templates: {
     "inner-page": "inner-page.js",
+    "common-card": "common-card.js",
     "inner-faq": "inner-faq.js",
     ul: "ul.js",
     ol: "ol.js",

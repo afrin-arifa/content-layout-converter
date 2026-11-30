@@ -19,7 +19,8 @@ whitespace normalized.
 | Table | ready: shared renderer. Its classes are the DOM's (`table.table.table-bordered.table-striped > thead.thead-color`) |
 | Blog Page | ready (`templates/blog-page.js`, `partials-blog.js`): the Bangla Blog Page DOM |
 | Blog Page FAQ | ready (`templates/blog-faq.js`): the Blog Page DOM's FAQ section (not the Inner Page FAQ) |
-| Left / Right / No Image, every card output type | pending: no DOM supplied |
+| Common Card | ready: the Inner Page DOM's rebar grades section (see below) |
+| Left / Right / No Image, other card output types | pending: no DOM supplied |
 
 ## Inner Page
 
@@ -92,3 +93,16 @@ The Blog Page FAQ output type writes the same FAQ `<section>` on its own.
   (the BUET / BSTI links), as for every website. The reference comparison
   bypasses the sanitizer.
 - This DOM has no `bn-font` class; none is added.
+
+## Common Card (from the Inner Page DOM)
+
+"Rebar grades we manufacture and supply": `section.padding-top-bottom.dark-bg` >
+heading + intro + `.row.justify-content-center` > `.common-item > .common-feature`
+(img 510×356, linked when the title is a link; `.common-content > .title > hN` + text).
+
+Built from the card section embedded in the Inner Page DOM (the same markup the
+Inner Page writes after a `Cards:` line), through the shared splitter
+`core/card-sections.js`: the first heading, when every later heading is deeper,
+is the section heading + intro; every other heading is one card; `End cards`
+or a button in the last card goes below. A pasted `Cards:` line is ignored.
+Without a section heading only the card row is written.

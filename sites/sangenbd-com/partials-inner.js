@@ -18,7 +18,7 @@
   "use strict";
 
   const { escapeText, escapeAttr } = CLC.utils;
-  const { blockText, keywordLine, imageFromBlock, isPhoneButton } = CLC.conventions;
+  const { blockText, keywordLine, imageFromBlock, isPhoneButton, callLabel, isNote } = CLC.conventions;
   const LT = CLC.listTableRenderers;
 
   /* Shared renderer defaults; only the thead class (none in the DOM) and the 4-space indent. */
@@ -85,16 +85,6 @@
     const parts = keywordLine(block, "cta");
 
     return parts ? { title: parts[0] || "", highlight: parts[1] || "", description: parts.slice(2).join(" | ") } : null;
-  }
-
-  function callLabel(block) {
-    const parts = keywordLine(block, "call");
-
-    return parts && !block.button ? parts.join(" | ") : null;
-  }
-
-  function isNote(block) {
-    return block.type === "paragraph" && (block.quote || /^note\s*:/i.test(blockText(block)));
   }
 
   /* The DOM keeps "<b>Note:</b>" inside the note; a plain "Note:" is bolded. */

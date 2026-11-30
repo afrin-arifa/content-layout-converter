@@ -60,11 +60,15 @@ CLC.registry.registerSite({
   parsing: {
     "inner-page": { keepRepeatedText: true, keepImages: true },
     "blog-page": { keepRepeatedText: true, keepImages: true },
+    "service-card": { keepRepeatedText: true, keepImages: true },
+    "process-card": { keepRepeatedText: true, keepImages: true },
   },
 
   // Every heading (H1–H6) starts its own independent section.
   sectionGrouping: {
     "inner-page": "independent",
+    "service-card": "independent",
+    "process-card": "independent",
     "inner-faq": "independent",
     "blog-page": "independent",
     "blog-faq": "independent",
@@ -90,6 +94,9 @@ CLC.registry.registerSite({
     ol: "available",
     // Standard shared table output; no custom DOM supplied.
     table: "available",
+    // Card sections embedded in the Inner Page DOM.
+    "service-card": "available",
+    "process-card": "available",
   },
 
   helpers: ["partials.js", "partials-blog.js"],
@@ -102,5 +109,7 @@ CLC.registry.registerSite({
     table: "table.js",
     "blog-page": "blog-page.js",
     "blog-faq": "blog-faq.js",
+    "service-card": "service-card.js",
+    "process-card": "process-card.js",
   },
 });

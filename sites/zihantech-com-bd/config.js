@@ -268,6 +268,7 @@ CLC.registry.registerSite({
 
   parsing: {
     "inner-page": { keepRepeatedText: true, keepImages: true },
+    "service-card": { keepRepeatedText: true, keepImages: true },
     "inner-faq": { keepRepeatedText: true },
     "blog-page": { keepRepeatedText: true, keepImages: true },
     "blog-faq": { keepRepeatedText: true },
@@ -276,6 +277,7 @@ CLC.registry.registerSite({
   // Every heading (H1–H6) starts its own independent section.
   sectionGrouping: {
     "inner-page": "independent",
+    "service-card": "independent",
     "inner-faq": "independent",
     "blog-page": "independent",
     "blog-faq": "independent",
@@ -292,6 +294,8 @@ CLC.registry.registerSite({
   components: {
     // The Inner Page DOM (pasted 2026-11-18) and its FAQ section.
     "inner-page": "available",
+    // Card section embedded in the Inner Page DOM (same markup).
+    "service-card": "available",
     "inner-faq": "available",
     "blog-page": "available",
     "blog-faq": "available",
@@ -303,6 +307,7 @@ CLC.registry.registerSite({
 
   templates: {
     "inner-page": "inner-page.js",
+    "service-card": "service-card.js",
     "inner-faq": "inner-faq.js",
     "blog-page": "blog-page.js",
     "blog-faq": "blog-faq.js",

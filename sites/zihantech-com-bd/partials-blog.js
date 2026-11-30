@@ -17,13 +17,12 @@
 (function (CLC) {
   "use strict";
 
-  const { escapeText, escapeAttr } = CLC.utils;
-  const { blockText, keywordLine, imageFromBlock } = CLC.conventions;
+  const { escapeText, escapeAttr, BENGALI, titleHtml } = CLC.utils;
+  const { imageFromBlock, lowerText: lower, callLabel, isPhone, isButton, isImage } = CLC.conventions;
   const R = CLC.listTableRenderers;
 
   const UNIT = "    ";
   const i = (indent, n) => indent + UNIT.repeat(n);
-  const BENGALI = /[ঀ-৿]/;
 
   /* "bn" for a Bangla page (its first heading is Bangla), else "en". */
   const languageOf = (title) => (BENGALI.test(String(title || "")) ? "bn" : "en");
@@ -37,8 +36,6 @@
 
   /* ---------- Content lines ---------- */
 
-  const lower = (block) => blockText(block).toLowerCase();
-
   /* "Columns: 2" -> count-md-2, "Columns: lg-2" -> count-lg-2 (the DOM's list modifiers); else null. */
   function columnsClass(block) {
     const match = lower(block).match(/^columns\s*:\s*(lg-2|md-2|2)$/);
@@ -46,25 +43,9 @@
     return match ? (match[1] === "lg-2" ? "count-lg-2" : "count-md-2") : null;
   }
 
-  function callLabel(block) {
-    const parts = keywordLine(block, "call");
-
-    return parts && !block.button ? parts.join(" | ") : null;
-  }
-
-  function isPhone(block) {
-    return lower(block) === "call for details" || callLabel(block) != null || Boolean(block.button && /^tel:/i.test(block.button.href || ""));
-  }
-
-  const isButton = (block) => block.type === "paragraph" && (Boolean(block.button) || isPhone(block));
-  const isImage = (block) => block.type === "image" || (block.type === "paragraph" && Boolean(imageFromBlock(block)));
   const isControlLine = (block) => Boolean(imageFromBlock(block) || columnsClass(block));
 
   /* ---------- Pieces ---------- */
-
-  function titleHtml(section) {
-    return section.titleHtml != null ? section.titleHtml : escapeText(section.title);
-  }
 
   function heading(section, indent, className = "") {
     return `${indent}<${section.tag}${className ? ` class="${className}"` : ""}>${titleHtml(section)}</${section.tag}>`;

@@ -21,7 +21,7 @@
   "use strict";
 
   const { escapeText, escapeAttr, createImageSlug } = CLC.utils;
-  const { blockText, keywordLine, imageFromBlock } = CLC.conventions;
+  const { imageFromBlock, isColumnsLine, callLabel, isPhone, isButton } = CLC.conventions;
   const R = CLC.listTableRenderers;
 
   const UNIT = "    ";
@@ -90,26 +90,6 @@
 
   /* ---------- Content lines ---------- */
 
-  const lower = (block) => blockText(block).toLowerCase();
-
-  /* "Columns: 2" -> the next list is ul.checked.count-md-2. */
-  const isColumnsLine = (block) => /^columns\s*:\s*2$/.test(lower(block));
-
-  function callLabel(block) {
-    const parts = keywordLine(block, "call");
-
-    return parts && !block.button ? parts.join(" | ") : null;
-  }
-
-  function isPhone(block) {
-    return (
-      lower(block) === "call for details" ||
-      callLabel(block) != null ||
-      Boolean(block.button && /^tel:/i.test(block.button.href || ""))
-    );
-  }
-
-  const isButton = (block) => block.type === "paragraph" && (Boolean(block.button) || isPhone(block));
   const isControlLine = (block) => Boolean(imageFromBlock(block) || isColumnsLine(block));
 
   /* ---------- Pieces ---------- */

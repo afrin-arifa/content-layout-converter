@@ -19,7 +19,8 @@ except `saif-inr.html`, whose table markup equals the shared table renderer's.
 | Blog Page FAQ | ready: the Blog Page DOM's FAQ `<section>` |
 | Inner Page | ready (`templates/inner-page.js`, `partials-inner.js`) |
 | Inner Page FAQ | ready: the Inner Page DOM's FAQ `<section>` |
-| Left / Right / No Image, UL / OL / Table, cards | pending: DOM not pasted yet |
+| Process Card | ready: the Inner Page DOM's pre-registration steps (see below) |
+| Left / Right / No Image, UL / OL / Table, other cards | pending: DOM not pasted yet |
 
 ## Inner Page
 
@@ -81,3 +82,17 @@ Known differences from the DOM: sections without a picture get the default
 section picture; the DOM's two `card bn-font` FAQ cards are plain `card`
 (the user's choice, 2026-11-18); pasted `<strong>` becomes `<b>` (the app's
 paste handler).
+
+## Process Card (from the Inner Page DOM)
+
+"Step-by-step hajj pre-registration process from Bangladesh":
+`section.padding-top-bottom` > heading + intro + `ul.process-list.mt-5`
+(`span` "01" + step title + text). Written as supplied, without an image: the
+Inner Page adds one to every section, the Process Card does not.
+
+Built from the card section embedded in the Inner Page DOM (the same markup the
+Inner Page writes after a `Steps:` line), through the shared splitter
+`core/card-sections.js`: the first heading, when every later heading is deeper,
+is the section heading + intro; every other heading is one step; `End steps`
+or a button in the last step goes below. A pasted `Steps:` line is ignored.
+Without a section heading only the process list is written.

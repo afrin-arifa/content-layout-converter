@@ -18,7 +18,7 @@
   "use strict";
 
   const { escapeAttr, escapeText } = CLC.utils;
-  const { blockText } = CLC.conventions;
+  const { lowerText: lower } = CLC.conventions;
   const H = CLC.registry.getHelpers("kmslubricabd-com");
   const C = H.common;
   const B = H.blog;
@@ -26,7 +26,6 @@
 
   /* ---------- Content lines ---------- */
 
-  const lower = (block) => blockText(block).toLowerCase();
   const isCtaMarker = C.isLine("cta");
   const isCentered = C.isLine("centered");
   const isFullWidth = C.isLine("full width");

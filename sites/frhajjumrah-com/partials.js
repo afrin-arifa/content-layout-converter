@@ -21,43 +21,25 @@
 (function (CLC) {
   "use strict";
 
-  const { escapeText, escapeAttr, createImageSlug } = CLC.utils;
-  const { blockText, keywordLine, imageFromBlock, noteFromBlock } = CLC.conventions;
+  const { escapeAttr, BENGALI, titleHtml, headingSlug } = CLC.utils;
+  const { imageFromBlock, noteFromBlock, lowerText: lower, callLabel, isPhone, isButton } = CLC.conventions;
   const R = CLC.listTableRenderers;
 
   const UNIT = "    ";
   const i = (indent, n) => indent + UNIT.repeat(n);
-  const BENGALI = /[ঀ-৿]/;
   const LIST_TABLE_MARKUP = Object.freeze({ ulClass: "theme-list", olClass: "theme-list", unit: UNIT });
 
   /* ---------- Content lines ---------- */
 
-  const lower = (block) => blockText(block).toLowerCase();
   const isCtaMarker = (block) => /^cta\s*:?$/.test(lower(block));
   const sideLine = (block) => (lower(block).match(/^image\s+(left|right)\s*:?$/) || [])[1] || null;
   const spacingLine = (block) => (lower(block).match(/^spacing\s*:\s*(mt-[0-5])$/) || [])[1] || null;
-
-  function callLabel(block) {
-    const parts = keywordLine(block, "call");
-
-    return parts && !block.button ? parts.join(" | ") : null;
-  }
-
-  function isPhone(block) {
-    return lower(block) === "call for details" || callLabel(block) != null || Boolean(block.button && /^tel:/i.test(block.button.href || ""));
-  }
-
-  const isButton = (block) => block.type === "paragraph" && (Boolean(block.button) || isPhone(block));
 
   function isControlLine(block) {
     return Boolean(imageFromBlock(block) || sideLine(block) || spacingLine(block) || isCtaMarker(block));
   }
 
   /* ---------- Pieces ---------- */
-
-  function titleHtml(section) {
-    return section.titleHtml != null ? section.titleHtml : escapeText(section.title);
-  }
 
   function heading(section, indent, className) {
     return `${indent}<${section.tag} class="${className}">${titleHtml(section)}</${section.tag}>`;
@@ -100,11 +82,6 @@
   }
 
   /* ---------- Images ---------- */
-
-  /* The heading's slug, placeholders left out (none for Bangla). */
-  function headingSlug(title) {
-    return BENGALI.test(title) ? "" : createImageSlug(String(title).replace(/##[^#\s]+##/g, " "));
-  }
 
   /*
    * The key a section's image is looked up by – the same for a heading and

@@ -41,11 +41,13 @@ CLC.registry.registerSite({
   // their section as image blocks (banner, hero, cards, products).
   parsing: {
     "inner-page": { keepRepeatedText: true, keepImages: true },
+    "product-card": { keepRepeatedText: true, keepImages: true },
   },
 
   // Every heading (H1–H6) starts its own independent section.
   sectionGrouping: {
     "inner-page": "independent",
+    "product-card": "independent",
     ul: "independent",
     ol: "independent",
     table: "independent",
@@ -61,6 +63,8 @@ CLC.registry.registerSite({
   components: {
     // service/artificial-turf-solution.html
     "inner-page": "available",
+    // Card section embedded in the Inner Page DOM (same markup).
+    "product-card": "available",
     ul: "available",
     ol: "available",
     table: "available",
@@ -72,6 +76,7 @@ CLC.registry.registerSite({
 
   templates: {
     "inner-page": "inner-page.js",
+    "product-card": "product-card.js",
     ul: "ul.js",
     ol: "ol.js",
     table: "table.js",

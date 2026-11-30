@@ -17,18 +17,15 @@
 (function (CLC) {
   "use strict";
 
-  const { escapeText, escapeAttr, createImageSlug } = CLC.utils;
-  const { blockText, keywordLine, imageFromBlock } = CLC.conventions;
+  const { escapeText, escapeAttr, createImageSlug, BENGALI, titleHtml } = CLC.utils;
+  const { imageFromBlock, lowerText: lower, isLine, callLabel, isPhone, isButton, isImage } = CLC.conventions;
   const R = CLC.listTableRenderers;
 
   const UNIT = "    ";
   const i = (indent, n) => indent + UNIT.repeat(n);
-  const BENGALI = /[ঀ-৿]/;
 
   /* ---------- Content lines ---------- */
 
-  const lower = (block) => blockText(block).toLowerCase();
-  const isLine = (word) => (block) => block.type === "paragraph" && new RegExp(`^${word}\\s*:?$`).test(lower(block));
   const isSubsectionsLine = isLine("subsections");
   const isEndSubsections = isLine("end subsections");
   const isNumberedLine = isLine("numbered");
@@ -41,27 +38,11 @@
     return match ? `count-${match[1] === "2" ? "md-2" : match[1]}` : null;
   }
 
-  function callLabel(block) {
-    const parts = keywordLine(block, "call");
-
-    return parts && !block.button ? parts.join(" | ") : null;
-  }
-
-  function isPhone(block) {
-    return lower(block) === "call for details" || callLabel(block) != null || Boolean(block.button && /^tel:/i.test(block.button.href || ""));
-  }
-
-  const isButton = (block) => block.type === "paragraph" && (Boolean(block.button) || isPhone(block));
-  const isImage = (block) => block.type === "image" || (block.type === "paragraph" && Boolean(imageFromBlock(block)));
   const isControlLine = (block) =>
     Boolean(imageFromBlock(block) || columnsClass(block) || isSubsectionsLine(block) || isEndSubsections(block) || isNumberedLine(block) || isEndNumbered(block));
   const isText = (block) => block.type === "paragraph" && !isButton(block) && !isControlLine(block);
 
   /* ---------- Pieces ---------- */
-
-  function titleHtml(section) {
-    return section.titleHtml != null ? section.titleHtml : escapeText(section.title);
-  }
 
   const heading = (section, indent) => `${indent}<${section.tag}>${titleHtml(section)}</${section.tag}>`;
 

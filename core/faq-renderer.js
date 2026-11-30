@@ -23,7 +23,7 @@
 (function (CLC) {
   "use strict";
 
-  const BENGALI = /[ঀ-৿]/;
+  const { BENGALI } = CLC.utils;
 
   const DEFAULTS = {
     accordion: "accordion",

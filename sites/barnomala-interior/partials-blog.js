@@ -17,13 +17,12 @@
 (function (CLC) {
   "use strict";
 
-  const { escapeText, escapeAttr, createImageSlug } = CLC.utils;
-  const { blockText, keywordLine, imageFromBlock } = CLC.conventions;
+  const { escapeText, escapeAttr, headingSlug } = CLC.utils;
+  const { imageFromBlock, lowerText: lower, isColumnsLine, callLabel, isPhone, isButton, isNote } = CLC.conventions;
   const R = CLC.listTableRenderers;
 
   const UNIT = "  ";
   const i = (indent, n) => indent + UNIT.repeat(n);
-  const BENGALI = /[ঀ-৿]/;
 
   const LIST_TABLE_MARKUP = Object.freeze({
     ulClass: "theme-list",
@@ -76,22 +75,8 @@
 
   /* ---------- Content lines ---------- */
 
-  const lower = (block) => blockText(block).toLowerCase();
-  const isColumnsLine = (block) => /^columns\s*:\s*2$/.test(lower(block));
   const isSubsectionsLine = (block) => /^subsections\s*:?$/.test(lower(block));
 
-  function callLabel(block) {
-    const parts = keywordLine(block, "call");
-
-    return parts && !block.button ? parts.join(" | ") : null;
-  }
-
-  function isPhone(block) {
-    return lower(block) === "call for details" || callLabel(block) != null || Boolean(block.button && /^tel:/i.test(block.button.href || ""));
-  }
-
-  const isButton = (block) => block.type === "paragraph" && (Boolean(block.button) || isPhone(block));
-  const isNote = (block) => block.type === "paragraph" && (block.quote || /^note\s*:/i.test(blockText(block)));
   const isControlLine = (block) => Boolean(imageFromBlock(block) || isColumnsLine(block) || isSubsectionsLine(block));
 
   /* ---------- Pieces ---------- */
@@ -130,11 +115,6 @@
   }
 
   /* ---------- Images ---------- */
-
-  /* The key a section's image is configured by: its heading slug, placeholders left out. */
-  function headingSlug(title) {
-    return BENGALI.test(title) ? "" : createImageSlug(String(title).replace(/##[^#\s]+##/g, " "));
-  }
 
   function smVariant(src) {
     return src.replace(/(\.[a-z0-9]+)$/i, "-sm$1");

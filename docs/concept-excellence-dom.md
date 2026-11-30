@@ -24,7 +24,8 @@ DOM (`.accordion > .faq-box`, `ul.checked`, `ol.checked`).
 | Blog Page | ready (`templates/blog-page.js`, `partials-blog.js`) |
 | Blog Page FAQ | ready (`templates/blog-faq.js`, mode id `blog-faq`): the Blog Page DOM's FAQ section, separate from the Inner Page FAQ |
 | Left / Right / No Image | pending: no DOM supplied |
-| every card output type | pending: no DOM supplied |
+| Service Card, Process Card | ready: the Inner Page DOM's card / process sections (see below) |
+| other card output types | pending: no DOM supplied |
 
 ## Inner Page
 
@@ -107,3 +108,22 @@ The Blog Page FAQ output type writes the same FAQ `<section>` on its own: 7 entr
   manpower link) is the same on every blog post.
 - The paste sanitizer removes `target` / `rel` from inline links (the DOM's
   external hrsd.gov.sa links). The reference comparison bypasses it.
+
+## Card output types (from the Inner Page DOM)
+
+| Output | Section | Markup |
+|---|---|---|
+| Service Card | "Apartment brokerage services in Jeddah" | `section.padding-top-bottom` > `.col-xl-11.text-center.mx-auto.mb-5` (heading + intro) + `.row.justify-content-center` > `.service-card`; `Cards: 4` in the intro gives the 4-per-row `.col-xl-3` grid |
+| Process Card | "Our apartment buying assistance process" | `section.padding-top-bottom` > heading + intro + `ul.process-list` (`span` "01" + step title + `p`) |
+
+Built from the card section embedded in the Inner Page DOM (the same markup the
+Inner Page writes after a `Cards:` line), through the shared splitter
+`core/card-sections.js`: the first heading, when every later heading is deeper,
+is the section heading + intro; every other heading is one card; `End cards`
+or a button in the last card goes below. A pasted `Cards:` line is ignored.
+Without a section heading only the card row is written.
+
+The Process Card also takes the Inner Page input as it is: one heading with a
+list (`<b>Title</b> text` items) is the process list. Both sections are written
+without a background (the DOM's 4-card section sits on `bg-gold`; the Service
+Card uses the plain one).

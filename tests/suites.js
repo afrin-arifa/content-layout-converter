@@ -2285,7 +2285,7 @@
 
   const OI = "optimalinterior-com";
 
-  test("Optimal Interior: configured; Inner Page / Inner Page FAQ / UL / OL / Table ready; every other mode pending", async (assert) => {
+  test("Optimal Interior: configured; Inner Page / Inner Page FAQ / UL / OL / Table / Product Card ready; every other mode pending", async (assert) => {
     const { failed, pending } = await CLC.siteLoader.ensureSiteLoaded(OI, "..");
     const listing = CLC.registry.getListing(OI);
 
@@ -2296,11 +2296,11 @@
     assert.equal(listing.label, "optimalinterior.com");
     assert.ok(CLC.registry.isLoaded(OI));
     assert.equal(CLC.registry.siteIdFromDomain("https://www.OptimalInterior.com/service/x"), OI);
-    ["inner-page", "ul", "ol", "table", "inner-faq"].forEach((mode) => {
+    ["inner-page", "ul", "ol", "table", "inner-faq", "product-card"].forEach((mode) => {
       assert.equal(CLC.registry.getComponentStatus(OI, mode), "ready", mode);
       assert.ok(CLC.registry.hasTemplate(OI, mode), mode);
     });
-    CLC.modes.all().filter((m) => !["inner-page", "ul", "ol", "table", "inner-faq", "dom-template"].includes(m.id)).forEach((mode) => {
+    CLC.modes.all().filter((m) => !["inner-page", "ul", "ol", "table", "inner-faq", "product-card", "dom-template"].includes(m.id)).forEach((mode) => {
       assert.equal(CLC.registry.getComponentStatus(OI, mode.id), "pending", mode.id);
       assert.ok(!CLC.registry.hasTemplate(OI, mode.id), `no template for ${mode.id}`);
     });
@@ -2642,7 +2642,7 @@
     assert.ok(!CLC.registry.isPending(CE));
   });
 
-  test("Concept Excellence: Inner Page / Blog Page registered from their template files; FAQ / UL / OL / Table ready; the rest pending", async (assert) => {
+  test("Concept Excellence: Inner Page / Blog Page registered from their template files; FAQ / UL / OL / Table / Service + Process Card ready; the rest pending", async (assert) => {
     const { pending } = await CLC.siteLoader.ensureSiteLoaded(CE, "..");
     const site = CLC.registry.getSite(CE);
 
@@ -2650,8 +2650,8 @@
     assert.ok(CLC.registry.isLoaded(CE), "config + partials + templates loaded");
     assert.equal(site.templates["inner-page"], "inner-page.js");
     assert.ok(document.querySelector('script[src$="sites/conceptexcellence-com/templates/inner-page.js"]'), "inner-page.js loaded from disk");
-    ["inner-page", "inner-faq", "ul", "ol", "table", "blog-page", "blog-faq"].forEach((mode) => assert.equal(CLC.registry.getComponentStatus(CE, mode), "ready", mode));
-    ["left-image", "right-image", "no-image", "service-card", "product-card", "step-card", "process-card", "common-card"]
+    ["inner-page", "inner-faq", "ul", "ol", "table", "blog-page", "blog-faq", "service-card", "process-card"].forEach((mode) => assert.equal(CLC.registry.getComponentStatus(CE, mode), "ready", mode));
+    ["left-image", "right-image", "no-image", "product-card", "step-card", "common-card"]
       .forEach((mode) => {
         assert.ok(CLC.registry.getComponentStatus(CE, mode) !== "ready", `${mode} not ready`);
         assert.includes(CLC.engine.generate({ site: CE, mode, html: "<h2>A</h2><p>b</p>", text: "" }).html, "<!--", `${mode}: comment, no HTML`);
@@ -3011,7 +3011,7 @@
     return { out, body: parse(out.html) };
   }
 
-  test("CSRM: configured from its own folder; Inner Page / FAQ / UL / OL / Table ready; the rest pending", async (assert) => {
+  test("CSRM: configured from its own folder; Inner Page / FAQ / UL / OL / Table / Common Card ready; the rest pending", async (assert) => {
     const { pending } = await CLC.siteLoader.ensureSiteLoaded(CS, "..");
     const listing = CLC.registry.getListing(CS);
 
@@ -3022,8 +3022,8 @@
     assert.equal(CLC.registry.listSites().filter((s) => s.domain === "csrm.com.bd").length, 1, "listed once");
     assert.equal(CLC.registry.getDefaultSiteId(), "dr-tarafder", "default unchanged");
     assert.ok(document.querySelector('script[src$="sites/csrm-com-bd/templates/inner-page.js"]'), "inner-page.js loaded from disk");
-    ["inner-page", "inner-faq", "ul", "ol", "table", "blog-page", "blog-faq"].forEach((mode) => assert.equal(CLC.registry.getComponentStatus(CS, mode), "ready", mode));
-    ["left-image", "right-image", "no-image", "service-card", "common-card", "product-card", "step-card", "process-card"].forEach((mode) => {
+    ["inner-page", "inner-faq", "ul", "ol", "table", "blog-page", "blog-faq", "common-card"].forEach((mode) => assert.equal(CLC.registry.getComponentStatus(CS, mode), "ready", mode));
+    ["left-image", "right-image", "no-image", "service-card", "product-card", "step-card", "process-card"].forEach((mode) => {
       assert.ok(CLC.registry.getComponentStatus(CS, mode) !== "ready", `${mode} not ready`);
       assert.includes(CLC.engine.generate({ site: CS, mode, html: "<h2>A</h2><p>b</p>", text: "" }).html, "<!--", `${mode}: comment, no HTML`);
     });
@@ -3673,8 +3673,9 @@
     assert.ok(!CLC.engine.generate({ site: "sangenbd-com", mode: "common-card", html, text: "" }).html.includes("interior-card"), "Sangen common card");
     assert.equal(CLC.engine.generate({ site: "website-a", mode: "product-card", html, text: "" }).html,
       '<!-- No "Product Card" template is registered for Website A yet -->', "Website A unchanged");
-    ["optimalinterior-com", "csrm-com-bd", "conceptexcellence-com"].forEach((siteId) =>
+    ["csrm-com-bd", "conceptexcellence-com"].forEach((siteId) =>
       assert.includes(CLC.engine.generate({ site: siteId, mode: "product-card", html, text: "" }).html, "<!--", `${siteId}: product card still pending`));
+    assert.notIncludes(CLC.engine.generate({ site: "optimalinterior-com", mode: "product-card", html, text: "" }).html, "interior-card", "Optimal Interior: its own product card");
   });
 
   /* ---------- Assure Group Process Card (.process-card section) ---------- */
@@ -4706,7 +4707,7 @@
     assert.equal(JSON.stringify([...bare.children].map((n) => n.tagName)), JSON.stringify(["H2", "PICTURE", "UL"]));
   });
 
-  test("Zihan Tech: Inner Page, Inner Page FAQ, Blog Page, Blog Page FAQ, UL, Table ready; OL, image layouts and cards pending", async (assert) => {
+  test("Zihan Tech: Inner Page, Inner Page FAQ, Blog Page, Blog Page FAQ, UL, Table, Service Card ready; OL, image layouts and other cards pending", async (assert) => {
     const { pending, failed } = await CLC.siteLoader.ensureSiteLoaded(ZT, "..");
     const listing = CLC.registry.getListing(ZT);
 
@@ -4717,8 +4718,8 @@
     assert.equal(listing.domain, "zihantech.com.bd");
     ["templates/inner-page.js", "templates/inner-faq.js", "templates/blog-page.js", "templates/blog-faq.js", "templates/ul.js", "templates/table.js", "partials-inner.js", "partials-blog.js"].forEach((file) =>
       assert.ok(document.querySelector(`script[src$="sites/zihantech-com-bd/${file}"]`), `${file} loaded from disk`));
-    ["inner-page", "inner-faq", "blog-page", "blog-faq", "ul", "table"].forEach((mode) => assert.equal(CLC.registry.getComponentStatus(ZT, mode), "ready", mode));
-    ["ol", "left-image", "right-image", "no-image", "service-card", "product-card", "step-card", "process-card", "common-card"].forEach((mode) => {
+    ["inner-page", "inner-faq", "blog-page", "blog-faq", "ul", "table", "service-card"].forEach((mode) => assert.equal(CLC.registry.getComponentStatus(ZT, mode), "ready", mode));
+    ["ol", "left-image", "right-image", "no-image", "product-card", "step-card", "process-card", "common-card"].forEach((mode) => {
       assert.ok(CLC.registry.getComponentStatus(ZT, mode) !== "ready", `${mode} not ready`);
       assert.includes(CLC.engine.generate({ site: ZT, mode, html: "<h2>A</h2><p>b</p>", text: "" }).html, "<!--", `${mode}: comment, no HTML`);
     });
@@ -4971,7 +4972,7 @@
     assert.equal(body.querySelectorAll('main, .col-md-10.col-lg-8 a[href^="tel:"]:not([rel="nofollow"])').length, 0, "every phone link rel=nofollow");
   });
 
-  test("Saif Hajj: Inner Page, Inner Page FAQ, Blog Page and Blog Page FAQ ready; every other component pending", async (assert) => {
+  test("Saif Hajj: Inner Page, Inner Page FAQ, Blog Page, Blog Page FAQ and Process Card ready; every other component pending", async (assert) => {
     const { pending, failed } = await CLC.siteLoader.ensureSiteLoaded(SH, "..");
     const listing = CLC.registry.getListing(SH);
 
@@ -4982,8 +4983,8 @@
     assert.equal(listing.folder, "sites/saifhajjumrahtravels-com");
     ["templates/inner-page.js", "templates/inner-faq.js", "templates/blog-page.js", "templates/blog-faq.js", "partials-inner.js", "partials-blog.js"].forEach((file) =>
       assert.ok(document.querySelector(`script[src$="sites/saifhajjumrahtravels-com/${file}"]`), `${file} loaded from disk`));
-    ["inner-page", "inner-faq", "blog-page", "blog-faq"].forEach((mode) => assert.equal(CLC.registry.getComponentStatus(SH, mode), "ready", mode));
-    ["ul", "ol", "table", "left-image", "right-image", "no-image", "service-card", "product-card", "step-card", "process-card", "common-card"].forEach((mode) => {
+    ["inner-page", "inner-faq", "blog-page", "blog-faq", "process-card"].forEach((mode) => assert.equal(CLC.registry.getComponentStatus(SH, mode), "ready", mode));
+    ["ul", "ol", "table", "left-image", "right-image", "no-image", "service-card", "product-card", "step-card", "common-card"].forEach((mode) => {
       assert.ok(CLC.registry.getComponentStatus(SH, mode) !== "ready", `${mode} not ready`);
       assert.includes(CLC.engine.generate({ site: SH, mode, html: "<h2>A</h2><p>b</p>", text: "" }).html, "<!--", `${mode}: comment, no HTML`);
     });
@@ -5301,7 +5302,7 @@
     assert.ok(body.querySelector('a[href="/interior-design"]:not([rel]):not([target])'), "site links as they are");
   });
 
-  test("Trendy Furniture: Inner Page, Inner Page FAQ, Blog Page, Blog Page FAQ, UL and Table ready; every other component pending", async (assert) => {
+  test("Trendy Furniture: Inner Page, Inner Page FAQ, Blog Page, Blog Page FAQ, UL, Table, Service and Process Card ready; every other component pending", async (assert) => {
     const { pending, failed } = await CLC.siteLoader.ensureSiteLoaded(TF, "..");
     const listing = CLC.registry.getListing(TF);
 
@@ -5312,8 +5313,8 @@
     assert.equal(listing.folder, "sites/trendyfurnitureltd-com");
     ["templates/inner-page.js", "templates/inner-faq.js", "templates/blog-page.js", "templates/blog-faq.js", "templates/ul.js", "templates/table.js", "partials-blog.js", "partials-inner.js"].forEach((file) =>
       assert.ok(document.querySelector(`script[src$="sites/trendyfurnitureltd-com/${file}"]`), `${file} loaded from disk`));
-    ["inner-page", "inner-faq", "blog-page", "blog-faq", "ul", "table"].forEach((mode) => assert.equal(CLC.registry.getComponentStatus(TF, mode), "ready", mode));
-    ["ol", "left-image", "right-image", "no-image", "service-card", "product-card", "step-card", "process-card", "common-card"].forEach((mode) => {
+    ["inner-page", "inner-faq", "blog-page", "blog-faq", "ul", "table", "service-card", "process-card"].forEach((mode) => assert.equal(CLC.registry.getComponentStatus(TF, mode), "ready", mode));
+    ["ol", "left-image", "right-image", "no-image", "product-card", "step-card", "common-card"].forEach((mode) => {
       assert.ok(CLC.registry.getComponentStatus(TF, mode) !== "ready", `${mode} not ready`);
       assert.includes(CLC.engine.generate({ site: TF, mode, html: "<h2>A</h2><p>b</p>", text: "" }).html, "<!--", `${mode}: comment, no HTML`);
     });
@@ -5498,7 +5499,7 @@
     assert.equal(body.querySelectorAll('a[href^="tel:"]:not([rel="nofollow"])').length, 0, "phone links rel=nofollow");
   });
 
-  test("Property Chai: listed and configured; Inner Page, Inner Page FAQ, Blog Page and Blog Page FAQ ready, every other component pending", async (assert) => {
+  test("Property Chai: listed and configured; Inner Page, Inner Page FAQ, Blog Page, Blog Page FAQ and Service Card ready, every other component pending", async (assert) => {
     const { pending, failed } = await CLC.siteLoader.ensureSiteLoaded(PC, "..");
     const listing = CLC.registry.getListing(PC);
 
@@ -5509,8 +5510,8 @@
     assert.equal(listing.folder, "sites/propertychai-com");
     ["templates/inner-page.js", "templates/inner-faq.js", "templates/blog-page.js", "templates/blog-faq.js", "partials-inner.js", "partials-blog.js"].forEach((file) =>
       assert.ok(document.querySelector(`script[src$="sites/propertychai-com/${file}"]`), `${file} loaded from disk`));
-    ["inner-page", "inner-faq", "blog-page", "blog-faq"].forEach((mode) => assert.equal(CLC.registry.getComponentStatus(PC, mode), "ready", mode));
-    ["ul", "ol", "table", "left-image", "right-image", "no-image", "service-card", "product-card", "step-card", "process-card", "common-card"].forEach((mode) => {
+    ["inner-page", "inner-faq", "blog-page", "blog-faq", "service-card"].forEach((mode) => assert.equal(CLC.registry.getComponentStatus(PC, mode), "ready", mode));
+    ["ul", "ol", "table", "left-image", "right-image", "no-image", "product-card", "step-card", "process-card", "common-card"].forEach((mode) => {
       assert.ok(CLC.registry.getComponentStatus(PC, mode) !== "ready", `${mode} not ready`);
       assert.includes(CLC.engine.generate({ site: PC, mode, html: "<h2>A</h2><p>b</p>", text: "" }).html, "<!--", `${mode}: comment, no HTML`);
     });
@@ -6154,6 +6155,176 @@
     const inner = await frhajj();
     frParts(FR_EXPECTED).forEach((part, n) => assert.equal(canon(frParts(inner.body)[n]), canon(part), `FR Inner Page part ${n + 1} unchanged`));
     assert.equal(canon(baMain((await barnomalaBlog()).body)), canon(baMain(BA_EXPECTED)), "Barnomala Blog Page unchanged");
+  });
+
+  /* ---------- Card output types built from a website's Inner Page DOM ---------- */
+
+  /*
+   * One card section of a supplied Inner Page DOM, pasted the way the Inner
+   * Page input pastes it (its own test helper), must come out of the Card
+   * output type exactly as in the DOM.
+   */
+  async function cardFromInner({ site, mode, ref, input, expected, pick }) {
+    await CLC.siteLoader.ensureSiteLoaded(site, "..");
+    const mini = parse("");
+
+    mini.appendChild(pick(ref).cloneNode(true));
+
+    const out = CLC.engine.generate({ site, mode, html: input(mini), text: "" });
+
+    return { out, body: parse(out.html), want: (expected ? expected(mini) : mini).firstElementChild };
+  }
+
+  function sameCardSection(assert, { out, body, want }, label) {
+    assert.equal(out.status, "Generated ✓", `${label}: generated`);
+    assert.equal(checkBalanced(out.html), null, `${label}: balanced`);
+    assert.equal(body.children.length, 1, `${label}: one section`);
+    assert.equal(canon(body.firstElementChild), canon(want), `${label}: identical to the DOM`);
+  }
+
+  const fromListRef = (part) => {
+    const mini = parse("");
+
+    mini.appendChild(part.cloneNode(true));
+
+    return mini;
+  };
+
+  const sectionWith = (selector, n = 0) => (ref) => [...ref.children].filter((part) => part.querySelector(selector))[n];
+
+  /* Concept Excellence */
+
+  const CE_CARD = { site: "conceptexcellence-com", ref: parse(window.CONCEPT_INNER_REFERENCE), input: (r) => window.conceptInnerInput(r), expected: (r) => window.conceptInnerExpected(r) };
+
+  test("Concept Excellence Service Card vs Inner Page DOM: the 3-card section identical", async (assert) => {
+    sameCardSection(assert, await cardFromInner({ ...CE_CARD, mode: "service-card", pick: sectionWith(".service-card") }), "service cards");
+  });
+
+  test("Concept Excellence Service Card: \"Cards: 4\" gives the DOM's 4-per-row grid", async (assert) => {
+    const result = await cardFromInner({ ...CE_CARD, mode: "service-card", pick: sectionWith(".service-card", 1) });
+    const container = (el) => el.querySelector(":scope > .container");
+
+    assert.equal(result.body.querySelectorAll(".col-xl-3 > .service-card").length, 4);
+    // Background is the card section's own (plain); the DOM's 4-card section sits on bg-gold.
+    assert.equal(canon(container(result.body.firstElementChild)), canon(container(result.want)), "container identical");
+  });
+
+  test("Concept Excellence Process Card vs Inner Page DOM: the process section identical (list or step headings)", async (assert) => {
+    const pick = sectionWith(".process-list");
+    const fromList = await cardFromInner({ ...CE_CARD, mode: "process-card", pick });
+
+    sameCardSection(assert, fromList, "process list");
+
+    const part = pick(CE_CARD.ref);
+    const steps = [...part.querySelectorAll(".process-list > li")].map((li) => {
+      const [title, text] = li.querySelectorAll(":scope > div > *");
+
+      return `<h4>${title.innerHTML}</h4><p>${text.innerHTML}</p>`;
+    });
+    const below = CE_CARD.input(fromListRef(part)).split("</ol>")[1];
+    const html = `<h3>${part.querySelector("h3").innerHTML}</h3>${[...part.querySelectorAll(".container > p")].map((p) => `<p>${p.innerHTML}</p>`).join("")}${steps.join("")}${below}`;
+    const out = CLC.engine.generate({ site: CE_CARD.site, mode: "process-card", html, text: "" });
+
+    assert.equal(canon(parse(out.html).firstElementChild), canon(fromList.want), "step headings: same section");
+  });
+
+  /* CSRM */
+
+  test("CSRM Common Card vs Inner Page DOM: the rebar grades section identical", async (assert) => {
+    sameCardSection(assert, await cardFromInner({
+      site: "csrm-com-bd", mode: "common-card", ref: parse(window.CSRM_INNER_REFERENCE),
+      input: (r) => window.csrmInnerInput(r), expected: (r) => window.csrmInnerExpected(r), pick: sectionWith(".common-feature"),
+    }), "common cards");
+  });
+
+  /* Optimal Interior */
+
+  /* The product section as a writer pastes it: heading + intro, then per product its title and image. */
+  function optimalProductInput(ref) {
+    const section = ref.firstElementChild;
+    const head = [...section.querySelector(".text-center").children].map((n) => `<${n.tagName.toLowerCase()}>${n.innerHTML}</${n.tagName.toLowerCase()}>`);
+    const products = [...section.querySelectorAll(".product-card")].map((card) => {
+      const img = card.querySelector("img");
+
+      return `<h3>${card.querySelector(".product-card__title").innerHTML}</h3><img src="${img.getAttribute("src")}" alt="${img.getAttribute("alt")}">`;
+    });
+
+    return head.join("") + products.join("") + "<p>End products</p>" + window.optimalPlainChildren([...section.children].slice(2));
+  }
+
+  test("Optimal Interior Product Card vs Inner Page DOM: the turf styles section identical", async (assert) => {
+    sameCardSection(assert, await cardFromInner({
+      site: "optimalinterior-com", mode: "product-card", ref: parse(window.OPTIMAL_INNER_REFERENCE),
+      input: optimalProductInput, expected: (r) => window.optimalInnerExpected(r), pick: sectionWith(".product-grid"),
+    }), "products");
+  });
+
+  /* Property Chai, Zihan Tech */
+
+  test("Property Chai Service Card vs Inner Page DOM: the plot sizes section identical", async (assert) => {
+    sameCardSection(assert, await cardFromInner({
+      site: "propertychai-com", mode: "service-card", ref: parse(window.PROPERTYCHAI_INNER_REFERENCE),
+      input: (r) => window.propertychaiInnerInput(r),
+      expected: (r) => window.propertychaiInnerExpected(r, CLC.registry.getSite("propertychai-com").innerPage),
+      pick: sectionWith(".service-card"),
+    }), "service cards");
+  });
+
+  test("Zihan Tech Service Card vs Inner Page DOM: the equipment section identical", async (assert) => {
+    sameCardSection(assert, await cardFromInner({
+      site: "zihantech-com-bd", mode: "service-card", ref: parse(window.ZIHANTECH_INNER_REFERENCE),
+      input: (r) => window.zihantechInnerInput(r),
+      expected: (r) => window.zihantechInnerExpected(r, CLC.registry.getSite("zihantech-com-bd").innerPage),
+      pick: sectionWith(".service-card"),
+    }), "service cards");
+  });
+
+  /* Trendy Furniture, Saif Hajj Umrah */
+
+  const TF_CARD = {
+    site: "trendyfurnitureltd-com", ref: parse(window.TRENDY_INNER_REFERENCE), input: (r) => window.trendyInnerInput(r),
+    expected: (r) => window.trendyInnerExpected(r, CLC.registry.getSite("trendyfurnitureltd-com").innerPage),
+  };
+
+  test("Trendy Furniture Service Card vs Inner Page DOM: the interior services section identical", async (assert) => {
+    sameCardSection(assert, await cardFromInner({ ...TF_CARD, mode: "service-card", pick: sectionWith(".service-card") }), "service cards");
+  });
+
+  test("Trendy Furniture Process Card vs Inner Page DOM: the design process section identical", async (assert) => {
+    sameCardSection(assert, await cardFromInner({ ...TF_CARD, mode: "process-card", pick: sectionWith(".process-card") }), "process cards");
+  });
+
+  test("Saif Hajj Umrah Process Card vs Inner Page DOM: the pre-registration steps section identical (no image, as supplied)", async (assert) => {
+    sameCardSection(assert, await cardFromInner({
+      site: "saifhajjumrahtravels-com", mode: "process-card", ref: parse(window.SAIF_INNER_REFERENCE),
+      input: (r) => window.saifInnerInput(r), pick: sectionWith(".process-list"),
+    }), "process steps");
+  });
+
+  test("Card output types without a section heading: only the cards, in each website's markup", async (assert) => {
+    const html = "<h3>Card one</h3><p>Text one.</p><h3>Card two</h3><p>Text two.</p>";
+    const cases = [
+      ["conceptexcellence-com", "service-card", ".service-card"],
+      ["csrm-com-bd", "common-card", ".common-feature"],
+      ["optimalinterior-com", "product-card", ".product-card"],
+      ["propertychai-com", "service-card", ".service-card"],
+      ["zihantech-com-bd", "service-card", ".service-card"],
+      ["trendyfurnitureltd-com", "service-card", ".service-card"],
+      ["trendyfurnitureltd-com", "process-card", ".process-card"],
+      ["saifhajjumrahtravels-com", "process-card", ".process-list > li"],
+      ["conceptexcellence-com", "process-card", ".process-list > li"],
+    ];
+
+    for (const [site, mode, selector] of cases) {
+      await CLC.siteLoader.ensureSiteLoaded(site, "..");
+      const out = CLC.engine.generate({ site, mode, html, text: "" });
+      const body = parse(out.html);
+
+      assert.equal(out.status, "Generated ✓", `${site} ${mode}`);
+      assert.equal(checkBalanced(out.html), null, `${site} ${mode}: balanced`);
+      assert.equal(body.querySelectorAll(selector).length, 2, `${site} ${mode}: two cards`);
+      assert.ok(!body.querySelector("h2"), `${site} ${mode}: no section heading`);
+    }
   });
 
   /* ---------- Mode catalog ---------- */

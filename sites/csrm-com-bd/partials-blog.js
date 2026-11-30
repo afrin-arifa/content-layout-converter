@@ -18,8 +18,8 @@
 (function (CLC) {
   "use strict";
 
-  const { escapeText, escapeAttr, createImageSlug } = CLC.utils;
-  const { blockText, keywordLine, imageFromBlock } = CLC.conventions;
+  const { escapeText, escapeAttr, createImageSlug, titleHtml } = CLC.utils;
+  const { imageFromBlock, lowerText: lower, callLabel, isPhone, isButton, isNote } = CLC.conventions;
   const R = CLC.listTableRenderers;
 
   const UNIT = "    ";
@@ -80,7 +80,6 @@
 
   /* ---------- Content lines ---------- */
 
-  const lower = (block) => blockText(block).toLowerCase();
   const isStepsMarker = (block) => /^steps\s*:?$/.test(lower(block));
   const isEndSteps = (block) => /^end steps\s*:?$/.test(lower(block));
 
@@ -91,25 +90,9 @@
     return match ? (match[1] === "lg-2" ? "count-lg-2" : "count-md-2") : null;
   }
 
-  function callLabel(block) {
-    const parts = keywordLine(block, "call");
-
-    return parts && !block.button ? parts.join(" | ") : null;
-  }
-
-  function isPhone(block) {
-    return lower(block) === "call for details" || callLabel(block) != null || Boolean(block.button && /^tel:/i.test(block.button.href || ""));
-  }
-
-  const isButton = (block) => block.type === "paragraph" && (Boolean(block.button) || isPhone(block));
-  const isNote = (block) => block.type === "paragraph" && (block.quote || /^note\s*:/i.test(blockText(block)));
   const isControlLine = (block) => Boolean(imageFromBlock(block) || columnsClass(block) || isStepsMarker(block) || isEndSteps(block));
 
   /* ---------- Pieces ---------- */
-
-  function titleHtml(section) {
-    return section.titleHtml != null ? section.titleHtml : escapeText(section.title);
-  }
 
   function heading(section, indent, className = "theme-heading") {
     return `${indent}<${section.tag}${className ? ` class="${className}"` : ""}>${titleHtml(section)}</${section.tag}>`;

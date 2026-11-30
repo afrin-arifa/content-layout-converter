@@ -270,6 +270,8 @@
 
     parsing: {
       "inner-page": { keepRepeatedText: true, keepImages: true },
+      "service-card": { keepRepeatedText: true, keepImages: true },
+      "process-card": { keepRepeatedText: true, keepImages: true },
       "inner-faq": { keepRepeatedText: true },
       "blog-page": { keepRepeatedText: true, keepImages: true },
       "blog-faq": { keepRepeatedText: true },
@@ -278,6 +280,8 @@
     // Every heading (H1–H6) starts its own section; see "Subsections:" / "Numbered:" (blog-page.js).
     sectionGrouping: {
       "inner-page": "independent",
+      "service-card": "independent",
+      "process-card": "independent",
       "inner-faq": "independent",
       "blog-page": "independent",
       "blog-faq": "independent",
@@ -293,6 +297,9 @@
     // Undeclared components are pending (no Trendy Furniture DOM pasted for them yet).
     components: {
       "inner-page": "available",
+      // Card section embedded in the Inner Page DOM (same markup).
+      "service-card": "available",
+      "process-card": "available",
       "inner-faq": "available",
       "blog-page": "available",
       "blog-faq": "available",
@@ -304,6 +311,8 @@
 
     templates: {
       "inner-page": "inner-page.js",
+      "service-card": "service-card.js",
+      "process-card": "process-card.js",
       "inner-faq": "inner-faq.js",
       "blog-page": "blog-page.js",
       "blog-faq": "blog-faq.js",

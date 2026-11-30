@@ -22,13 +22,12 @@
 (function (CLC) {
   "use strict";
 
-  const { escapeText, escapeAttr, createImageSlug } = CLC.utils;
-  const { blockText, keywordLine, imageFromBlock } = CLC.conventions;
+  const { escapeText, escapeAttr, BENGALI, titleHtml, headingSlug } = CLC.utils;
+  const { keywordLine, lowerText: lower, isColumnsLine, imageLine, callLabel, isPhone, isButton, isNote } = CLC.conventions;
   const R = CLC.listTableRenderers;
 
   const UNIT = "    ";
   const i = (indent, n) => indent + UNIT.repeat(n);
-  const BENGALI = /[ঀ-৿]/;
   /*
    * The DOM's list / table markup for the shared renderers: ul.ul-style-dark,
    * ol.ul-style-dark (the same class on an <ol>), .table-responsive >
@@ -47,8 +46,6 @@
 
   /* ---------- Content lines ---------- */
 
-  const lower = (block) => blockText(block).toLowerCase();
-
   /* "Cards:" -> "plain", "Cards: centred" -> "centred"; else null. */
   function cardsMarker(block) {
     const parts = keywordLine(block, "cards");
@@ -59,44 +56,13 @@
   const isEndCards = (block) => /^end cards\s*:?$/.test(lower(block));
   const isProcessMarker = (block) => /^process\s*:?$/.test(lower(block));
   const isEndProcess = (block) => /^end process\s*:?$/.test(lower(block));
-  const isColumnsLine = (block) => /^columns\s*:\s*2$/.test(lower(block));
   const spacingLine = (block) => (lower(block).match(/^spacing\s*:\s*(mt-[0-5])$/) || [])[1] || null;
-
-  /* "Image: slug | alt" (image right) / "Image left: slug | alt" or an empty "Image left:". */
-  function imageLine(block) {
-    const right = imageFromBlock(block);
-
-    if (right) {
-      return { ...right, left: false };
-    }
-
-    const left = imageFromBlock(block, "image left");
-
-    return left ? { ...left, left: true } : null;
-  }
-
-  function callLabel(block) {
-    const parts = keywordLine(block, "call");
-
-    return parts && !block.button ? parts.join(" | ") : null;
-  }
-
-  function isPhone(block) {
-    return lower(block) === "call for details" || callLabel(block) != null || Boolean(block.button && /^tel:/i.test(block.button.href || ""));
-  }
-
-  const isButton = (block) => block.type === "paragraph" && (Boolean(block.button) || isPhone(block));
-  const isNote = (block) => block.type === "paragraph" && (block.quote || /^note\s*:/i.test(blockText(block)));
 
   function isControlLine(block) {
     return Boolean(imageLine(block) || cardsMarker(block) || isEndCards(block) || isProcessMarker(block) || isEndProcess(block) || isColumnsLine(block) || spacingLine(block));
   }
 
   /* ---------- Pieces ---------- */
-
-  function titleHtml(section) {
-    return section.titleHtml != null ? section.titleHtml : escapeText(section.title);
-  }
 
   function heading(section, indent) {
     return `${indent}<${section.tag}>${titleHtml(section)}</${section.tag}>`;
@@ -140,11 +106,6 @@
 
   function smVariant(src) {
     return src.replace(/(\.[a-z0-9]+)$/i, "-sm$1");
-  }
-
-  /* The slug a section's image is keyed / named by (placeholders left out; none for Bangla). */
-  function headingSlug(title) {
-    return BENGALI.test(title) ? "" : createImageSlug(String(title).replace(/##[^#\s]+##/g, " "));
   }
 
   function blockImage(site, block) {

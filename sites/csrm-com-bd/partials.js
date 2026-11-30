@@ -22,13 +22,12 @@
 (function (CLC) {
   "use strict";
 
-  const { escapeText, escapeAttr, createImageSlug, createInertContainer } = CLC.utils;
-  const { blockText, keywordLine, imageFromBlock } = CLC.conventions;
+  const { escapeText, escapeAttr, createImageSlug, createInertContainer, BENGALI, titleHtml } = CLC.utils;
+  const { lowerText: lower, isColumnsLine, imageLine, callLabel, isPhone, isButton, isNote } = CLC.conventions;
   const R = CLC.listTableRenderers;
 
   const UNIT = "    ";
   const i = (indent, n) => indent + UNIT.repeat(n);
-  const BENGALI = /[ঀ-৿]/;
 
   /* Shared renderer defaults (they are the DOM's classes); 4-space indent. */
   const LIST_TABLE_MARKUP = Object.freeze({ unit: UNIT });
@@ -44,48 +43,16 @@
 
   /* ---------- Content lines ---------- */
 
-  const lower = (block) => blockText(block).toLowerCase();
   const isCardsMarker = (block) => /^cards\s*:?$/.test(lower(block));
   const isEndCards = (block) => /^end cards\s*:?$/.test(lower(block));
-  const isColumnsLine = (block) => /^columns\s*:\s*2$/.test(lower(block));
   const isRowLine = (block) => /^row\s*:?$/.test(lower(block));
   const isCentreLine = (block) => /^cent(re|er)\s*:?$/.test(lower(block));
-
-  /* "Image: slug | alt" (image right) / "Image left: slug | alt" or an empty "Image left:". */
-  function imageLine(block) {
-    const right = imageFromBlock(block);
-
-    if (right) {
-      return { ...right, left: false };
-    }
-
-    const left = imageFromBlock(block, "image left");
-
-    return left ? { ...left, left: true } : null;
-  }
-
-  function callLabel(block) {
-    const parts = keywordLine(block, "call");
-
-    return parts && !block.button ? parts.join(" | ") : null;
-  }
-
-  function isPhone(block) {
-    return lower(block) === "call for details" || callLabel(block) != null || Boolean(block.button && /^tel:/i.test(block.button.href || ""));
-  }
-
-  const isButton = (block) => block.type === "paragraph" && (Boolean(block.button) || isPhone(block));
-  const isNote = (block) => block.type === "paragraph" && (block.quote || /^note\s*:/i.test(blockText(block)));
 
   function isControlLine(block) {
     return Boolean(imageLine(block) || isCardsMarker(block) || isEndCards(block) || isColumnsLine(block) || isRowLine(block) || isCentreLine(block));
   }
 
   /* ---------- Pieces ---------- */
-
-  function titleHtml(section) {
-    return section.titleHtml != null ? section.titleHtml : escapeText(section.title);
-  }
 
   function heading(section, indent, className = "theme-heading") {
     const cls = className ? ` class="${className}"` : "";
@@ -378,6 +345,8 @@
     hero,
     contentSection,
     cardSection,
+    // Common Card output type (templates/common-card.js)
+    card,
     faqSection,
   });
 })((window.CLC = window.CLC || {}));

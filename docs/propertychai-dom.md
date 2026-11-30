@@ -20,7 +20,8 @@ propertychai.com was added to the registry's domain list on 2026-11-19.
 | Inner Page FAQ | ready: the Inner Page DOM's FAQ `<section>` |
 | Blog Page | ready (`templates/blog-page.js`, `partials-blog.js`) |
 | Blog Page FAQ | ready: the Blog Page DOM's FAQ `<section>` |
-| Left / Right / No Image, UL / OL / Table, card output types | pending: DOM not pasted yet |
+| Service Card | ready: the Inner Page DOM's "Other plot sizes available" cards (see below) |
+| Left / Right / No Image, UL / OL / Table, other card output types | pending: DOM not pasted yet |
 
 ## Inner Page
 
@@ -78,3 +79,16 @@ space in `class="padding-top-bottom "` is dropped; pasted `<strong>` becomes
 
 Known differences from the DOM: the 17 imageless sections get the picture
 named after their heading; pasted `<strong>` becomes `<b>` (the app's paste handler).
+
+## Service Card (from the Inner Page DOM)
+
+"Other plot sizes available": `section.padding-top-bottom` > `.text-center.mb-5`
+(heading + intro) + `.row` > `.service-card` (`.service-img > picture` +
+`.service-content > div.small-heading + p`). Card pictures as on the Inner Page.
+
+Built from the card section embedded in the Inner Page DOM (the same markup the
+Inner Page writes after a `Cards:` line), through the shared splitter
+`core/card-sections.js`: the first heading, when every later heading is deeper,
+is the section heading + intro; every other heading is one card; `End cards`
+or a button in the last card goes below. A pasted `Cards:` line is ignored.
+Without a section heading only the card row is written.

@@ -71,5 +71,19 @@ order is the template's (`href`, `class`, `rel`).
 
 ## Pending
 
-- Blog Page, Left / Right / No Image, Blog FAQ and every card output type:
-  no Optimal Interior DOM supplied.
+- Blog Page, Left / Right / No Image, Blog FAQ and every other card output type:
+  no Optimal Interior DOM supplied. (The Inner Page's `.common-box` cards are
+  not offered as a card output type yet.)
+
+## Product Card (from the Inner Page DOM)
+
+"Explore our range of artificial grass and turf styles": `section.common-sec` >
+`div.text-center` (heading + intro) + `.product-grid` > `.product-card`
+(`img.product-card__thumb`, alt = title = the card title, + `.product-card__body > p.product-card__title`).
+
+Built from the card section embedded in the Inner Page DOM (the same markup the
+Inner Page writes after a `Products:` line), through the shared splitter
+`core/card-sections.js`: the first heading, when every later heading is deeper,
+is the section heading + intro; every other heading is one product; `End products`
+or a button in the last product goes below. A pasted `Products:` line is ignored.
+Without a section heading only the product grid is written.

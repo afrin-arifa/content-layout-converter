@@ -24,18 +24,16 @@
 (function (CLC) {
   "use strict";
 
-  const { escapeText, escapeAttr, createImageSlug, createInertContainer } = CLC.utils;
-  const { blockText, keywordLine, imageFromBlock } = CLC.conventions;
+  const { escapeText, escapeAttr, createInertContainer, BENGALI, titleHtml, headingSlug } = CLC.utils;
+  const { imageFromBlock, lowerText: lower, callLabel, isPhone, isButton, isNote } = CLC.conventions;
   const R = CLC.listTableRenderers;
 
   const UNIT = "  ";
   const i = (indent, n) => indent + UNIT.repeat(n);
-  const BENGALI = /[ঀ-৿]/;
   const LIST_TABLE_MARKUP = Object.freeze({ unit: UNIT });
 
   /* ---------- Content lines ---------- */
 
-  const lower = (block) => blockText(block).toLowerCase();
   const marker = (name) => (block) => new RegExp(`^${name}\\s*:?$`).test(lower(block));
   const isCardsMarker = marker("cards");
   const isEndCards = marker("end cards");
@@ -52,19 +50,6 @@
     return match ? (match[1] === "lg-2" ? "count-lg-2" : "count-md-2") : null;
   }
 
-  function callLabel(block) {
-    const parts = keywordLine(block, "call");
-
-    return parts && !block.button ? parts.join(" | ") : null;
-  }
-
-  function isPhone(block) {
-    return lower(block) === "call for details" || callLabel(block) != null || Boolean(block.button && /^tel:/i.test(block.button.href || ""));
-  }
-
-  const isButton = (block) => block.type === "paragraph" && (Boolean(block.button) || isPhone(block));
-  const isNote = (block) => block.type === "paragraph" && (block.quote || /^note\s*:/i.test(blockText(block)));
-
   function isControlLine(block) {
     return Boolean(
       imageFromBlock(block) || columnsClass(block) || spacingLine(block) ||
@@ -73,10 +58,6 @@
   }
 
   /* ---------- Pieces ---------- */
-
-  function titleHtml(section) {
-    return section.titleHtml != null ? section.titleHtml : escapeText(section.title);
-  }
 
   function heading(section, indent, className = "") {
     return `${indent}<${section.tag}${className ? ` class="${className}"` : ""}>${titleHtml(section)}</${section.tag}>`;
@@ -116,11 +97,6 @@
   }
 
   /* ---------- Images ---------- */
-
-  /* The key an image is configured by: the heading's slug, placeholders left out (none for Bangla). */
-  function headingSlug(title) {
-    return BENGALI.test(title) ? "" : createImageSlug(String(title).replace(/##[^#\s]+##/g, " "));
-  }
 
   function blockImage(site, block) {
     if (block.type === "image") {

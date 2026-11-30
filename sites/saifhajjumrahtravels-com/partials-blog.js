@@ -16,20 +16,18 @@
 (function (CLC) {
   "use strict";
 
-  const { escapeText, escapeAttr, createImageSlug } = CLC.utils;
-  const { blockText, keywordLine, imageFromBlock, noteFromBlock } = CLC.conventions;
+  const { escapeText, escapeAttr, createImageSlug, BENGALI, titleHtml } = CLC.utils;
+  const { imageFromBlock, noteFromBlock, lowerText: lower, callLabel, isPhone, isButton, isImage } = CLC.conventions;
   const R = CLC.listTableRenderers;
 
   const UNIT = "    ";
   const i = (indent, n) => indent + UNIT.repeat(n);
-  const BENGALI = /[ঀ-৿]/;
 
   // Tables: the site's own table markup (saif-inr.html) – the shared renderer's classes.
   const tableMarkup = { unit: UNIT };
 
   /* ---------- Content lines ---------- */
 
-  const lower = (block) => blockText(block).toLowerCase();
   const isCtaMarker = (block) => /^cta\s*:?$/.test(lower(block));
   const isSubsectionsLine = (block) => /^subsections\s*:?$/.test(lower(block));
   const isEndSubsections = (block) => /^end subsections\s*:?$/.test(lower(block));
@@ -41,26 +39,10 @@
     return match ? (match[1] === "lg-2" ? "count-lg-2" : "count-md-2") : null;
   }
 
-  function callLabel(block) {
-    const parts = keywordLine(block, "call");
-
-    return parts && !block.button ? parts.join(" | ") : null;
-  }
-
-  function isPhone(block) {
-    return lower(block) === "call for details" || callLabel(block) != null || Boolean(block.button && /^tel:/i.test(block.button.href || ""));
-  }
-
-  const isButton = (block) => block.type === "paragraph" && (Boolean(block.button) || isPhone(block));
-  const isImage = (block) => block.type === "image" || (block.type === "paragraph" && Boolean(imageFromBlock(block)));
   const isControlLine = (block) => Boolean(imageFromBlock(block) || columnsClass(block) || isCtaMarker(block) || isSubsectionsLine(block) || isEndSubsections(block));
   const noteOf = (site, block) => (block.type === "paragraph" && block.quote ? { quote: true, html: block.html } : noteFromBlock(block, site.blogPage.note.labels));
 
   /* ---------- Pieces ---------- */
-
-  function titleHtml(section) {
-    return section.titleHtml != null ? section.titleHtml : escapeText(section.title);
-  }
 
   function heading(section, indent) {
     return `${indent}<${section.tag}>${titleHtml(section)}</${section.tag}>`;

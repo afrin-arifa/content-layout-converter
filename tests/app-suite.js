@@ -414,9 +414,10 @@
     assert.notIncludes(q('[data-mode="inner-page"]').textContent, "pending", "Inner Page not tagged pending");
     assert.ok(win.document.querySelector('script[src*="sites/conceptexcellence-com/templates/inner-page.js"]'), "template file loaded");
     ["blog-page", "blog-faq"].forEach((mode) => assert.equal(q(`[data-mode="${mode}"]`).dataset.status, "ready", mode));
-    ["left-image", "right-image", "no-image", "service-card"].forEach((mode) =>
+    ["left-image", "right-image", "no-image", "product-card"].forEach((mode) =>
       assert.equal(q(`[data-mode="${mode}"]`).dataset.status, "pending", mode),
     );
+    ["service-card", "process-card"].forEach((mode) => assert.equal(q(`[data-mode="${mode}"]`).dataset.status, "ready", mode));
     assert.equal(win.CLC.registry.getComponentStatus("conceptexcellence-com", "table"), "ready", "table: shared renderer");
 
     setContent("<h2>Apartment types</h2><ul><li>Ready <a href=\"/x\">apartments</a></li><li>Ongoing</li></ul><ol><li>First</li><li>Second</li></ol>" +
@@ -521,9 +522,10 @@
     ["inner-page", "inner-faq", "ul", "ol"].forEach((mode) => assert.equal(q(`[data-mode="${mode}"]`).dataset.status, "ready", mode));
     assert.equal(win.CLC.registry.getComponentStatus("csrm-com-bd", "table"), "ready", "table");
     ["blog-page", "blog-faq"].forEach((mode) => assert.equal(q(`[data-mode="${mode}"]`).dataset.status, "ready", mode));
-    ["left-image", "right-image", "no-image", "service-card", "common-card", "product-card"].forEach((mode) =>
+    ["left-image", "right-image", "no-image", "service-card", "product-card"].forEach((mode) =>
       assert.equal(q(`[data-mode="${mode}"]`).dataset.status, "pending", mode),
     );
+    assert.equal(q('[data-mode="common-card"]').dataset.status, "ready", "common-card");
 
     setContent("<h1>Bulk rebar supply in Bangladesh</h1><p>Need a <b>bulk rebar supplier</b>? ##siteName## supplies steel.</p>" +
       "<p>Button: <a href=\"/about-us/contact-us\">Get Bulk Rebar Quote</a></p>" +

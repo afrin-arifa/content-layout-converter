@@ -255,18 +255,19 @@
    * "Cards:" / "Steps:" section: header (.col-xl-11.text-center.mx-auto.mb-5:
    * heading + blocks) + the cards row + the blocks after "End cards" /
    * "End steps" (buttons in .text-center.mt-5, no spacing class).
+   * Without a heading (item null, Card output types only): no header.
    */
   function cardsBody(site, item, kind, cards, after, page, indent) {
     const ip = site.innerPage;
     const rowClass = kind === "steps" ? ip.steps.rowClass : ip.cards.rowClass;
     const buttons = after.filter(S.isButton);
     const rest = after.filter((block) => !S.isButton(block));
+    const header = item
+      ? [`${indent}<div class="${ip.layouts.header}">`, heading(item, i(indent, 1)), ...renderBlocks(site, item.blocks, i(indent, 1)), `${indent}</div>`]
+      : [];
 
     return [
-      `${indent}<div class="${ip.layouts.header}">`,
-      heading(item, i(indent, 1)),
-      ...renderBlocks(site, item.blocks, i(indent, 1)),
-      `${indent}</div>`,
+      ...header,
       `${indent}<div class="${rowClass}">`,
       ...cards.flatMap((card, n) => (kind === "steps" ? processCard(site, card, n, cards.length, i(indent, 1)) : serviceCard(site, card, n, cards.length, page, i(indent, 1)))),
       `${indent}</div>`,

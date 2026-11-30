@@ -18,13 +18,12 @@
 (function (CLC) {
   "use strict";
 
-  const { escapeText, escapeAttr, createImageSlug } = CLC.utils;
-  const { blockText, keywordLine, imageFromBlock, noteFromBlock } = CLC.conventions;
+  const { escapeText, escapeAttr, createImageSlug, BENGALI } = CLC.utils;
+  const { blockText, imageFromBlock, noteFromBlock, lowerText: lower, isColumnsLine, callLabel, isPhone, isButton } = CLC.conventions;
   const R = CLC.listTableRenderers;
 
   const UNIT = "    ";
   const i = (indent, n) => indent + UNIT.repeat(n);
-  const BENGALI = /[ঀ-৿]/;
   const ARABIC = /[؀-ۿ]/;
 
   function listTableMarkup(site) {
@@ -33,21 +32,8 @@
 
   /* ---------- Content lines ---------- */
 
-  const lower = (block) => blockText(block).toLowerCase();
-  const isColumnsLine = (block) => /^columns\s*:\s*2$/.test(lower(block));
   const isSubsectionsLine = (block) => /^subsections\s*:?$/.test(lower(block));
 
-  function callLabel(block) {
-    const parts = keywordLine(block, "call");
-
-    return parts && !block.button ? parts.join(" | ") : null;
-  }
-
-  function isPhone(block) {
-    return lower(block) === "call for details" || callLabel(block) != null || Boolean(block.button && /^tel:/i.test(block.button.href || ""));
-  }
-
-  const isButton = (block) => block.type === "paragraph" && (Boolean(block.button) || isPhone(block));
   const isNote = (block) => block.type === "paragraph" && Boolean(block.quote);
   const isImageBlock = (block) => block.type === "image" || (block.type === "paragraph" && Boolean(imageFromBlock(block)));
   const isControlLine = (block) => Boolean(imageFromBlock(block) || isColumnsLine(block) || isSubsectionsLine(block));

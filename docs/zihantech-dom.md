@@ -21,7 +21,8 @@
 | UL / Table | ready: `ul.checked`; `.table-responsive.mt-3 > table.table.table-bordered.data-table > thead` (no class) |
 | Inner Page | ready (`templates/inner-page.js`, `partials-inner.js`): the Inner Page DOM pasted 2026-11-18 (see **Inner Page** below) |
 | Inner Page FAQ | ready: that DOM's FAQ `<section>` |
-| Left / Right / No Image, OL, card output types | pending: no DOM supplied (no `<ol>` in any DOM) |
+| Service Card | ready: the Inner Page DOM's equipment cards (see below) |
+| Left / Right / No Image, OL, other card output types | pending: no DOM supplied (no `<ol>` in any DOM) |
 
 ## Inner Page
 
@@ -89,3 +90,17 @@ becomes `<b>` (the app's paste handler).
 - The demo DOM has pictures in the article and 2 of its 9 sections; the
   other 7 get the default section picture (the same file in each, until
   `blogPage.sectionImages` gives a section its own).
+
+## Service Card (from the Inner Page DOM)
+
+"Equipment used in the biomass pellet production line": `section.padding-top-bottom` >
+`.text-center` (heading + intro) + `.row.justify-content-center.mt-5` > `.service-card`
+(`.service-img > picture` 480×355 + `.service-content > h3 + .service-text`), and the
+blocks after the cards centred in `div.text-center.mt-5`.
+
+Built from the card section embedded in the Inner Page DOM (the same markup the
+Inner Page writes after a `Cards:` line), through the shared splitter
+`core/card-sections.js`: the first heading, when every later heading is deeper,
+is the section heading + intro; every other heading is one card; `End cards`
+or a button in the last card goes below. A pasted `Cards:` line is ignored.
+Without a section heading only the card row is written.
