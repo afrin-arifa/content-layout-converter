@@ -93,6 +93,7 @@
     "pestncontrol.com": { folder: "sites/pestncontrol-com" },
     "abpowerbd.com": { folder: "sites/abpowerbd-com" },
     "ecosphereasia.com": { folder: "sites/ecosphereasia-com" },
+    "rongininterior.com": { folder: "sites/rongininterior-com" },
   };
 
   [

@@ -8,7 +8,7 @@
 (function (CLC) {
   "use strict";
 
-  const FAQ_HEADING = /\bfaqs?\b|frequently asked|প্রশ্ন|জিজ্ঞাসা/i;
+  const FAQ_HEADING = /\bfaqs?\b|frequently asked|common questions|প্রশ্ন|জিজ্ঞাসা/i;
 
   /* A pasted FAQ question (.faq-title, core/parser.js) carries its open / Bangla state. */
   const isQuestion = (section) => Boolean(section && section.faq);
