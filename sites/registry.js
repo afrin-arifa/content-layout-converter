@@ -94,6 +94,7 @@
     "abpowerbd.com": { folder: "sites/abpowerbd-com" },
     "ecosphereasia.com": { folder: "sites/ecosphereasia-com" },
     "rongininterior.com": { folder: "sites/rongininterior-com" },
+    "hijazhajjnumrah.com": { folder: "sites/hijazhajjnumrah-com" },
   };
 
   [

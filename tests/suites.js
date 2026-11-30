@@ -877,7 +877,7 @@
   test("pending websites: listed, never loaded, never generate HTML", async (assert) => {
     const pendingSites = shipped().filter((s) => s.status === "pending");
 
-    assert.equal(pendingSites.length, 21);
+    assert.equal(pendingSites.length, 20);
     assert.ok(!pendingSites.some((s) => s.folder), "pending websites have no folder");
 
     const { site, pending, failed } = await CLC.siteLoader.ensureSiteLoaded("son-ac", "..");
@@ -6990,6 +6990,70 @@
   test("Rongin Interior Inner Page FAQ mode: the DOM's FAQ section (answers with lists)", async (assert) => {
     const faq = [...RGI_REF.children].find((part) => part.querySelector(".accordion"));
     const { out, body } = await rongin(window.ronginInnerInput(parse(faq.outerHTML)), "inner-faq");
+
+    assert.equal(out.status, "Generated ✓");
+    assert.equal(canon(body.firstElementChild), canon(faq));
+  });
+
+  /* ---------- Hijaz Hajj Umrah Blog Page (abit: blog/government-vs-private-hajj-package-difference-bangla.html) ---------- */
+
+  const HZ = "hijazhajjnumrah-com";
+  const HZB_REF = parse(window.HIJAZ_BLOG_REFERENCE);
+
+  async function hijaz(html = window.hijazBlogInput(HZB_REF), mode = "blog-page") {
+    await CLC.siteLoader.ensureSiteLoaded(HZ, "..");
+    const out = CLC.engine.generate({ site: HZ, mode, html, text: "" });
+
+    return { out, body: parse(out.html) };
+  }
+
+  test("Hijaz Hajj: configured from its own folder; Blog Page and its FAQ ready, every other component pending", async (assert) => {
+    const { pending, failed } = await CLC.siteLoader.ensureSiteLoaded(HZ, "..");
+
+    assert.equal(pending, false);
+    assert.equal(failed.length, 0, `failed: ${failed.join(", ")}`);
+    assert.equal(CLC.registry.getListing(HZ).domain, "hijazhajjnumrah.com");
+    const ready = ["blog-page", "blog-faq"];
+
+    ready.forEach((mode) => assert.equal(CLC.registry.getComponentStatus(HZ, mode), "ready", mode));
+    CLC.modes.all().filter((m) => ![...ready, "dom-template"].includes(m.id)).forEach((mode) =>
+      assert.equal(CLC.registry.getComponentStatus(HZ, mode.id), "pending", mode.id));
+  });
+
+  test("Hijaz Hajj Blog Page vs source DOM: identical (article, table, numbered sub-headings, lists, notes, FAQ, Bangla sidebar)", async (assert) => {
+    const { out, body } = await hijaz();
+    const expected = window.hijazBlogExpected(HZB_REF);
+    const column = (el) => el.querySelector(".col-lg-8.col-md-10");
+
+    assert.equal(out.status, "Generated ✓");
+    assert.equal(checkBalanced(out.html), null);
+    [...column(expected).children].forEach((part, n) =>
+      assert.equal(canon(column(body).children[n] || "-"), canon(part), `part ${n + 1}: ${(part.querySelector("h1,h2,h3") || part).textContent.trim().slice(0, 40)}`));
+    assert.equal(canon(body.firstElementChild), canon(expected.firstElementChild), "the whole blog");
+    assert.ok(out.html.endsWith("</div>\n##related-widgets##"));
+  });
+
+  test("Hijaz Hajj Blog Page: defaults (article picture .jpg, button, sidebar), numbered English sub-headings, unsafe input", async (assert) => {
+    const { out, body } = await hijaz("<h1>Hajj guide</h1><p>a</p><p>b</p><h2>Steps</h2><p>Numbered:</p><h3>One</h3><p>x</p><h3>Two</h3><p>y</p><p>End numbered</p><p>Call for details</p>" +
+      '<h2>Bad</h2><p><a href="javascript:alert(1)" onclick="x()">bad</a></p>');
+    const article = body.querySelector("article");
+    const steps = body.querySelector("section");
+
+    assert.equal(article.querySelector("img").getAttribute("src"), "/images/hajj-guide.jpg");
+    assert.ok(article.querySelector("p + picture.d-block.mb-5 + p"), "after the first paragraph");
+    assert.equal(norm(article.querySelector(".theme-btn")), norm('<div class="theme-btn mt-3"><a href="/hajj/hajj-pre-registration">প্রি রেজিস্ট্রেশন করুন</a></div>'));
+    assert.equal([...steps.querySelectorAll(".digit-style")].map((s) => s.textContent).join(","), "1.,2.");
+    assert.equal(norm(steps.querySelector(".theme-btn a")), norm('<a href="tel:##phonecode##" rel="nofollow">হজ্জ পরামর্শ নিন: ##phone-bn##</a>'));
+    assert.equal(body.querySelector(".sidebar-widget .small-heading").textContent, "সেরা হজ্জ ও উমরাহ প্যাকেজ বেছে নিন");
+    assert.notIncludes(out.html, "javascript:");
+    assert.notIncludes(out.html, "onclick");
+  });
+
+  test("Hijaz Hajj Blog Page FAQ mode: the DOM's FAQ section", async (assert) => {
+    const faq = [...HZB_REF.querySelectorAll("section")].find((s) => s.querySelector(".accordion"));
+    const html = `<h2>${faq.querySelector("h2").innerHTML}</h2>${faq.querySelector(":scope > p").outerHTML}` +
+      [...faq.querySelectorAll(".accordion > .card")].map((c) => `<h3>${c.querySelector("button").textContent.trim()}</h3>${c.querySelector(".card-body").innerHTML}`).join("");
+    const { out, body } = await hijaz(html, "blog-faq");
 
     assert.equal(out.status, "Generated ✓");
     assert.equal(canon(body.firstElementChild), canon(faq));
