@@ -877,7 +877,7 @@
   test("pending websites: listed, never loaded, never generate HTML", async (assert) => {
     const pendingSites = shipped().filter((s) => s.status === "pending");
 
-    assert.equal(pendingSites.length, 27);
+    assert.equal(pendingSites.length, 26);
     assert.ok(!pendingSites.some((s) => s.folder), "pending websites have no folder");
 
     const { site, pending, failed } = await CLC.siteLoader.ensureSiteLoaded("son-ac", "..");
@@ -6569,6 +6569,72 @@
     const html = `<h2>${faq.querySelector("h2").innerHTML}</h2>${faq.querySelector(":scope > p").outerHTML}` +
       [...faq.querySelectorAll(".accordion > .card")].map((c) => `<h3>${c.querySelector("button").textContent.trim()}</h3><p>${c.querySelector(".card-body").innerHTML.trim()}</p>`).join("");
     const { out, body } = await nbiswas(html, "blog-faq");
+
+    assert.equal(out.status, "Generated ✓");
+    assert.equal(canon(body.firstElementChild), canon(faq));
+  });
+
+  /* ---------- Conspert Inner Page (abit: service/house-renovation.html) ---------- */
+
+  const CP = "conspert-com";
+  const CPI_REF = parse(window.CONSPERT_INNER_REFERENCE);
+
+  async function conspert(html = window.conspertInnerInput(CPI_REF), mode = "inner-page") {
+    await CLC.siteLoader.ensureSiteLoaded(CP, "..");
+    const out = CLC.engine.generate({ site: CP, mode, html, text: "" });
+
+    return { out, body: parse(out.html) };
+  }
+
+  test("Conspert: configured from its own folder; Inner Page and its FAQ ready, every other component pending", async (assert) => {
+    const { pending, failed } = await CLC.siteLoader.ensureSiteLoaded(CP, "..");
+
+    assert.equal(pending, false);
+    assert.equal(failed.length, 0, `failed: ${failed.join(", ")}`);
+    assert.equal(CLC.registry.getListing(CP).domain, "conspert.com");
+    const ready = ["inner-page", "inner-faq"];
+
+    ready.forEach((mode) => assert.equal(CLC.registry.getComponentStatus(CP, mode), "ready", mode));
+    CLC.modes.all().filter((m) => ![...ready, "dom-template"].includes(m.id)).forEach((mode) =>
+      assert.equal(CLC.registry.getComponentStatus(CP, mode.id), "pending", mode.id));
+  });
+
+  test("Conspert Inner Page vs source DOM: every part identical (hero, cards, process, image rows, table + note, CTA, h4 parts, FAQ)", async (assert) => {
+    const { out, body } = await conspert();
+    const expected = window.conspertInnerExpected(CPI_REF);
+    const sig = (el) => [...el.children].map((p) => `${p.tagName}.${p.className}:${(p.querySelector("h1,h2,h3,.small-heading") || p).textContent.replace(/\s+/g, " ").trim().slice(0, 24)}`).join(" | ");
+
+    assert.equal(out.status, "Generated ✓");
+    assert.equal(checkBalanced(out.html), null);
+    assert.equal(sig(body), sig(expected), "same parts, backgrounds in turn");
+    [...expected.children].forEach((part, n) => assert.equal(canon(body.children[n] || "-"), canon(part), `part ${n + 1}: ${sig({ children: [part] })}`));
+    assert.ok(out.html.endsWith("</section>\n##related-widgets##"));
+  });
+
+  test("Conspert Inner Page: defaults (hero image right .jpg, button, plain sections without an image, backgrounds), phone button, card margins, unsafe input", async (assert) => {
+    const { out, body } = await conspert("<h1>Office fit-out</h1><p>a</p><h2>One</h2><p>Image: one</p><p>b</p><h2>Two</h2><p>c</p><p>Call for details</p>" +
+      "<h2>Cards</h2><p>Cards:</p><h3>A</h3><p>x</p><h3>B</h3><p>y</p><h3>C</h3><p>z</p><h3>D</h3><p>w</p><p>End cards</p>" +
+      '<h2>Bad</h2><p><a href="javascript:alert(1)" onclick="x()">bad</a></p>');
+    const [one, two, cards] = body.querySelectorAll("section");
+
+    assert.ok(body.querySelector("article .col-lg-6.mb-5:not(.order-lg-last) > h1"), "hero: image right");
+    assert.equal(norm(body.querySelector("article a")), norm('<a href="/about-us/contact-us" class="primary-btn mt-4" rel="nofollow">Book a Site Inspection <span><i class="fa-solid fa-envelopes"></i></span></a>'));
+    assert.equal(body.querySelector("article img").getAttribute("src"), "/images/office-fit-out.jpg");
+    assert.equal([one, two, cards].map((s) => s.className).join("|"), "padding-top-bottom bg-blue|padding-top-bottom|padding-top-bottom bg-blue");
+    assert.ok(one.querySelector(".col-lg-6.order-lg-last"), "first image row: image left");
+    assert.equal(one.querySelector("img").getAttribute("src"), "/images/one.webp");
+    assert.ok(!two.querySelector("picture"), "no image: plain section");
+    assert.equal(norm(two.querySelector("a")), norm('<a href="tel:##phonecode##" class="primary-btn mt-4" rel="nofollow">Call Us: ##phone##<span><i class="fa-solid fa-phone-arrow-up-right"></i></span></a>'));
+    assert.equal([...cards.querySelectorAll(".row > div")].map((c) => c.className).join("|"),
+      "col-lg-4 col-md-6 mb-5|col-lg-4 col-md-6 mb-5|col-lg-4 col-md-6 mb-5 mb-md-0 mb-lg-5|col-lg-4 col-md-6");
+    assert.equal(cards.querySelector("img").getAttribute("src"), "/images/a-thumb.webp");
+    assert.notIncludes(out.html, "javascript:");
+    assert.notIncludes(out.html, "onclick");
+  });
+
+  test("Conspert Inner Page FAQ mode: the DOM's FAQ section (Bangla cards bn-font)", async (assert) => {
+    const faq = [...CPI_REF.children].find((part) => part.querySelector(".accordion"));
+    const { out, body } = await conspert(window.conspertInnerInput(parse(faq.outerHTML)), "inner-faq");
 
     assert.equal(out.status, "Generated ✓");
     assert.equal(canon(body.firstElementChild), canon(faq));

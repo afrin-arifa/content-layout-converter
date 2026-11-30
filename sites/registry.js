@@ -88,6 +88,7 @@
     "gtmconsultancybd.com": { folder: "sites/gtmconsultancybd-com" },
     "drsalahuddin.com": { folder: "sites/drsalahuddin-com" },
     "nbiswasgroup.com": { folder: "sites/nbiswasgroup-com" },
+    "conspert.com": { folder: "sites/conspert-com" },
   };
 
   [
