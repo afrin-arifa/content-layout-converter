@@ -110,7 +110,7 @@
     assert.ok(labels.includes("zihantech.com.bd"));
     assert.equal(
       [...q("#siteSelect").querySelectorAll("optgroup")].map((g) => `${g.label}:${g.children.length}`).join("|"),
-      "Configured:19|Templates pending:28",
+      "Configured:20|Templates pending:27",
     );
   });
 
@@ -377,23 +377,23 @@
 
   test("selecting a pending website shows its name and that templates are not configured", async (assert) => {
     setContent("<h2>Title</h2><p>Body</p>");
-    await selectSite("nbiswasgroup-com");
+    await selectSite("ctbinfo-com");
 
-    assert.equal(q("#siteSelect").selectedOptions[0].textContent, "nbiswasgroup.com");
+    assert.equal(q("#siteSelect").selectedOptions[0].textContent, "ctbinfo.com");
     assert.ok(!q("#siteNotice").hidden, "pending notice visible");
     assert.equal(q("#siteNotice").textContent, "Templates not configured yet");
-    assert.includes(q("#modeBadge").textContent, "nbiswasgroup.com · Templates pending");
+    assert.includes(q("#modeBadge").textContent, "ctbinfo.com · Templates pending");
     assert.ok(trigger("page").classList.contains("is-pending"));
     assert.includes(q('[data-mode="blog-page"]').textContent, "pending");
 
     await generate();
-    assert.equal(output(), "<!-- Templates for nbiswasgroup.com are not configured yet -->");
+    assert.equal(output(), "<!-- Templates for ctbinfo.com are not configured yet -->");
     assert.equal(q("#statusMsg").textContent, "Templates not configured yet");
 
     await choose("dom-template");
     q("#domTemplate").value = "<div><h2>x</h2></div>";
     await generate();
-    assert.equal(output(), "<!-- Templates for nbiswasgroup.com are not configured yet -->", "no HTML in DOM Template either");
+    assert.equal(output(), "<!-- Templates for ctbinfo.com are not configured yet -->", "no HTML in DOM Template either");
     await choose("page", "inner-page");
   });
 

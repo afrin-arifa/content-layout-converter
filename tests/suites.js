@@ -877,7 +877,7 @@
   test("pending websites: listed, never loaded, never generate HTML", async (assert) => {
     const pendingSites = shipped().filter((s) => s.status === "pending");
 
-    assert.equal(pendingSites.length, 28);
+    assert.equal(pendingSites.length, 27);
     assert.ok(!pendingSites.some((s) => s.folder), "pending websites have no folder");
 
     const { site, pending, failed } = await CLC.siteLoader.ensureSiteLoaded("son-ac", "..");
@@ -6465,6 +6465,110 @@
   test("Dr. Salahuddin Inner Page FAQ mode: the DOM's FAQ section (bare answers, ##Disclaimer-en##)", async (assert) => {
     const faq = [...DSAI_REF.children].find((part) => part.querySelector(".accordion"));
     const { out, body } = await salahuddin(window.salahuddinInnerInput(parse(faq.outerHTML)), "inner-faq");
+
+    assert.equal(out.status, "Generated ✓");
+    assert.equal(canon(body.firstElementChild), canon(faq));
+  });
+
+  /* ---------- N Biswas Group Inner Page (abit: service/poultry-farm.html) ---------- */
+
+  const NB = "nbiswasgroup-com";
+  const NBI_REF = parse(window.NBISWAS_INNER_REFERENCE);
+
+  async function nbiswas(html = window.nbiswasInnerInput(NBI_REF), mode = "inner-page") {
+    await CLC.siteLoader.ensureSiteLoaded(NB, "..");
+    const out = CLC.engine.generate({ site: NB, mode, html, text: "" });
+
+    return { out, body: parse(out.html) };
+  }
+
+  test("N Biswas Group: configured from its own folder; Inner / Blog Page and their FAQs ready, every other component pending", async (assert) => {
+    const { pending, failed } = await CLC.siteLoader.ensureSiteLoaded(NB, "..");
+
+    assert.equal(pending, false);
+    assert.equal(failed.length, 0, `failed: ${failed.join(", ")}`);
+    assert.equal(CLC.registry.getListing(NB).domain, "nbiswasgroup.com");
+    const ready = ["inner-page", "inner-faq", "blog-page", "blog-faq"];
+
+    ready.forEach((mode) => assert.equal(CLC.registry.getComponentStatus(NB, mode), "ready", mode));
+    CLC.modes.all().filter((m) => ![...ready, "dom-template"].includes(m.id)).forEach((mode) =>
+      assert.equal(CLC.registry.getComponentStatus(NB, mode.id), "pending", mode.id));
+  });
+
+  test("N Biswas Group Inner Page vs source DOM: every part identical (banner, hero, image rows, cards, full width, table, FAQ)", async (assert) => {
+    const { out, body } = await nbiswas();
+    const expected = window.nbiswasInnerExpected(NBI_REF);
+    const sig = (el) => [...el.children].map((p) => `${p.tagName}.${p.className}:${(p.querySelector("h1,h2,h3") || p).textContent.replace(/\s+/g, " ").trim().slice(0, 24)}`).join(" | ");
+
+    assert.equal(out.status, "Generated ✓");
+    assert.equal(checkBalanced(out.html), null);
+    assert.equal(sig(body), sig(expected), "same parts");
+    [...expected.children].forEach((part, n) => assert.equal(canon(body.children[n] || "-"), canon(part), `part ${n + 1}: ${sig({ children: [part] })}`));
+    assert.ok(out.html.endsWith("</section>\n##related-widgets##"));
+  });
+
+  test("N Biswas Group Inner Page: defaults (banner from the H1, hero image right .jpg, button, slug images, sides in turn), phone button, unsafe input", async (assert) => {
+    const { out, body } = await nbiswas("<h1>Shed roofing</h1><p>a</p><h2>One</h2><p>b</p><h2>Two</h2><p>c</p><h2>Three</h2><p>Full width</p><p>Call for details</p>" +
+      '<h2>Bad</h2><p><a href="javascript:alert(1)" onclick="x()">bad</a></p>');
+    const [one, two, three] = body.querySelectorAll("section");
+
+    assert.equal(body.querySelector(".inner-page-banner img").getAttribute("src"), "/images/banner/shed-roofing.webp");
+    assert.equal(body.querySelector(".banner-heading").textContent, "Shed roofing");
+    assert.ok(body.querySelector("article .col-lg-6.mb-5:not(.order-lg-last) > h1.theme-heading"), "hero: image right");
+    assert.equal(norm(body.querySelector("article a")), norm('<a href="/about-us/contact-us" class="btn common-btn mt-4" rel="nofollow">Get A Free Quote</a>'));
+    assert.equal(body.querySelector("article img").getAttribute("src"), "/images/shed-roofing.jpg");
+    assert.ok(one.querySelector(".col-lg-6.order-lg-last"), "first image row: image left");
+    assert.ok(!two.querySelector(".order-lg-last"), "second image row: image right");
+    assert.equal(two.querySelector("img").getAttribute("src"), "/images/two.webp");
+    assert.equal(norm(three.querySelector("a")), norm('<a href="tel:##phonecode##" class="btn common-btn mt-4" rel="nofollow">Order Now: ##phone##</a>'));
+    assert.notIncludes(out.html, "javascript:");
+    assert.notIncludes(out.html, "onclick");
+  });
+
+  test("N Biswas Group Inner Page FAQ mode: the DOM's FAQ section (Bangla cards bn-font)", async (assert) => {
+    const faq = [...NBI_REF.children].find((part) => part.querySelector(".accordion"));
+    const { out, body } = await nbiswas(window.nbiswasInnerInput(parse(faq.outerHTML)), "inner-faq");
+
+    assert.equal(out.status, "Generated ✓");
+    assert.equal(canon(body.firstElementChild), canon(faq));
+  });
+
+  /* ---------- N Biswas Group Blog Page (abit: blog/upvc-roof-sheet-price.html) ---------- */
+
+  const NBB_REF = parse(window.NBISWAS_BLOG_REFERENCE);
+
+  test("N Biswas Group Blog Page vs source DOM: identical (article, sections, types cards, table, picture, CTA, FAQ, sidebar)", async (assert) => {
+    const { out, body } = await nbiswas(window.nbiswasBlogInput(NBB_REF), "blog-page");
+    const expected = window.nbiswasBlogExpected(NBB_REF);
+    const column = (el) => el.querySelector(".col-md-10.col-lg-8");
+
+    assert.equal(out.status, "Generated ✓");
+    assert.equal(checkBalanced(out.html), null);
+    [...column(expected).children].forEach((part, n) =>
+      assert.equal(canon(column(body).children[n] || "-"), canon(part), `part ${n + 1}: ${(part.querySelector("h1,h2,h3,.large-heading") || part).textContent.trim().slice(0, 40)}`));
+    assert.equal(canon(body.firstElementChild), canon(expected.firstElementChild), "the whole blog");
+    assert.ok(out.html.endsWith("</div>\n##related-widgets##"));
+  });
+
+  test("N Biswas Group Blog Page: defaults (article picture .jpg, phone button, sidebar), unsafe input", async (assert) => {
+    const { out, body } = await nbiswas("<h1>Roof sheet</h1><p>a</p><p>b</p><h2>One</h2><p>d</p><h3>Two</h3><p>e</p>" +
+      '<p><a href="javascript:alert(1)" onclick="x()">bad</a></p>', "blog-page");
+    const article = body.querySelector("article");
+
+    assert.equal(article.querySelector("img").getAttribute("src"), "/images/roof-sheet.jpg");
+    assert.ok(article.querySelector("p + picture.d-block.mb-4 + p"), "after the first paragraph");
+    assert.equal(norm(article.querySelector("a.common-btn")), norm('<a href="tel:##phone##" class="btn common-btn mt-3" rel="nofollow">Talk to a Consultant: ##phone##</a>'));
+    assert.equal(body.querySelectorAll("section").length, 2);
+    assert.equal(body.querySelector(".sidebar-widget .small-heading").textContent, "uPVC Roofing Solutions");
+    assert.notIncludes(out.html, "javascript:");
+    assert.notIncludes(out.html, "onclick");
+  });
+
+  test("N Biswas Group Blog Page FAQ mode: the DOM's FAQ section", async (assert) => {
+    const faq = [...NBB_REF.querySelectorAll("section")].find((s) => s.querySelector(".accordion"));
+    const html = `<h2>${faq.querySelector("h2").innerHTML}</h2>${faq.querySelector(":scope > p").outerHTML}` +
+      [...faq.querySelectorAll(".accordion > .card")].map((c) => `<h3>${c.querySelector("button").textContent.trim()}</h3><p>${c.querySelector(".card-body").innerHTML.trim()}</p>`).join("");
+    const { out, body } = await nbiswas(html, "blog-faq");
 
     assert.equal(out.status, "Generated ✓");
     assert.equal(canon(body.firstElementChild), canon(faq));

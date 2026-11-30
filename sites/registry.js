@@ -87,6 +87,7 @@
     "shivasglobal.com": { folder: "sites/shivasglobal-com" },
     "gtmconsultancybd.com": { folder: "sites/gtmconsultancybd-com" },
     "drsalahuddin.com": { folder: "sites/drsalahuddin-com" },
+    "nbiswasgroup.com": { folder: "sites/nbiswasgroup-com" },
   };
 
   [
