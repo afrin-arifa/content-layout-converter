@@ -89,6 +89,7 @@
     "drsalahuddin.com": { folder: "sites/drsalahuddin-com" },
     "nbiswasgroup.com": { folder: "sites/nbiswasgroup-com" },
     "conspert.com": { folder: "sites/conspert-com" },
+    "pestcontrolbd.com": { folder: "sites/pestcontrolbd-com" },
   };
 
   [

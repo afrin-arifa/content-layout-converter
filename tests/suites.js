@@ -877,7 +877,7 @@
   test("pending websites: listed, never loaded, never generate HTML", async (assert) => {
     const pendingSites = shipped().filter((s) => s.status === "pending");
 
-    assert.equal(pendingSites.length, 26);
+    assert.equal(pendingSites.length, 25);
     assert.ok(!pendingSites.some((s) => s.folder), "pending websites have no folder");
 
     const { site, pending, failed } = await CLC.siteLoader.ensureSiteLoaded("son-ac", "..");
@@ -6635,6 +6635,70 @@
   test("Conspert Inner Page FAQ mode: the DOM's FAQ section (Bangla cards bn-font)", async (assert) => {
     const faq = [...CPI_REF.children].find((part) => part.querySelector(".accordion"));
     const { out, body } = await conspert(window.conspertInnerInput(parse(faq.outerHTML)), "inner-faq");
+
+    assert.equal(out.status, "Generated ✓");
+    assert.equal(canon(body.firstElementChild), canon(faq));
+  });
+
+  /* ---------- Quick Knock Pest Control Inner Page (abit: service/commercial-pest-control.html) ---------- */
+
+  const PB = "pestcontrolbd-com";
+  const PBI_REF = parse(window.PESTCONTROLBD_INNER_REFERENCE);
+
+  async function pestbd(html = window.pestcontrolbdInnerInput(PBI_REF), mode = "inner-page") {
+    await CLC.siteLoader.ensureSiteLoaded(PB, "..");
+    const out = CLC.engine.generate({ site: PB, mode, html, text: "" });
+
+    return { out, body: parse(out.html) };
+  }
+
+  test("pestcontrolbd.com: configured from its own folder; Inner Page and its FAQ ready, every other component pending", async (assert) => {
+    const { pending, failed } = await CLC.siteLoader.ensureSiteLoaded(PB, "..");
+
+    assert.equal(pending, false);
+    assert.equal(failed.length, 0, `failed: ${failed.join(", ")}`);
+    assert.equal(CLC.registry.getListing(PB).domain, "pestcontrolbd.com");
+    const ready = ["inner-page", "inner-faq"];
+
+    ready.forEach((mode) => assert.equal(CLC.registry.getComponentStatus(PB, mode), "ready", mode));
+    CLC.modes.all().filter((m) => ![...ready, "dom-template"].includes(m.id)).forEach((mode) =>
+      assert.equal(CLC.registry.getComponentStatus(PB, mode.id), "pending", mode.id));
+  });
+
+  test("pestcontrolbd.com Inner Page vs source DOM: every part identical (hero, icon cards, image rows, cards, ol, ##common-cta-section##, FAQ)", async (assert) => {
+    const { out, body } = await pestbd();
+    const expected = window.pestcontrolbdInnerExpected(PBI_REF);
+    const sig = (el) => [...el.children].map((p) => `${p.tagName}.${p.className}:${(p.querySelector("h1,h2,h3") || p).textContent.replace(/\s+/g, " ").trim().slice(0, 24)}`).join(" | ");
+
+    assert.equal(out.status, "Generated ✓");
+    assert.equal(checkBalanced(out.html), null);
+    assert.equal(sig(body), sig(expected), "same parts");
+    [...expected.children].forEach((part, n) => assert.equal(canon(body.children[n] || "-"), canon(part), `part ${n + 1}: ${sig({ children: [part] })}`));
+    assert.includes(out.html, "</section>\n##common-cta-section##\n<section");
+    assert.ok(out.html.endsWith("</section>\n##related-widgets##"));
+  });
+
+  test("pestcontrolbd.com Inner Page: defaults (hero image right .webp, button, plain sections without an image), Call line, table + note, unsafe input", async (assert) => {
+    const { out, body } = await pestbd("<h1>Office pest control</h1><p>a</p><h2>One</h2><p>Image: one</p><p>b</p><h2>Two</h2><p>c</p>" +
+      "<table><tr><th>A</th></tr><tr><td>1</td></tr></table><p>Note: estimate</p><p>Call: Call for Pricing</p>" +
+      '<h2>Bad</h2><p><a href="javascript:alert(1)" onclick="x()">bad</a></p>');
+    const [one, two] = body.querySelectorAll("section");
+
+    assert.ok(body.querySelector("article .col-lg-6.mb-5:not(.order-lg-last) > h1.common-heading"), "hero: image right");
+    assert.equal(norm(body.querySelector("article a")), norm('<a class="btn common-btn mt-3" href="/about-us/contact-us" rel="nofollow">Book Pest Treatment</a>'));
+    assert.equal(body.querySelector("article img").getAttribute("src"), "/images/office-pest-control.webp");
+    assert.ok(one.querySelector(".col-lg-6.order-lg-last"), "first image row: image left");
+    assert.ok(!two.querySelector("picture"), "no image: plain");
+    assert.equal(two.querySelector("thead").className, "bg-secondary text-white");
+    assert.equal(norm(two.querySelector("blockquote")), norm("<blockquote><b>Note:</b> estimate</blockquote>"));
+    assert.equal(norm(two.querySelector("a")), norm('<a class="btn common-btn mt-3" href="tel:##phonecode##" rel="nofollow">Call for Pricing</a>'));
+    assert.notIncludes(out.html, "javascript:");
+    assert.notIncludes(out.html, "onclick");
+  });
+
+  test("pestcontrolbd.com Inner Page FAQ mode: the DOM's FAQ section", async (assert) => {
+    const faq = [...PBI_REF.children].find((part) => part.querySelector(".accordion"));
+    const { out, body } = await pestbd(window.pestcontrolbdInnerInput(parse(faq.outerHTML)), "inner-faq");
 
     assert.equal(out.status, "Generated ✓");
     assert.equal(canon(body.firstElementChild), canon(faq));
