@@ -383,12 +383,13 @@
     assert.equal(CLC.registry.getListing("test-other"), null);
   });
 
-  test("registry: hajjwithaysha and ctbinfo are pending websites (gtmconsultancybd is configured)", async (assert) => {
+  test("registry: ctbinfo and son.ac are pending websites (gtmconsultancybd and hajjwithaysha are configured)", async (assert) => {
     assert.equal(CLC.registry.getListing("gtmconsultancybd-com").status, "configured", "gtmconsultancybd: its own folder");
+    assert.equal(CLC.registry.getListing("hajjwithaysha-com").status, "configured", "hajjwithaysha: its own folder");
 
     const added = {
-      "hajjwithaysha-com": "hajjwithaysha.com",
       "ctbinfo-com": "ctbinfo.com",
+      "son-ac": "son.ac",
     };
 
     for (const [id, domain] of Object.entries(added)) {
@@ -877,7 +878,7 @@
   test("pending websites: listed, never loaded, never generate HTML", async (assert) => {
     const pendingSites = shipped().filter((s) => s.status === "pending");
 
-    assert.equal(pendingSites.length, 20);
+    assert.equal(pendingSites.length, 19);
     assert.ok(!pendingSites.some((s) => s.folder), "pending websites have no folder");
 
     const { site, pending, failed } = await CLC.siteLoader.ensureSiteLoaded("son-ac", "..");
@@ -7054,6 +7055,70 @@
     const html = `<h2>${faq.querySelector("h2").innerHTML}</h2>${faq.querySelector(":scope > p").outerHTML}` +
       [...faq.querySelectorAll(".accordion > .card")].map((c) => `<h3>${c.querySelector("button").textContent.trim()}</h3>${c.querySelector(".card-body").innerHTML}`).join("");
     const { out, body } = await hijaz(html, "blog-faq");
+
+    assert.equal(out.status, "Generated ✓");
+    assert.equal(canon(body.firstElementChild), canon(faq));
+  });
+
+  /* ---------- Hajj with Aysha Inner Page (abit: umrah/umrah.html) ---------- */
+
+  const HA = "hajjwithaysha-com";
+  const HAI_REF = parse(window.AYSHA_INNER_REFERENCE);
+
+  async function aysha(html = window.ayshaInnerInput(HAI_REF), mode = "inner-page") {
+    await CLC.siteLoader.ensureSiteLoaded(HA, "..");
+    const out = CLC.engine.generate({ site: HA, mode, html, text: "" });
+
+    return { out, body: parse(out.html) };
+  }
+
+  test("Hajj with Aysha: configured from its own folder; Inner Page and its FAQ ready, every other component pending", async (assert) => {
+    const { pending, failed } = await CLC.siteLoader.ensureSiteLoaded(HA, "..");
+
+    assert.equal(pending, false);
+    assert.equal(failed.length, 0, `failed: ${failed.join(", ")}`);
+    assert.equal(CLC.registry.getListing(HA).domain, "hajjwithaysha.com");
+    const ready = ["inner-page", "inner-faq"];
+
+    ready.forEach((mode) => assert.equal(CLC.registry.getComponentStatus(HA, mode), "ready", mode));
+    CLC.modes.all().filter((m) => ![...ready, "dom-template"].includes(m.id)).forEach((mode) =>
+      assert.equal(CLC.registry.getComponentStatus(HA, mode.id), "pending", mode.id));
+  });
+
+  test("Hajj with Aysha Inner Page vs source DOM: every part identical (hero, centred + ##umrah-packages##, cards, image rows with masks, CTA, FAQ)", async (assert) => {
+    const { out, body } = await aysha();
+    const expected = window.ayshaInnerExpected(HAI_REF);
+    const sig = (el) => [...el.children].map((p) => `${p.tagName}.${p.className}:${(p.querySelector("h1,h2,h3,.title") || p).textContent.replace(/\s+/g, " ").trim().slice(0, 24)}`).join(" | ");
+
+    assert.equal(out.status, "Generated ✓");
+    assert.equal(checkBalanced(out.html), null);
+    assert.equal(sig(body), sig(expected), "same parts and backgrounds");
+    [...expected.children].forEach((part, n) => assert.equal(canon(body.children[n] || "-"), canon(part), `part ${n + 1}: ${sig({ children: [part] })}`));
+    assert.ok(out.html.endsWith("</section>\n##related-widgets##"));
+  });
+
+  test("Hajj with Aysha Inner Page: defaults (hero mask one, button, backgrounds and masks in turn, sides), phone button, unsafe input", async (assert) => {
+    const { out, body } = await aysha("<h1>Hajj packages</h1><p>a</p><h2>One</h2><p>Image: one</p><p>b</p><h2>Two</h2><p>Image: two</p><p>c</p><h2>Three</h2><p>d</p><p>Call for details</p>" +
+      '<h2>Bad</h2><p><a href="javascript:alert(1)" onclick="x()">bad</a></p>');
+    const [one, two, three] = body.querySelectorAll("section");
+
+    assert.ok(body.querySelector("article .col-lg-6.mb-5:not(.order-lg-last) > h1.theme-head-II"), "hero: image right");
+    assert.equal(body.querySelector("article picture").className, "mask-style-one");
+    assert.equal(body.querySelector("article picture img").getAttribute("src"), "/images/hajj-packages.webp");
+    assert.equal(body.querySelector("article a .text").textContent, "Get Umrah Packages");
+    assert.equal([one, two, three].map((s) => s.className).join("|"), "padding-top-bottom package-bg|padding-top-bottom islamic-pattern|padding-top-bottom");
+    assert.ok(one.querySelector(".col-lg-6.order-lg-last"), "first image row: image left");
+    assert.ok(!two.querySelector(".order-lg-last"), "second image row: image right");
+    assert.equal([one, two].map((s) => s.querySelector("picture").className).join("|"), "mask-style-two|mask-style-three");
+    assert.equal(three.querySelector("a").getAttribute("href"), "tel:##phonecode##");
+    assert.equal(three.querySelector("a .text").textContent, "Talk to Our Team: ##phone##");
+    assert.notIncludes(out.html, "javascript:");
+    assert.notIncludes(out.html, "onclick");
+  });
+
+  test("Hajj with Aysha Inner Page FAQ mode: the DOM's FAQ section (Bangla boxes lang=bn)", async (assert) => {
+    const faq = [...HAI_REF.children].find((part) => part.querySelector(".accordion"));
+    const { out, body } = await aysha(window.ayshaInnerInput(parse(faq.outerHTML)), "inner-faq");
 
     assert.equal(out.status, "Generated ✓");
     assert.equal(canon(body.firstElementChild), canon(faq));

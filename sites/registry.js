@@ -95,6 +95,7 @@
     "ecosphereasia.com": { folder: "sites/ecosphereasia-com" },
     "rongininterior.com": { folder: "sites/rongininterior-com" },
     "hijazhajjnumrah.com": { folder: "sites/hijazhajjnumrah-com" },
+    "hajjwithaysha.com": { folder: "sites/hajjwithaysha-com" },
   };
 
   [

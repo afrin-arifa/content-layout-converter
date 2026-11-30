@@ -1,0 +1,67 @@
+/*
+ * Hajj with Aysha – hajjwithaysha.com.
+ *
+ * Built from the abit folder on 2026-11-30 (the user asked to work from it):
+ *   Inner Page + Inner Page FAQ: ~/abit/hajj-with-aysha/umrah/umrah.html
+ * No blog page in the folder, so the Blog Page stays pending. See docs/aysha-dom.md.
+ */
+CLC.registry.registerSite({
+  id: "hajjwithaysha-com",
+  label: "hajjwithaysha.com",
+  domain: "hajjwithaysha.com",
+
+  images: {
+    basePath: "/images/",
+  },
+
+  // a.theme-btn[.mt-4][rel=nofollow] > span.content > span.text + span.circle (arrow icon).
+  //   "Button: <link>"                    -> link
+  //   "Call: label" / "Call for details"  -> tel:##phonecode##, "label: ##phone##"
+  buttons: {
+    link: { label: "Get Umrah Packages", href: "/about-us/contact-us" },
+    phone: { label: "Talk to Our Team", href: "tel:##phonecode##", number: "##phone##" },
+  },
+
+  innerPage: {
+    // Section backgrounds when no "Background:" line names one (the source's first three, in turn).
+    backgrounds: ["package-bg", "islamic-pattern", ""],
+    faqBackground: "shape-bg",
+    // Picture masks: the hero mask-style-one; image rows in turn unless a "Mask:" line names one.
+    heroMask: "one",
+    masks: ["two", "three", "four", "five", "six", "seven"],
+    picture: { media: "(max-width: 440px)", width: 690, height: 583 },
+    icon: { width: 48, height: 48 },
+    cta: { call: "Request for Book", button: { label: "Request a Booking", href: "/about-us/contact-us" } },
+  },
+
+  placeholders: {
+    relatedWidgets: "##related-widgets##",
+  },
+
+  parsing: {
+    "inner-page": { keepRepeatedText: true, keepImages: true },
+    "inner-faq": { keepRepeatedText: true },
+  },
+
+  sectionGrouping: {
+    "inner-page": "independent",
+    "inner-faq": "independent",
+  },
+
+  domTemplate: {
+    buttonSelector: "a.theme-btn",
+    imageBasePath: "/images/",
+  },
+
+  components: {
+    "inner-page": "available",
+    "inner-faq": "available",
+  },
+
+  helpers: ["partials.js"],
+
+  templates: {
+    "inner-page": "inner-page.js",
+    "inner-faq": "inner-faq.js",
+  },
+});
