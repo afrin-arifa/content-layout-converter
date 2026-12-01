@@ -28,6 +28,8 @@ CLC.registry.registerSite({
     // Section backgrounds in DOM order, repeated (the CTA and the FAQ take a turn too).
     backgrounds: ["", "bg-light"],
     picture: { width: 690, height: 450 },
+    // The hero picture's mobile source.
+    heroMedia: "(max-width: 440px)",
     cta: { call: "Talk to our Designer", button: { label: "Contact Us", href: "/about-us/contact-us" } },
   },
 

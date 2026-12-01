@@ -99,6 +99,19 @@
     return `${indent}<img src="${escapeAttr(image.src)}" alt="${escapeAttr(image.alt || alt)}" width="${image.width || size.width}" height="${image.height || size.height}"${loading ? ` loading="${loading}"` : ""} />`;
   };
 
+  const webp = (src) => src.replace(/\.[a-z0-9]+$/i, ".webp");
+
+  function heroPicture(site, image, alt, indent) {
+    const src = webp(image.src);
+
+    return [
+      `${indent}<picture>`,
+      `${indent}${U}<source media="${escapeAttr(image.media || site.innerPage.heroMedia)}" srcset="${escapeAttr(image.srcset || src.replace(/\.webp$/, "-sm.webp"))}" />`,
+      img(site, { ...image, src }, alt, false, `${indent}${U}`),
+      `${indent}</picture>`,
+    ];
+  }
+
   /* Paragraphs, lists (ul/ol.check-item + "Columns:"), tables, notes, buttons in order. */
   function renderBlocks(site, blocks, indent) {
     const lines = [];
@@ -151,7 +164,11 @@
     ];
   }
 
-  /* article.padding-top-bottom.first-section: image right (a bare img, eager); default button. */
+  /*
+   * article.padding-top-bottom.first-section: image right; default button. The image is a
+   * .webp picture (the user asked on 2026-12-01 for no .jpg in the first section, every site):
+   * mobile source (max-width: 440px) -sm.webp + img .webp (eager).
+   */
   function hero(site, section) {
     const found = findImage(site, section.blocks);
     const image = found ? found.image : { src: `${site.images.basePath}${createImageSlug(section.title)}.jpg`, alt: section.title };
@@ -162,7 +179,7 @@
       `${at(2)}<div class="row align-items-center">`,
       ...textColumn(site, section, left, extra),
       `${at(3)}<div class="col-lg-6">`,
-      img(site, image, section.title, false, at(4)),
+      ...heroPicture(site, image, section.title, at(4)),
       `${at(3)}</div>`,
       `${at(2)}</div>`,
     ], "article");

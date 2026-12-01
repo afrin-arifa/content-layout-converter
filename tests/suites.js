@@ -7061,7 +7061,7 @@
       assert.equal(CLC.registry.getComponentStatus(RG, mode.id), "pending", mode.id));
   });
 
-  test("Rongin Interior Inner Page vs source DOM: every part identical (hero img, cards, plain sections, CTA, FAQ)", async (assert) => {
+  test("Rongin Interior Inner Page vs source DOM: every part identical but the hero .webp picture (hero, cards, plain sections, CTA, FAQ)", async (assert) => {
     const { out, body } = await rongin();
     const expected = window.ronginInnerExpected(RGI_REF);
     const sig = (el) => [...el.children].map((p) => `${p.tagName}.${p.className}:${(p.querySelector("h1,h2,h3,h4,.title") || p).textContent.replace(/\s+/g, " ").trim().slice(0, 24)}`).join(" | ");
@@ -7073,14 +7073,15 @@
     assert.ok(out.html.endsWith("</section>\n##related-widgets##"));
   });
 
-  test("Rongin Interior Inner Page: defaults (hero img right .jpg, button, image rows from community-center.html, plain sections), phone button, unsafe input", async (assert) => {
+  test("Rongin Interior Inner Page: defaults (hero .webp picture right, button, image rows from community-center.html, plain sections), phone button, unsafe input", async (assert) => {
     const { out, body } = await rongin("<h1>Lobby design</h1><p>a</p><h2>One</h2><p>Image: one</p><p>b</p><h2>Two</h2><p>c</p><p>Call: Call for Estimate Cost</p>" +
       '<h2>Bad</h2><p><a href="javascript:alert(1)" onclick="x()">bad</a></p>');
     const [one, two] = body.querySelectorAll("section");
 
     assert.ok(body.querySelector("article.first-section .col-lg-6.mb-5:not(.order-lg-last) > h1.theme-heading"), "hero: image right");
     assert.equal(norm(body.querySelector("article a")), norm('<a class="theme-btn mt-4" href="/about-us/contact-us" rel="nofollow">Get a Design Quote <i class="fa-solid fa-envelopes"></i></a>'));
-    assert.equal(body.querySelector("article .col-lg-6 > img").getAttribute("src"), "/images/lobby-design.jpg");
+    assert.equal(body.querySelector("article .col-lg-6 > picture > img").getAttribute("src"), "/images/lobby-design.webp");
+    assert.equal(body.querySelector("article .col-lg-6 > picture > source").getAttribute("srcset"), "/images/lobby-design-sm.webp");
     assert.equal([one, two].map((s) => s.className).join("|"), "padding-top-bottom|padding-top-bottom bg-light");
     assert.ok(one.querySelector(".col-lg-6.order-lg-last + .col-lg-6 > picture > img[loading=lazy]"), "image row: image left, picture > img");
     assert.ok(!two.querySelector("picture"), "no image: plain");

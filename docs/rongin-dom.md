@@ -29,7 +29,7 @@ The FAQ heading is "Common Questions": `core/faq-sections.js` now also takes
 
 | Part | Markup | Content |
 |---|---|---|
-| Hero | `article.padding-top-bottom.first-section` > `.row.align-items-center` > text `.col-lg-6.mb-5.mb-lg-0` (`h1.theme-heading`, text, `a.theme-btn.mt-4`) + `.col-lg-6 > img` (690×450, eager; no picture) | first heading; image right; default button "Get a Design Quote"; image: pasted (its own path, e.g. `/images/hospitality/…`) / `Image:` line, else the H1's slug `.jpg` |
+| Hero | `article.padding-top-bottom.first-section` > `.row.align-items-center` > text `.col-lg-6.mb-5.mb-lg-0` (`h1.theme-heading`, text, `a.theme-btn.mt-4`) + `.col-lg-6 > picture` (mobile source `(max-width: 440px)` `-sm.webp` + `.webp` img 690×450, eager) | first heading; image right; default button "Get a Design Quote"; image: pasted (its own path, e.g. `/images/hospitality/…`, written `.webp`) / `Image:` line, else the H1's slug |
 | Sections | `section.padding-top-bottom[.bg-light]`; `hN.theme-heading` | backgrounds in turn: plain, bg-light, … (the CTA and the FAQ take a turn) |
 | Image row | (community-center.html) text `.col-lg-6[.order-lg-last].mb-5.mb-lg-0` + `.col-lg-6 > picture > img` (lazy) | a section with a pasted image / `Image:` line; left, right … in turn |
 | Plain | heading + text, `ul.check-item`, button | a section without an image |
@@ -40,3 +40,8 @@ The FAQ heading is "Common Questions": `core/faq-sections.js` now also takes
 Buttons: `a.theme-btn.mt-4[rel=nofollow]`; link "label <i class="fa-solid
 fa-envelopes"></i>"; phone (`Call: label`, `Call for details`): `tel:##phonecode##`,
 "label: ##phone##<i class="fa-duotone fa-phone"></i>". Ends with `##related-widgets##`.
+
+## Differences from the source
+
+- The hero image is a bare `.jpg` img in the source; the output writes it as a `.webp` picture
+  (asked on 2026-12-01: no `.jpg` in the first section, every site).

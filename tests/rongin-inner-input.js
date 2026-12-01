@@ -6,7 +6,7 @@
  * lines the template reads: "Button: <link>", "Call: label", "Cards:" … "End cards",
  * "CTA: call text".
  *
- * ronginInnerExpected(ref): the reference as supplied (no differences).
+ * ronginInnerExpected(ref): the reference with the hero img as a .webp picture.
  */
 (function (root) {
   const text = (node) => node.textContent.replace(/\s+/g, " ").trim();
@@ -66,5 +66,27 @@
   }
 
   root.ronginInnerInput = (ref) => [...ref.children].map(pastePart).join("");
-  root.ronginInnerExpected = (ref) => ref.cloneNode(true);
+  /*
+   * The hero's bare .jpg img becomes a .webp picture (mobile -sm.webp source + .webp img),
+   * as asked on 2026-12-01 (no .jpg in the first section, every site).
+   */
+  root.ronginInnerExpected = function (ref) {
+    const copy = ref.cloneNode(true);
+    const img = copy.querySelector("article.first-section .col-lg-6 > img");
+
+    if (img) {
+      const doc = img.ownerDocument;
+      const src = img.getAttribute("src").replace(/\.[a-z0-9]+$/i, ".webp");
+      const picture = doc.createElement("picture");
+      const source = doc.createElement("source");
+
+      source.setAttribute("media", "(max-width: 440px)");
+      source.setAttribute("srcset", src.replace(/\.webp$/, "-sm.webp"));
+      img.replaceWith(picture);
+      img.setAttribute("src", src);
+      picture.append(source, img);
+    }
+
+    return copy;
+  };
 })(window);
