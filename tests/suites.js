@@ -383,12 +383,13 @@
     assert.equal(CLC.registry.getListing("test-other"), null);
   });
 
-  test("registry: ctbinfo and son.ac are pending websites (gtmconsultancybd and hajjwithaysha are configured)", async (assert) => {
+  test("registry: swadeshproperties and son.ac are pending websites (gtmconsultancybd, hajjwithaysha and ctbinfo are configured)", async (assert) => {
     assert.equal(CLC.registry.getListing("gtmconsultancybd-com").status, "configured", "gtmconsultancybd: its own folder");
     assert.equal(CLC.registry.getListing("hajjwithaysha-com").status, "configured", "hajjwithaysha: its own folder");
+    assert.equal(CLC.registry.getListing("ctbinfo-com").status, "configured", "ctbinfo: its own folder");
 
     const added = {
-      "ctbinfo-com": "ctbinfo.com",
+      "swadeshproperties-com": "swadeshproperties.com",
       "son-ac": "son.ac",
     };
 
@@ -878,7 +879,7 @@
   test("pending websites: listed, never loaded, never generate HTML", async (assert) => {
     const pendingSites = shipped().filter((s) => s.status === "pending");
 
-    assert.equal(pendingSites.length, 17);
+    assert.equal(pendingSites.length, 16);
     assert.ok(!pendingSites.some((s) => s.folder), "pending websites have no folder");
 
     const { site, pending, failed } = await CLC.siteLoader.ensureSiteLoaded("son-ac", "..");
@@ -7246,6 +7247,108 @@
   test("For a Place to Live Blog Page FAQ mode: the DOM's FAQ section", async (assert) => {
     const faq = [...PLB_REF.querySelectorAll("section")].find((s) => s.querySelector(".accordion"));
     const { out, body } = await placetolive(window.placetoliveBlogInput(parse(`<div class="col-lg-8">${faq.outerHTML}</div>`)), "blog-faq");
+
+    assert.equal(out.status, "Generated ✓");
+    assert.equal(canon(body.firstElementChild), canon(faq));
+  });
+
+  /* ---------- CTB Fashion (abit: product/office-bags.html, blog/wholesale-bag-price-bangla.html) ---------- */
+
+  const CT = "ctbinfo-com";
+  const CTI_REF = parse(window.CTBINFO_INNER_REFERENCE);
+  const CTB_REF = parse(window.CTBINFO_BLOG_REFERENCE);
+
+  async function ctb(html, mode) {
+    await CLC.siteLoader.ensureSiteLoaded(CT, "..");
+    const out = CLC.engine.generate({ site: CT, mode, html, text: "" });
+
+    return { out, body: parse(out.html) };
+  }
+
+  test("CTB Fashion: configured from its own folder; Inner Page, Blog Page and their FAQs ready, every other component pending", async (assert) => {
+    const { pending, failed } = await CLC.siteLoader.ensureSiteLoaded(CT, "..");
+
+    assert.equal(pending, false);
+    assert.equal(failed.length, 0, `failed: ${failed.join(", ")}`);
+    assert.equal(CLC.registry.getListing(CT).domain, "ctbinfo.com");
+    const ready = ["inner-page", "inner-faq", "blog-page", "blog-faq"];
+
+    ready.forEach((mode) => assert.equal(CLC.registry.getComponentStatus(CT, mode), "ready", mode));
+    CLC.modes.all().filter((m) => ![...ready, "dom-template"].includes(m.id)).forEach((mode) =>
+      assert.equal(CLC.registry.getComponentStatus(CT, mode.id), "pending", mode.id));
+  });
+
+  test("CTB Fashion Inner Page vs source DOM: identical (hero, bag cards, split, grid, process, backgrounds, FAQ, placeholders)", async (assert) => {
+    const { out, body } = await ctb(window.ctbinfoInnerInput(CTI_REF), "inner-page");
+    const expected = window.ctbinfoInnerExpected(CTI_REF);
+
+    assert.equal(out.status, "Generated ✓");
+    assert.equal(checkBalanced(out.html), null);
+    [...expected.children].forEach((part, n) =>
+      assert.equal(canon(body.children[n] || "-"), canon(part), `part ${n + 1}: ${(part.querySelector("h1,h2") || part).textContent.trim().slice(0, 40)}`));
+    assert.equal(body.children.length, expected.children.length, "section count");
+    assert.ok(out.html.endsWith("</section>\n##product-modal##\n##related-widgets##"));
+  });
+
+  test("CTB Fashion Inner Page: defaults (hero .jpg picture, button, card image and button), Call line, nofollow on contact links, unsafe input", async (assert) => {
+    const { out, body } = await ctb('<h1>Laptop Bags</h1><p>a</p><h2>Designs</h2><p>Cards:</p><h3>Slim Bag</h3><p>End cards</p><p>Call: Talk to us</p>' +
+      '<h2>Bad</h2><p>See <a href="/about-us/contact-us">contact</a> <a href="javascript:alert(1)" onclick="x()">bad</a></p>', "inner-page");
+    const [hero, cards, bad] = body.querySelectorAll("section");
+
+    assert.equal(hero.querySelector("img").getAttribute("src"), "/images/laptop-bags.jpg");
+    assert.equal(hero.querySelectorAll("source")[1].getAttribute("srcset"), "/images/laptop-bags.webp");
+    assert.equal(hero.querySelector("p").className, "product-desc");
+    assert.equal(norm(hero.querySelector("a.main-btn")), norm('<a href="/about-us/contact-us" class="main-btn" rel="nofollow"><span>Request a Wholesale Quote</span></a>'));
+    assert.ok(cards.classList.contains("bg-solid") && !bad.classList.contains("bg-solid"), "every second section is bg-solid");
+    assert.equal(cards.querySelector(".bag-preview img").getAttribute("src"), "/images/slim-bag.webp");
+    assert.equal(norm(cards.querySelector(".bag-btn")), norm('<a href="##wpphone##" class="bag-btn" rel="nofollow"><span>Get Price Quote</span></a>'));
+    assert.equal(norm(cards.querySelector(".row + .mt-4 a")), norm('<a href="tel:##phonecode##" class="main-btn" rel="nofollow"><span>Talk to us: ##phone##</span></a>'));
+    assert.equal(bad.querySelector("p a").getAttribute("rel"), "nofollow");
+    assert.notIncludes(out.html, "javascript:");
+    assert.notIncludes(out.html, "onclick");
+  });
+
+  test("CTB Fashion Inner Page FAQ mode: the DOM's FAQ section (lang=bn on Bangla questions)", async (assert) => {
+    const faq = [...CTI_REF.children].find((part) => part.querySelector(".accordion"));
+    const { out, body } = await ctb(window.ctbinfoInnerInput(parse(faq.outerHTML)), "inner-faq");
+
+    assert.equal(out.status, "Generated ✓");
+    assert.equal(canon(body.firstElementChild), canon(faq));
+  });
+
+  test("CTB Fashion Blog Page vs source DOM: identical but for the bold inside the phone link (article, tables, notes, subsections, buttons, FAQ, Bangla sidebar)", async (assert) => {
+    const { out, body } = await ctb(window.ctbinfoBlogInput(CTB_REF), "blog-page");
+    const expected = window.ctbinfoBlogExpected(CTB_REF);
+    const column = (el) => el.querySelector(".col-md-10.col-lg-8");
+
+    assert.equal(out.status, "Generated ✓");
+    assert.equal(checkBalanced(out.html), null);
+    [...column(expected).children].forEach((part, n) =>
+      assert.equal(canon(column(body).children[n] || "-"), canon(part), `part ${n + 1}: ${(part.querySelector("h1,h2,h3") || part).textContent.trim().slice(0, 40)}`));
+    assert.equal(canon(body.firstElementChild), canon(expected.firstElementChild), "the whole blog");
+    assert.ok(out.html.endsWith("</div>\n##related-widgets##"));
+  });
+
+  test("CTB Fashion Blog Page: defaults (article .jpg picture, button, sidebar), Note line, Sidebar line, unsafe input", async (assert) => {
+    const { out, body } = await ctb('<h1>Bag price</h1><p>a</p><p>b</p><h2>One</h2><p>Note: check</p><p>Call for details</p><p>Sidebar: Title | Text</p>' +
+      '<h2>Bad</h2><p><a href="javascript:alert(1)" onclick="x()">bad</a></p>', "blog-page");
+    const article = body.querySelector("article");
+    const [one] = body.querySelectorAll("section");
+
+    assert.equal(article.querySelector("img").getAttribute("src"), "/images/bag-price.jpg");
+    assert.ok(article.querySelector("p + picture.d-block.mb-4 + p"), "after the first paragraph");
+    assert.equal(norm(article.querySelector("a")), norm('<a href="/about-us/contact-us" class="main-btn" rel="nofollow"><span>পাইকারি দাম জানুন</span></a>'));
+    assert.equal(norm(one.querySelector("blockquote")), norm('<blockquote class="highlighted-note"><strong>নোট:</strong> check</blockquote>'));
+    assert.equal(norm(one.querySelector("a")), norm('<a href="tel:##phonecode##" class="main-btn" rel="nofollow"><span>কল করুন: ##phone-bn##</span></a>'));
+    assert.equal(body.querySelector(".sidebar-widget .small-heading").textContent, "Title");
+    assert.equal(body.querySelector(".sidebar-widget > p").textContent, "Text");
+    assert.notIncludes(out.html, "javascript:");
+    assert.notIncludes(out.html, "onclick");
+  });
+
+  test("CTB Fashion Blog Page FAQ mode: the DOM's FAQ section", async (assert) => {
+    const faq = [...CTB_REF.querySelectorAll("section")].find((s) => s.querySelector(".accordion"));
+    const { out, body } = await ctb(window.ctbinfoBlogInput(parse(`<div class="col-lg-8">${faq.outerHTML}</div>`)), "blog-faq");
 
     assert.equal(out.status, "Generated ✓");
     assert.equal(canon(body.firstElementChild), canon(faq));

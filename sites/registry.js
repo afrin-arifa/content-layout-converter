@@ -98,6 +98,7 @@
     "hajjwithaysha.com": { folder: "sites/hajjwithaysha-com" },
     "sampanresort.com": { folder: "sites/sampanresort-com" },
     "foraplacetolive.com": { folder: "sites/foraplacetolive-com" },
+    "ctbinfo.com": { folder: "sites/ctbinfo-com" },
   };
 
   [
