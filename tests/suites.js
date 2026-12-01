@@ -338,6 +338,53 @@
     assert.equal(window.__pasteXss, 0);
   });
 
+  /* ---------- Table cell content stays in the table ---------- */
+
+  test("table cells: paragraphs, lists and headings inside a cell stay in the table and are not repeated below it (every site)", async (assert) => {
+    const cases = {
+      "several paragraphs": '<table><tr><th><p>hd1</p></th><th><p>hd2</p></th></tr><tr><td><p>cellA</p></td><td><p>cellB1</p><p>cellB2</p></td></tr></table>',
+      "a list": "<table><tr><th>hd1</th><th>hd2</th></tr><tr><td>cellA</td><td><ul><li>cellLi1</li><li>cellLi2</li></ul></td></tr></table>",
+      "a heading": "<table><tr><th>hd1</th><th>hd2</th></tr><tr><td><h3>cellHead</h3></td><td>cellB</td></tr></table>",
+      "Google Docs": '<b id="docs-internal-guid-x"><div dir="ltr"><table><tbody><tr><td><p dir="ltr"><span>hd1</span></p></td><td><p dir="ltr"><span>hd2</span></p></td></tr>' +
+        '<tr><td><p dir="ltr"><span>cellA</span></p></td><td><p dir="ltr"><span>cellB1</span></p><p><span>cellB2</span></p></td></tr></tbody></table></div></b>',
+    };
+
+    for (const listing of CLC.registry.listSites().filter((l) => l.status === "configured" && !l.id.startsWith("test-"))) {
+      const { pending } = await CLC.siteLoader.ensureSiteLoaded(listing.id, "..");
+
+      if (pending) {
+        continue;
+      }
+
+      for (const mode of ["inner-page", "blog-page"]) {
+        if (CLC.registry.getComponentStatus(listing.id, mode) !== "ready") {
+          continue;
+        }
+
+        for (const [name, table] of Object.entries(cases)) {
+          const html = `<h1>Title here</h1><p>intro text</p><h2>Prices</h2><p>before table</p>${CLC.pasteSanitizer.sanitizePastedHtml(table)}<p>after table</p>`;
+          const body = parse(CLC.engine.generate({ site: listing.id, mode, html, text: "" }).html);
+          const words = (root, inTable) => {
+            const found = [];
+            const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+
+            while (walker.nextNode()) {
+              if (Boolean(walker.currentNode.parentElement.closest("table")) === inTable) {
+                found.push(...(walker.currentNode.nodeValue.match(/\b(?:hd\d|cell\w+)\b/g) || []));
+              }
+            }
+
+            return found;
+          };
+          const label = `${listing.id} ${mode}, a cell with ${name}`;
+
+          assert.equal(words(body, false).join(" "), "", `${label}: nothing below the table`);
+          assert.ok(words(body, true).includes(name === "a list" ? "cellLi2" : name === "a heading" ? "cellHead" : "cellB2"), `${label}: kept in the table`);
+        }
+      }
+    }
+  });
+
   /* ---------- First-section picture: .webp only (core/picture-format.js) ---------- */
 
   test("picture format: the first picture drops its .jpg version (webp source, type), later pictures and other markup unchanged", (assert) => {

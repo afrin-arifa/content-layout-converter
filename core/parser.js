@@ -98,9 +98,9 @@
   function parseRawSections(container, options = {}) {
     const sections = [];
     // options.keepRepeatedText: keep a paragraph / list item even if its text
-    // already appeared (opt-in per website + mode, config `parsing`). A <p>
-    // inside a table cell is then skipped by position instead (it is part of
-    // the table), so nothing is extracted twice. Default: v1 behaviour.
+    // already appeared (opt-in per website + mode, config `parsing`). Default:
+    // v1 behaviour. Content inside a table cell is always part of the table
+    // and never extracted again (see the guard at the top of the loop).
     const isNew = (text) => options.keepRepeatedText || !allPreviousContent.has(text);
 
     let current = null;
@@ -115,6 +115,13 @@
     container.querySelectorAll(NODE_SELECTOR).forEach((node) => {
       const tag = node.tagName.toLowerCase();
       const isHeading = /^h[1-6]$/.test(tag);
+
+      // Everything inside a table cell (paragraphs, lists, headings, images,
+      // quotes, a nested table) is part of that table: the table block keeps
+      // it, so it is not extracted a second time below the table.
+      if (node.parentElement && node.parentElement.closest("td, th")) {
+        return;
+      }
 
       // A <blockquote> is read only with the option keepBareBlockquotes, and
       // only when it holds text directly (no <p>): that text becomes one
@@ -192,10 +199,6 @@
 
       // A <p> inside a list item is part of that item, not a paragraph.
       if (tag === "p" && node.parentElement && node.parentElement.closest("li")) {
-        return;
-      }
-
-      if (options.keepRepeatedText && tag === "p" && node.closest("td, th")) {
         return;
       }
 
