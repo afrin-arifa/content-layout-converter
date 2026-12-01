@@ -408,6 +408,56 @@
     await choose("page", "inner-page");
   });
 
+  test("Website picker: current site with a status dot; search, groups with counts, pick by click or keyboard, Esc; follows the select", async (assert) => {
+    const trigger = q(".g-site-trigger");
+    const panel = q(".g-site-panel");
+    const visible = () => [...q(".g-site-list").querySelectorAll(".g-site-option")].map((o) => o.textContent.replace(/[✓\s]+$/, "").trim());
+
+    await selectSite("ecosphereasia-com");
+    assert.equal(trigger.querySelector(".g-site-name").textContent, "ecosphereasia.com.my", "the button shows the site");
+    assert.ok(trigger.querySelector(".g-site-dot").classList.contains("is-configured"));
+    assert.ok(q("#siteSelect").classList.contains("g-sr-only"), "native select kept, visually hidden");
+
+    trigger.click();
+    await wait(20);
+    assert.ok(panel.classList.contains("show"), "opens");
+    assert.equal(win.document.activeElement, q(".g-site-search"), "search focused");
+    assert.equal([...q(".g-site-list").querySelectorAll(".g-site-group")].map((g) => g.textContent).join(" | "),
+      `Configured${win.CLC.registry.listSites().filter((x) => x.status === "configured").length} | Templates pending${win.CLC.registry.listSites().filter((x) => x.status === "pending").length}`);
+    assert.ok(q(".g-site-option.is-selected").textContent.includes("ecosphereasia.com.my"), "current one ticked");
+
+    const search = q(".g-site-search");
+
+    search.value = "hajj";
+    search.dispatchEvent(new win.Event("input"));
+    assert.equal(visible().join(" | "), "hijazhajjnumrah.com | saifhajjumrahtravels.com | frhajjumrah.com | hajjwithaysha.com | holyhajjnumrah.compending");
+    q('.g-site-option[data-value="hajjwithaysha-com"]').click();
+    await wait(100);
+    assert.ok(!panel.classList.contains("show"), "closes after a pick");
+    assert.equal(q("#siteSelect").value, "hajjwithaysha-com", "select updated");
+    assert.equal(trigger.querySelector(".g-site-name").textContent, "hajjwithaysha.com");
+
+    trigger.dispatchEvent(new win.KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
+    await wait(20);
+    search.value = "son";
+    search.dispatchEvent(new win.Event("input"));
+    search.dispatchEvent(new win.KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    await wait(100);
+    assert.equal(q("#siteSelect").value, "son-ac", "keyboard: type + Enter");
+    assert.ok(trigger.querySelector(".g-site-dot").classList.contains("is-pending"), "pending: amber dot");
+
+    trigger.click();
+    await wait(20);
+    search.value = "zzzz";
+    search.dispatchEvent(new win.Event("input"));
+    assert.ok(!q(".g-site-empty").hidden, "no match message");
+    search.dispatchEvent(new win.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    assert.ok(!panel.classList.contains("show"), "Esc closes");
+
+    await selectSite("ecosphereasia-com");
+    assert.equal(trigger.querySelector(".g-site-name").textContent, "ecosphereasia.com.my", "a change on the select updates the button");
+  });
+
   test("Section images: one checkbox per section (first locked, cards and FAQ not listed), SEO names, unticked -> no image", async (assert) => {
     await selectSite("ecosphereasia-com");
     await until(() => win.CLC.registry.isLoaded("ecosphereasia-com"), "ecosphereasia-com to load");

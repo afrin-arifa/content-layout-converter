@@ -31,6 +31,7 @@
     CLC.registry.getDefaultSiteId(),
   );
   let hasGenerated = false;
+  let sitePicker = null;
   let statusTimer = null;
 
   function showStatus(message) {
@@ -71,6 +72,10 @@
     const pending = CLC.registry.isPending(current.siteId);
 
     els.siteSelect.value = current.siteId || "";
+
+    if (sitePicker) {
+      sitePicker.update();
+    }
     toolbar.update(current, statusOf);
     els.badge.textContent = `${site ? site.label : "No website"} · ${pending ? "Templates pending" : mode.badge}`;
     els.siteNotice.hidden = !pending;
@@ -127,6 +132,9 @@
   });
 
   els.siteSelect.addEventListener("change", () => state.setSite(els.siteSelect.value));
+
+  // The searchable website picker drawn over the <select> (app/ui.js).
+  sitePicker = CLC.ui.createSitePicker(els.siteSelect);
 
   /* Re-render on every change; regenerate if output is already showing. */
   let lastSiteId = state.get().siteId;

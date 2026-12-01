@@ -217,5 +217,169 @@
     return { update, closeMenus };
   }
 
-  CLC.ui = { createToolbar };
+  /*
+   * Website picker: a button (the current website, a dot for configured / pending)
+   * that opens a panel with a search box and the websites in their groups
+   * (Configured, Templates pending) with counts. The native <select> stays the
+   * value the app reads and listens to: picking a website sets it and fires
+   * "change"; a change made elsewhere (state restore, tests) updates the button.
+   * Keyboard: Enter / Space / ↓ open; type to search; ↑ ↓ move; Enter picks; Esc closes.
+   */
+  function createSitePicker(select) {
+    const dot = el("span", { className: "g-site-dot", "aria-hidden": "true" });
+    const name = el("span", { className: "g-site-name" });
+    const trigger = el(
+      "button",
+      { type: "button", className: "g-site-trigger", "aria-haspopup": "listbox", "aria-expanded": "false", "aria-labelledby": "siteLabel siteValue" },
+      [dot, name, el("span", { className: "g-site-chevron", "aria-hidden": "true", text: "▾" })],
+    );
+    const search = el("input", { type: "search", className: "g-site-search", placeholder: "Search websites…", "aria-label": "Search websites", autocomplete: "off", spellcheck: false });
+    const list = el("div", { className: "g-site-list", role: "listbox", id: "siteList", "aria-label": "Websites" });
+    const empty = el("div", { className: "g-site-empty", text: "No website matches" });
+    const panel = el("div", { className: "g-site-panel" }, [el("div", { className: "g-site-search-wrap" }, [search]), list, empty]);
+    const wrap = el("div", { className: "g-site-picker" }, [trigger, panel]);
+    let options = [];
+    let active = -1;
+
+    name.id = "siteValue";
+    select.classList.add("g-sr-only");
+    select.tabIndex = -1;
+    select.setAttribute("aria-hidden", "true");
+    select.after(wrap);
+
+    const isOpen = () => panel.classList.contains("show");
+    const current = () => select.selectedOptions[0] || null;
+
+    function update() {
+      const option = current();
+
+      name.textContent = option ? option.textContent : "Choose a website";
+      dot.className = `g-site-dot is-${(option && option.dataset.status) || "configured"}`;
+      trigger.title = option && option.dataset.status === "pending" ? "Templates not configured yet" : "";
+    }
+
+    function setActive(index) {
+      options.forEach((item, n) => item.classList.toggle("is-active", n === index));
+      active = index;
+
+      if (options[index]) {
+        search.setAttribute("aria-activedescendant", options[index].id);
+        options[index].scrollIntoView({ block: "nearest" });
+      } else {
+        search.removeAttribute("aria-activedescendant");
+      }
+    }
+
+    function build() {
+      const query = search.value.trim().toLowerCase();
+
+      list.textContent = "";
+      options = [];
+
+      [...select.querySelectorAll("optgroup")].forEach((group) => {
+        const members = [...group.querySelectorAll("option")].filter((option) => option.textContent.toLowerCase().includes(query));
+
+        if (!members.length) {
+          return;
+        }
+
+        list.appendChild(el("div", { className: "g-site-group", role: "presentation" }, [
+          el("span", { text: group.label }),
+          el("span", { className: "g-site-count", text: String(members.length) }),
+        ]));
+
+        members.forEach((option) => {
+          const selected = option.selected;
+          const item = el("div", {
+            className: `g-site-option is-${option.dataset.status || "configured"}${selected ? " is-selected" : ""}`,
+            role: "option",
+            id: `site-option-${option.value}`,
+            "aria-selected": String(selected),
+            "data-value": option.value,
+          }, [
+            el("span", { className: "g-site-dot", "aria-hidden": "true" }),
+            el("span", { className: "g-site-option-name", text: option.textContent }),
+            ...(option.dataset.status === "pending" ? [el("span", { className: "g-menu-tag g-site-tag", text: "pending" })] : []),
+            el("span", { className: "g-site-check", "aria-hidden": "true", text: selected ? "✓" : "" }),
+          ]);
+
+          item.addEventListener("mousedown", (event) => event.preventDefault());
+          item.addEventListener("click", () => pick(option.value));
+          item.addEventListener("mousemove", () => setActive(options.indexOf(item)));
+          list.appendChild(item);
+          options.push(item);
+        });
+      });
+
+      empty.hidden = options.length > 0;
+      setActive(Math.max(0, options.findIndex((item) => item.classList.contains("is-selected"))));
+    }
+
+    function open() {
+      search.value = "";
+      build();
+      panel.classList.add("show");
+      trigger.setAttribute("aria-expanded", "true");
+      search.focus();
+    }
+
+    function close(focusTrigger = false) {
+      panel.classList.remove("show");
+      trigger.setAttribute("aria-expanded", "false");
+
+      if (focusTrigger) {
+        trigger.focus();
+      }
+    }
+
+    function pick(value) {
+      close(true);
+
+      if (select.value !== value) {
+        select.value = value;
+        select.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+
+      update();
+    }
+
+    trigger.addEventListener("click", () => (isOpen() ? close() : open()));
+    trigger.addEventListener("keydown", (event) => {
+      if (["ArrowDown", "Enter", " "].includes(event.key) && !isOpen()) {
+        event.preventDefault();
+        open();
+      }
+    });
+    search.addEventListener("input", build);
+    search.addEventListener("keydown", (event) => {
+      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        event.preventDefault();
+        if (options.length) {
+          setActive((active + (event.key === "ArrowDown" ? 1 : -1) + options.length) % options.length);
+        }
+      } else if (event.key === "Enter") {
+        event.preventDefault();
+        if (options[active]) {
+          pick(options[active].dataset.value);
+        }
+      } else if (event.key === "Escape") {
+        event.preventDefault();
+        close(true);
+      } else if (event.key === "Tab") {
+        close();
+      }
+    });
+    document.addEventListener("mousedown", (event) => {
+      if (isOpen() && !wrap.contains(event.target)) {
+        close();
+      }
+    });
+    select.addEventListener("change", update);
+
+    update();
+
+    return { update, open, close };
+  }
+
+  CLC.ui = { createToolbar, createSitePicker };
 })((window.CLC = window.CLC || {}));

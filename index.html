@@ -14,10 +14,11 @@
 
         <div class="g-topbar">
 
-            <label class="g-site">
-                <span class="g-site-label">Website</span>
+            <div class="g-site">
+                <span class="g-site-label" id="siteLabel">Website</span>
+                <!-- The value the app reads; app/ui.js draws the searchable picker over it. -->
                 <select id="siteSelect" aria-label="Website" aria-describedby="siteNotice"></select>
-            </label>
+            </div>
 
             <span id="siteNotice" class="g-site-notice" role="status" hidden></span>
 

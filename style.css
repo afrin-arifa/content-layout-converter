@@ -118,13 +118,192 @@ body {
   font-weight: bold;
 }
 
-.g-site select {
-  border: 1px solid #111;
-  border-radius: 8px;
-  padding: 9px 12px;
+/* Website picker (app/ui.js createSitePicker); the native <select> is visually hidden. */
+.g-site-picker {
+  position: relative;
+}
+
+.g-site-trigger {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 260px;
+  padding: 9px 12px 9px 14px;
+  border: 1px solid #d4d4d4;
+  border-radius: 10px;
   background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  color: #111;
   font: inherit;
+  text-align: left;
   cursor: pointer;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.g-site-trigger:hover {
+  border-color: #a3a3a3;
+}
+
+.g-site-trigger[aria-expanded="true"] {
+  border-color: #111;
+  box-shadow: 0 0 0 3px rgba(17, 17, 17, 0.08);
+}
+
+.g-site-trigger:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
+.g-site-name {
+  flex: 1;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.g-site-chevron {
+  color: #777;
+  font-size: 11px;
+  transition: transform 0.15s;
+}
+
+.g-site-trigger[aria-expanded="true"] .g-site-chevron {
+  transform: rotate(180deg);
+}
+
+/* Green: configured; amber: templates pending. */
+.g-site-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #16a34a;
+}
+
+.g-site-dot.is-pending,
+.g-site-option.is-pending .g-site-dot {
+  background: #d97706;
+}
+
+.g-site-panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  width: 340px;
+  max-width: calc(100vw - 32px);
+  padding: 6px;
+  border: 1px solid #e5e5e5;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.14);
+  z-index: 10000;
+  display: none;
+}
+
+.g-site-panel.show {
+  display: block;
+}
+
+.g-site-search-wrap {
+  padding: 4px 4px 8px;
+  border-bottom: 1px solid #f0f0f0;
+  margin-bottom: 4px;
+}
+
+.g-site-search {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 9px 12px;
+  border: 1px solid #e5e5e5;
+  border-radius: 8px;
+  background: #fafafa;
+  font: inherit;
+  font-size: 14px;
+}
+
+.g-site-search:focus {
+  outline: none;
+  border-color: #111;
+  background: #fff;
+}
+
+.g-site-list {
+  max-height: 360px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.g-site-group {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 10px 4px;
+  color: #888;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.g-site-count {
+  padding: 0 6px;
+  border-radius: 10px;
+  background: #f1f1f1;
+  color: #777;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.g-site-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.g-site-option.is-active {
+  background: #f3f3f3;
+}
+
+.g-site-option.is-selected {
+  font-weight: 600;
+}
+
+.g-site-option.is-pending .g-site-option-name {
+  color: #888;
+}
+
+.g-site-option-name {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.g-site-option .g-site-tag {
+  display: inline-block;
+  margin-left: 0;
+}
+
+.g-site-check {
+  width: 14px;
+  color: #111;
+  text-align: right;
+}
+
+.g-site-empty {
+  padding: 18px 10px;
+  color: #888;
+  font-size: 13px;
+  text-align: center;
+}
+
+.g-site-empty[hidden] {
+  display: none;
 }
 
 .g-divider {
@@ -189,7 +368,6 @@ body {
 }
 
 .g-toggle button:focus-visible,
-.g-site select:focus-visible,
 .g-action-btn:focus-visible {
   outline: 2px solid #2563eb;
   outline-offset: 2px;
