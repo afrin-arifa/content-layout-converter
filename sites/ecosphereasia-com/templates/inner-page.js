@@ -1,5 +1,5 @@
 /*
- * Eco Sphere – Inner Page, from ~/abit/Eco Sphere/services/assurance-and-verification.html
+ * Eco Sphere – Inner Page, from the Inner Page the user pasted on 2026-12-01
  * (docs/ecosphere-dom.md).
  *
  *   first heading  -> article.padding-top-bottom hero: h1, text, a.theme-btn.mt-4
@@ -7,8 +7,10 @@
  *   later headings -> section.padding-top-bottom each (every H1–H6 independent);
  *                     backgrounds in turn: bg-color, plain, … (the CTA and the FAQ take a turn)
  *     a pasted image / "Image:" line   the image row; image left, right, left … in turn
+ *                                      ("Image left:" / "Image right:" choose the side)
  *     no image                         heading + text, lists ("Columns: lg-2"), button
  *     "Cards:" … "End cards"           deeper headings -> .single-service-box (3 per xl row)
+ *     "Steps:" … "End steps"           deeper headings -> .steps-box (01, 02 …; 3 per lg row)
  *     "CTA" / "CTA: line | highlight"  div.cta-sec
  *   FAQ heading + deeper question headings -> FAQ section
  *   ##related-widgets##
@@ -34,25 +36,27 @@ CLC.registry.defineTemplate("ecosphereasia-com", "inner-page", function (content
 
     if (section.blocks.some(h.ctaLine)) {
       out.push(...h.ctaSection(site, section));
-    } else if (section.blocks.some(h.isCards)) {
-      const cards = [];
+    } else if (section.blocks.some(h.isCards) || section.blocks.some(h.isSteps)) {
+      const steps = section.blocks.some(h.isSteps);
+      const isEnd = steps ? h.isEndSteps : h.isEndCards;
+      const items = [];
       let after = [];
 
       while (index + 1 < rest.length && rest[index + 1].level > section.level) {
-        const card = { ...rest[(index += 1)] };
-        const end = card.blocks.findIndex(h.isEndCards);
+        const item = { ...rest[(index += 1)] };
+        const end = item.blocks.findIndex(isEnd);
 
         if (end >= 0) {
-          after = card.blocks.slice(end + 1);
-          card.blocks = card.blocks.slice(0, end);
-          cards.push(card);
+          after = item.blocks.slice(end + 1);
+          item.blocks = item.blocks.slice(0, end);
+          items.push(item);
           break;
         }
 
-        cards.push(card);
+        items.push(item);
       }
 
-      out.push(...h.cardsSection(site, section, cards, after, turn));
+      out.push(...(steps ? h.stepsSection : h.cardsSection)(site, section, items, after, turn));
     } else {
       out.push(...h.contentSection(site, section, turn, rows % 2 === 0));
 

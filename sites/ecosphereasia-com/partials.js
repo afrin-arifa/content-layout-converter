@@ -1,17 +1,20 @@
 /*
- * Eco Sphere – Inner Page pieces, copied from
- * ~/abit/Eco Sphere/services/assurance-and-verification.html (docs/ecosphere-dom.md):
+ * Eco Sphere – page pieces (docs/ecosphere-dom.md), copied from the Inner Page the user
+ * pasted on 2026-12-01 (LCA, EPD & product sustainability advisory in Singapore), which
+ * replaces ~/abit/Eco Sphere/services/assurance-and-verification.html as the reference:
  *
  *   article.padding-top-bottom hero: text .col-lg-6.mb-5.mb-lg-0 (h1, text, a.theme-btn.mt-4 > span)
  *     + .col-lg-6 > picture 690×450 (.jpg, eager)
  *   section.padding-top-bottom[.bg-color] > .container:
  *     image row  text .col-lg-6[.order-lg-last].mb-5.mb-lg-0 + .col-lg-6 > picture (lazy)
  *     plain      heading + text, ul/ol.theme-list[.count-lg-2], button
- *     cards      .col-lg-11.text-center.mx-auto.mb-5 + .row.justify-content-center > .col-md-6.col-xl-4
- *                > .single-service-box > .service-thumb > picture 545×380 + .service-content > h3 + p;
- *                .text-center > a.theme-btn.mt-5
+ *     cards      .text-center.mb-5 + .row > .col-md-6.col-xl-4 > .single-service-box
+ *                > .service-thumb > picture 515×320 + .service-content > h3 + p; .text-center > a.theme-btn
+ *     steps      .col-10.mx-auto.text-center.mb-5 + .row > .col-md-6.col-lg-4 > .steps-box
+ *                > .steps-number (01, 02 …) + .small-heading + p
  *   div.cta-sec (.cta-heading + p | .cta-box)
- *   FAQ: .col-lg-11.text-center.mx-auto.mb-5 + .accordion > .faq-box > h3.faq-title[.open] + .faq-body[.active]
+ *   FAQ: .mb-5 (h2 + intro) + .accordion > .faq-box > h3.faq-title[.open] + .faq-body[.active]
+ *   buttons: a.theme-btn.mt-4[rel=nofollow] > span (link and phone)
  */
 (function (CLC) {
   "use strict";
@@ -27,6 +30,8 @@
 
   const isCards = isLine("cards");
   const isEndCards = isLine("end cards");
+  const isSteps = isLine("steps");
+  const isEndSteps = isLine("end steps");
 
   /* "CTA" / "CTA: line | highlight" -> { line, highlight }, else null. */
   function ctaLine(block) {
@@ -61,19 +66,19 @@
     return right ? { slug: createImageSlug(right[0] || ""), alt: right.slice(1).join(" | ") || right[0], left: false, right: true } : null;
   }
 
-  const isControlLine = (block) => block.type === "paragraph" && Boolean(isCards(block) || isEndCards(block) || ctaLine(block) || columnsClass(block) || sideImageLine(block));
+  const isControlLine = (block) => block.type === "paragraph" && Boolean(isCards(block) || isEndCards(block) || isSteps(block) || isEndSteps(block) || ctaLine(block) || columnsClass(block) || sideImageLine(block));
 
   /* ---------- Pieces ---------- */
 
   const heading = (section, indent) => `${indent}<${section.tag}>${titleHtml(section)}</${section.tag}>`;
 
-  /* a.theme-btn > span: link mt-4 (label); phone mt-5 (tel:##phonecode##, "label: ##phone##"). */
+  /* a.theme-btn.mt-4 > span: a link (label), or the phone (tel:##phonecode##, "label: ##phone##"). */
   function button(site, block, indent, className = null) {
     if (block && isPhone(block)) {
       const b = site.buttons.phone;
       const given = callLabel(block) || (block.button && !/^call for details$/i.test(block.button.label) ? block.button.label : "") || b.label;
 
-      return `${indent}<a class="${className || "theme-btn mt-5"}" href="${b.href}" rel="nofollow"><span>${escapeText(given.replace(/\s*:?\s*##phone##\s*$/, ""))}: ${b.number}</span></a>`;
+      return `${indent}<a class="${className || "theme-btn mt-4"}" href="${b.href}" rel="nofollow"><span>${escapeText(given.replace(/\s*:?\s*##phone##\s*$/, ""))}: ${b.number}</span></a>`;
     }
 
     const href = (block && block.button && block.button.href) || site.buttons.link.href;
@@ -99,7 +104,7 @@
 
     return [
       `${indent}<picture>`,
-      `${indent}${U}<source media="${escapeAttr(image.media || size.media)}" srcset="${escapeAttr(image.srcset || smVariant(image.src))}"${close}>`,
+      `${indent}${U}<source media="${escapeAttr(image.media || size.media)}" srcset="${escapeAttr(image.srcset || smVariant(image.src))}"${lead ? ' type="image/webp"' : ""}${close}>`,
       ...(lead ? [`${indent}${U}<source srcset="${escapeAttr(image.src.replace(/\.[a-z0-9]+$/i, ".webp"))}" type="image/webp">`] : []),
       `${indent}${U}<img src="${escapeAttr(image.src)}" alt="${escapeAttr(image.alt || alt)}" width="${image.width || size.width}" height="${image.height || size.height}"${loading ? ` loading="${loading}"` : ""}${close}>`,
       `${indent}</picture>`,
@@ -180,32 +185,32 @@
     return wrap(sectionClass(site, turn), body);
   }
 
-  /* Card columns (3 per xl row, 2 per md row): mb-5; mb-md-0 / mb-xl-0 on the last rows; the last none. */
-  function cardColumn(n, count) {
-    const base = "col-md-6 col-xl-4";
+  /* Columns (3 per `bp` row, 2 per md row): mb-5; mb-md-0 / mb-{bp}-0 on the last rows; the last none. */
+  function cardColumn(n, count, bp = "xl") {
+    const base = `col-md-6 col-${bp}-4`;
 
     if (n === count - 1) {
       return base;
     }
 
-    const lastXl = n >= count - (count % 3 || 3);
+    const lastWide = n >= count - (count % 3 || 3);
     const lastMd = n >= count - (count % 2 || 2);
 
-    return `${base} mb-5${lastMd ? " mb-md-0" : ""}${lastXl && !lastMd ? " mb-xl-0" : ""}${lastMd && !lastXl ? " mb-xl-5" : ""}`;
+    return `${base} mb-5${lastMd ? " mb-md-0" : ""}${lastWide && !lastMd ? ` mb-${bp}-0` : ""}${lastMd && !lastWide ? ` mb-${bp}-5` : ""}`;
   }
 
   function cardsSection(site, section, cards, after, turn) {
     const buttons = after.filter(isButton);
 
     return wrap(sectionClass(site, turn), [
-      `${at(2)}<div class="col-lg-11 text-center mx-auto mb-5">`,
+      `${at(2)}<div class="text-center mb-5">`,
       heading(section, at(3)),
       ...renderBlocks(site, section.blocks, at(3)),
       `${at(2)}</div>`,
-      `${at(2)}<div class="row justify-content-center">`,
+      `${at(2)}<div class="row">`,
       ...cards.flatMap((card, n) => {
         const found = findImage(site, card.blocks);
-        const image = found ? found.image : { src: `${site.images.basePath}${createImageSlug(card.title)}-thumb.webp`, alt: card.title };
+        const image = found ? found.image : { src: `${site.images.basePath}${createImageSlug(card.title)}.webp`, alt: card.title };
 
         return [
           `${at(3)}<div class="${cardColumn(n, cards.length)}">`,
@@ -224,6 +229,28 @@
       `${at(2)}</div>`,
       ...renderBlocks(site, after.filter((block) => !isButton(block)), at(2)),
       ...(buttons.length ? [`${at(2)}<div class="text-center">`, ...buttons.map((block) => button(site, block, at(3))), `${at(2)}</div>`] : []),
+    ]);
+  }
+
+  /* Steps: .col-10.mx-auto.text-center.mb-5 (heading + intro) + .row > .steps-box (number, div.small-heading, text). */
+  function stepsSection(site, section, steps, after, turn) {
+    return wrap(sectionClass(site, turn), [
+      `${at(2)}<div class="col-10 mx-auto text-center mb-5">`,
+      heading(section, at(3)),
+      ...renderBlocks(site, section.blocks, at(3)),
+      `${at(2)}</div>`,
+      `${at(2)}<div class="row">`,
+      ...steps.flatMap((step, n) => [
+        `${at(3)}<div class="${cardColumn(n, steps.length, "lg")}">`,
+        `${at(4)}<div class="steps-box">`,
+        `${at(5)}<div class="steps-number">${String(n + 1).padStart(2, "0")}</div>`,
+        `${at(5)}<div class="small-heading">${titleHtml(step)}</div>`,
+        ...renderBlocks(site, step.blocks, at(5)),
+        `${at(4)}</div>`,
+        `${at(3)}</div>`,
+      ]),
+      `${at(2)}</div>`,
+      ...renderBlocks(site, after, at(2)),
     ]);
   }
 
@@ -267,7 +294,7 @@
 
   function faqSection(site, faq, turn) {
     return wrap(sectionClass(site, turn), [
-      `${at(2)}<div class="col-lg-11 text-center mx-auto mb-5">`,
+      `${at(2)}<div class="mb-5">`,
       heading(faq.section, at(3)),
       ...renderBlocks(site, faq.section.blocks, at(3)),
       `${at(2)}</div>`,
@@ -287,11 +314,14 @@
   CLC.registry.defineHelpers("ecosphereasia-com", {
     isCards,
     isEndCards,
+    isSteps,
+    isEndSteps,
     ctaLine,
     hasImage: (site, blocks) => Boolean(findImage(site, blocks)),
     hero,
     contentSection,
     cardsSection,
+    stepsSection,
     ctaSection,
     faqSection,
   });

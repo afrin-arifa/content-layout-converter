@@ -6875,7 +6875,7 @@
     assert.equal(canon(body.firstElementChild), canon(faq));
   });
 
-  /* ---------- Eco Sphere Inner Page (abit: services/assurance-and-verification.html) ---------- */
+  /* ---------- Eco Sphere Inner Page + Blog Page (pasted by the user on 2026-12-01) ---------- */
 
   const ES = "ecosphereasia-com";
   const ESI_REF = parse(window.ECOSPHERE_INNER_REFERENCE);
@@ -6887,20 +6887,20 @@
     return { out, body: parse(out.html) };
   }
 
-  test("Eco Sphere: configured from its own folder; Inner Page and its FAQ ready, every other component pending", async (assert) => {
+  test("Eco Sphere: configured from its own folder; Inner Page, Blog Page and their FAQs ready, every other component pending", async (assert) => {
     const { pending, failed } = await CLC.siteLoader.ensureSiteLoaded(ES, "..");
 
     assert.equal(pending, false);
     assert.equal(failed.length, 0, `failed: ${failed.join(", ")}`);
     assert.equal(CLC.registry.getListing(ES).domain, "ecosphereasia.com");
-    const ready = ["inner-page", "inner-faq"];
+    const ready = ["inner-page", "inner-faq", "blog-page", "blog-faq"];
 
     ready.forEach((mode) => assert.equal(CLC.registry.getComponentStatus(ES, mode), "ready", mode));
     CLC.modes.all().filter((m) => ![...ready, "dom-template"].includes(m.id)).forEach((mode) =>
       assert.equal(CLC.registry.getComponentStatus(ES, mode.id), "pending", mode.id));
   });
 
-  test("Eco Sphere Inner Page vs source DOM: every part identical (hero, image rows in turn, cards, lists, CTA, FAQ)", async (assert) => {
+  test("Eco Sphere Inner Page vs source DOM: every part identical but trimmed srcset values (hero, image rows, cards, steps, lists, CTAs, FAQ)", async (assert) => {
     const { out, body } = await eco();
     const expected = window.ecosphereInnerExpected(ESI_REF);
     const sig = (el) => [...el.children].map((p) => `${p.tagName}.${p.className}:${(p.querySelector("h1,h2,h3,.cta-heading") || p).textContent.replace(/\s+/g, " ").trim().slice(0, 24)}`).join(" | ");
@@ -6912,7 +6912,7 @@
     assert.ok(out.html.endsWith("</section>\n##related-widgets##"));
   });
 
-  test("Eco Sphere Inner Page: defaults (hero image right .jpg, button, backgrounds, plain sections), phone button mt-5, unsafe input", async (assert) => {
+  test("Eco Sphere Inner Page: defaults (hero image right .jpg, button, backgrounds, plain sections), phone button mt-4, unsafe input", async (assert) => {
     const { out, body } = await eco("<h1>ESG reporting</h1><p>a</p><h2>One</h2><p>Image: one</p><p>b</p><h2>Two</h2><p>c</p><p>Call for details</p>" +
       '<h2>Bad</h2><p><a href="javascript:alert(1)" onclick="x()">bad</a></p>');
     const [one, two] = body.querySelectorAll("section");
@@ -6923,7 +6923,7 @@
     assert.equal([one, two].map((s) => s.className).join("|"), "padding-top-bottom bg-color|padding-top-bottom");
     assert.ok(one.querySelector(".col-lg-6.order-lg-last"), "first image row: image left");
     assert.ok(!two.querySelector("picture"), "no image: plain");
-    assert.equal(norm(two.querySelector("a")), norm('<a class="theme-btn mt-5" href="tel:##phonecode##" rel="nofollow"><span>Call for Service: ##phone##</span></a>'));
+    assert.equal(norm(two.querySelector("a")), norm('<a class="theme-btn mt-4" href="tel:##phonecode##" rel="nofollow"><span>Call for Service: ##phone##</span></a>'));
     assert.notIncludes(out.html, "javascript:");
     assert.notIncludes(out.html, "onclick");
   });
@@ -6931,6 +6931,47 @@
   test("Eco Sphere Inner Page FAQ mode: the DOM's FAQ section", async (assert) => {
     const faq = [...ESI_REF.children].find((part) => part.querySelector(".accordion"));
     const { out, body } = await eco(window.ecosphereInnerInput(parse(faq.outerHTML)), "inner-faq");
+
+    assert.equal(out.status, "Generated ✓");
+    assert.equal(canon(body.firstElementChild), canon(faq));
+  });
+
+  const ESB_REF = parse(window.ECOSPHERE_BLOG_REFERENCE);
+
+  test("Eco Sphere Blog Page vs source DOM: identical but for bold inside links (article, pictures, table, notes, subsections, small heading, CTA, FAQ, sidebar)", async (assert) => {
+    const { out, body } = await eco(window.ecosphereBlogInput(ESB_REF), "blog-page");
+    const expected = window.ecosphereBlogExpected(ESB_REF);
+    const column = (el) => el.querySelector(".col-lg-8.col-md-10");
+
+    assert.equal(out.status, "Generated ✓");
+    assert.equal(checkBalanced(out.html), null);
+    [...column(expected).children].forEach((part, n) =>
+      assert.equal(canon(column(body).children[n] || "-"), canon(part), `part ${n + 1}: ${(part.querySelector("h1,h2,h3,.cta-heading") || part).textContent.trim().slice(0, 40)}`));
+    assert.equal(canon(body.firstElementChild), canon(expected.firstElementChild), "the whole blog");
+    assert.ok(out.html.endsWith("</div>\n##related-widgets##"));
+  });
+
+  test("Eco Sphere Blog Page: defaults (article .jpg picture, button, CTA phone, sidebar), Note line, external links, unsafe input", async (assert) => {
+    const { out, body } = await eco('<h1>ESG <b>guide</b></h1><p>a <a href="https://example.com/x">ext</a></p><p>b</p><h2>One</h2><p>Note: check</p><p>Small heading: Sub</p>' +
+      '<h3>Talk to us</h3><p>CTA</p><p>text</p><h2>Bad</h2><p><a href="javascript:alert(1)" onclick="x()">bad</a></p><p>Sidebar: Title | Text</p>', "blog-page");
+    const article = body.querySelector("article");
+    const one = body.querySelector("section");
+
+    assert.equal(article.querySelector("img").getAttribute("src"), "/images/esg-guide.jpg");
+    assert.ok(article.querySelector("p + picture.d-block.mb-4 + p"), "after the first paragraph");
+    assert.equal(norm(article.querySelector("p a")), norm('<a href="https://example.com/x" rel="nofollow" target="_blank">ext</a>'));
+    assert.equal(norm(article.querySelector("a.theme-btn")), norm('<a href="/about-us/contact-us" class="theme-btn mt-4" rel="nofollow"><span>Contact for Consultation</span></a>'));
+    assert.equal(norm(one.querySelector("blockquote")), norm('<blockquote class="highlighted-note"><b>Note:</b> check</blockquote>'));
+    assert.equal(norm(one.querySelector("div.small-heading")), norm('<div class="small-heading">Sub</div>'));
+    assert.equal(norm(body.querySelector(".sec-cta a")), norm('<a href="tel:##phonecode##" class="theme-btn mt-4" rel="nofollow"><span>Call Now: ##phone##</span></a>'));
+    assert.equal(body.querySelector(".sidebar-widget .small-heading").textContent, "Title");
+    assert.notIncludes(out.html, "javascript:");
+    assert.notIncludes(out.html, "onclick");
+  });
+
+  test("Eco Sphere Blog Page FAQ mode: the DOM's FAQ section", async (assert) => {
+    const faq = [...ESB_REF.querySelectorAll("section")].find((s) => s.querySelector(".accordion"));
+    const { out, body } = await eco(window.ecosphereBlogInput(parse(`<div class="col-lg-8">${faq.outerHTML}</div>`)), "blog-faq");
 
     assert.equal(out.status, "Generated ✓");
     assert.equal(canon(body.firstElementChild), canon(faq));

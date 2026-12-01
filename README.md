@@ -99,7 +99,7 @@ sites/
   pestcontrolbd-com/       pestcontrolbd.com: Inner Page, Inner Page FAQ (docs/pestcontrolbd-dom.md)
   pestncontrol-com/        pestncontrol.com: Inner Page, Inner Page FAQ (docs/pestncontrol-dom.md)
   abpowerbd-com/           abpowerbd.com: Inner Page, Blog Page, Inner Page FAQ, Blog Page FAQ (docs/abpower-dom.md)
-  ecosphereasia-com/       ecosphereasia.com: Inner Page, Inner Page FAQ (docs/ecosphere-dom.md)
+  ecosphereasia-com/       ecosphereasia.com: Inner Page, Blog Page, Inner Page FAQ, Blog Page FAQ (docs/ecosphere-dom.md)
   rongininterior-com/      rongininterior.com: Inner Page, Inner Page FAQ (docs/rongin-dom.md)
   hijazhajjnumrah-com/     hijazhajjnumrah.com: Blog Page, Blog Page FAQ (docs/hijaz-dom.md)
   hajjwithaysha-com/       hajjwithaysha.com: Inner Page, Inner Page FAQ (docs/aysha-dom.md)

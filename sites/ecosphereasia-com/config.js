@@ -1,9 +1,10 @@
 /*
  * Eco Sphere – ecosphereasia.com.
  *
- * Built from the abit folder on 2026-11-30 (the user asked to work from it):
- *   Inner Page + Inner Page FAQ: ~/abit/Eco Sphere/services/assurance-and-verification.html
- * No blog page in the folder, so the Blog Page stays pending. See docs/ecosphere-dom.md.
+ * Built from the pages the user pasted on 2026-12-01 (see docs/ecosphere-dom.md):
+ *   Inner Page + Inner Page FAQ: LCA, EPD & product sustainability advisory in Singapore
+ *     (replaces ~/abit/Eco Sphere/services/assurance-and-verification.html, used on 2026-11-30)
+ *   Blog Page + Blog Page FAQ:   Malaysia NSRF sustainability reporting guide
  */
 CLC.registry.registerSite({
   id: "ecosphereasia-com",
@@ -14,7 +15,7 @@ CLC.registry.registerSite({
     basePath: "/images/",
   },
 
-  // a.theme-btn[rel=nofollow] > span. Link buttons mt-4, phone buttons mt-5 (as in the DOM).
+  // a.theme-btn.mt-4[rel=nofollow] > span (link and phone buttons).
   //   "Button: <link>"                    -> link
   //   "Call: label" / "Call for details"  -> tel:##phonecode##, "label: ##phone##"
   buttons: {
@@ -26,9 +27,21 @@ CLC.registry.registerSite({
     // Section backgrounds in DOM order, repeated (the CTA and the FAQ take a turn too).
     backgrounds: ["bg-color", ""],
     picture: { media: "(max-width: 440px)", width: 690, height: 450 },
-    cardPicture: { media: "(max-width:440px)", width: 545, height: 380 },
+    cardPicture: { media: "(max-width: 440px)", width: 515, height: 320 },
     // div.cta-sec right box.
     cta: { line: "Get Your", highlight: "Free Consultation", button: { label: "Contact Us Now", href: "/about-us/contact-us" } },
+  },
+
+  blogPage: {
+    picture: { media: "(max-width: 440px)", width: 903, height: 400 },
+    // The div.sec-cta default button (the phone): "Call Now: ##phone##".
+    ctaPhoneLabel: "Call Now",
+    // .sticky-sidebar. A "Sidebar: title | text" line replaces title / text.
+    sidebar: {
+      image: { src: "/images/featured/ecosphere-asia-logo.webp", alt: "EcoSphere CTA image" },
+      title: "Need help with Malaysia NSRF reporting?",
+      text: "##siteName## helps businesses prepare for NSRF and ESG reporting requirements.",
+    },
   },
 
   placeholders: {
@@ -38,11 +51,15 @@ CLC.registry.registerSite({
   parsing: {
     "inner-page": { keepRepeatedText: true, keepImages: true },
     "inner-faq": { keepRepeatedText: true },
+    "blog-page": { keepRepeatedText: true, keepImages: true },
+    "blog-faq": { keepRepeatedText: true },
   },
 
   sectionGrouping: {
     "inner-page": "independent",
     "inner-faq": "independent",
+    "blog-page": "independent",
+    "blog-faq": "independent",
   },
 
   domTemplate: {
@@ -53,12 +70,16 @@ CLC.registry.registerSite({
   components: {
     "inner-page": "available",
     "inner-faq": "available",
+    "blog-page": "available",
+    "blog-faq": "available",
   },
 
-  helpers: ["partials.js"],
+  helpers: ["partials.js", "partials-blog.js"],
 
   templates: {
     "inner-page": "inner-page.js",
     "inner-faq": "inner-faq.js",
+    "blog-page": "blog-page.js",
+    "blog-faq": "blog-faq.js",
   },
 });

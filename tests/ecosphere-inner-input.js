@@ -1,13 +1,14 @@
 /*
  * Eco Sphere Inner Page test helpers (tests/fixtures/ecosphere-inner-reference.js,
- * from ~/abit/Eco Sphere/services/assurance-and-verification.html).
+ * the Inner Page the user pasted on 2026-12-01).
  *
  * ecosphereInnerInput(ref): the DOM turned into pasted content plus the content
  * lines the template reads: "Button: <link>", "Call: label", "Columns: 2" /
- * "Columns: lg-2", "Cards:" … "End cards", "CTA: line | highlight".
+ * "Columns: lg-2", "Image left:" / "Image right:", "Cards:" … "End cards",
+ * "Steps:" … "End steps", "CTA: line | highlight".
  *
  * ecosphereInnerExpected(ref): the reference with one difference
- * (docs/ecosphere-dom.md): the cards' header class typo "text-cnter" is "text-center".
+ * (docs/ecosphere-dom.md): srcset values wrapped over several lines are written trimmed.
  */
 (function (root) {
   const text = (node) => node.textContent.replace(/\s+/g, " ").trim();
@@ -57,17 +58,34 @@
     if (accordion) {
       const boxes = [...accordion.querySelectorAll(".faq-box")].map((box) => `<h3>${text(box.querySelector(".faq-title"))}</h3>${paste(box.querySelector(".faq-body"))}`);
 
-      return `${paste(container.querySelector(":scope > .col-lg-11"))}${boxes.join("")}`;
+      return `${paste(container.querySelector(":scope > .mb-5"))}${boxes.join("")}`;
     }
 
     if (container.querySelector(".single-service-box")) {
-      const head = container.querySelector(":scope > .col-lg-11");
+      const head = container.querySelector(":scope > .text-center.mb-5");
       const level = Number(head.querySelector("h2,h3").tagName[1]) + 1;
       const cards = [...container.querySelectorAll(".single-service-box")].map((card) =>
         `<h${level}>${card.querySelector(".service-content > h3").innerHTML}</h${level}>${card.querySelector("picture").outerHTML}${[...card.querySelectorAll(".service-content > p")].map(paste).join("")}`);
       const below = container.querySelector(":scope > div.text-center a");
 
       return `${paste(head)}<p>Cards:</p>${cards.join("")}<p>End cards</p>${below ? buttonLine(below) : ""}`;
+    }
+
+    if (container.querySelector(".steps-box")) {
+      const head = container.querySelector(":scope > .col-10");
+      const level = Number(head.querySelector("h2,h3").tagName[1]) + 1;
+      const steps = [...container.querySelectorAll(".steps-box")].map((box) =>
+        `<h${level}>${text(box.querySelector(".small-heading"))}</h${level}>${[...box.querySelectorAll(":scope > p")].map(paste).join("")}`);
+
+      return `${paste(head)}<p>Steps:</p>${steps.join("")}<p>End steps</p>`;
+    }
+
+    const textCol = container.querySelector(":scope > .row > .col-lg-6");
+
+    if (part.tagName === "SECTION" && textCol && container.querySelector("picture")) {
+      const side = textCol.classList.contains("order-lg-last") ? "left" : "right";
+
+      return paste(container).replace(/(<\/h[1-6]>)/, `$1<p>Image ${side}:</p>`);
     }
 
     return paste(container);
@@ -78,7 +96,7 @@
   root.ecosphereInnerExpected = function (ref) {
     const copy = ref.cloneNode(true);
 
-    copy.querySelectorAll(".text-cnter").forEach((el) => el.classList.replace("text-cnter", "text-center"));
+    copy.querySelectorAll("[srcset]").forEach((el) => el.setAttribute("srcset", el.getAttribute("srcset").trim()));
 
     return copy;
   };
