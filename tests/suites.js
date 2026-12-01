@@ -70,8 +70,10 @@
       test(`parity: ${mode} × ${fixture.id}`, (assert) => {
         const expected = LEGACY.generate(mode, fixture.html);
         const actual = generateNew(mode, fixture.html);
+        // The one intended change: Page modes drop the first section's .jpg version image.
+        const want = CLC.modes.get(mode) && CLC.modes.get(mode).group === "page" ? CLC.pictures.webpOnly(expected.html) : expected.html;
 
-        assert.equal(actual.html, expected.html);
+        assert.equal(actual.html, want);
         assert.equal(actual.status, expected.status, "status message");
       });
     });
@@ -178,7 +180,8 @@
     assert.notIncludes(left, "/images/section-4");
     assert.includes(left, '<div class="col-lg-6 mb-5 mb-lg-0 order-lg-last">');
     assert.notIncludes(right, "order-lg-last");
-    assert.includes(left, '<img src="/images/section-1.jpg" alt="Construction Company" width="690" height="450" >');
+    assert.includes(left, '<img src="/images/section-1.webp" alt="Construction Company" width="690" height="450" >', "first section: .webp only");
+    assert.notIncludes(left, "/images/section-1.jpg");
   });
 
   test("FAQ is unaffected by hierarchy (each heading is a question)", (assert) => {
@@ -335,6 +338,59 @@
     assert.equal(window.__pasteXss, 0);
   });
 
+  /* ---------- First-section picture: .webp only (core/picture-format.js) ---------- */
+
+  test("picture format: the first picture drops its .jpg version (webp source, type), later pictures and other markup unchanged", (assert) => {
+    const jpg = '<picture class="x">\n  <source media="(max-width: 440px)" srcset="/images/a-sm.webp" type="image/webp" />\n  <source srcset="/images/a.webp" type="image/webp" />\n  <img src="/images/a.jpg" alt="A" width="690" height="450" />\n</picture>';
+    const later = '<picture>\n  <source srcset="/images/b.webp" type="image/webp" />\n  <img src="/images/b.jpg" alt="B">\n</picture>';
+
+    assert.equal(CLC.pictures.webpOnly(`${jpg}\n${later}`),
+      `<picture class="x">\n  <source media="(max-width: 440px)" srcset="/images/a-sm.webp" />\n  <img src="/images/a.webp" alt="A" width="690" height="450" />\n</picture>\n${later}`);
+    // Already .webp with a duplicate .webp source: the duplicate goes.
+    assert.equal(CLC.pictures.webpOnly('<picture><source media="m" srcset="a-sm.webp"><source srcset="a.webp" type="image/webp"><img src="a.webp" alt=""></picture>'),
+      '<picture><source media="m" srcset="a-sm.webp"><img src="a.webp" alt=""></picture>');
+    // No matching .webp source: unchanged.
+    const plain = '<picture><source media="m" srcset="a-sm.webp"><img src="a.jpg" alt=""></picture>';
+    assert.equal(CLC.pictures.webpOnly(plain), plain);
+  });
+
+  test("picture format: a pasted .jpg hero picture comes out .webp only (Inner Page and Blog Page); Card output types untouched", async (assert) => {
+    await CLC.siteLoader.ensureSiteLoaded("ecosphereasia-com", "..");
+    const pic = '<picture><source media="(max-width: 440px)" srcset="/images/x-sm.webp" type="image/webp"><source srcset="/images/x.webp" type="image/webp"><img src="/images/x.jpg" alt="X" width="690" height="450"></picture>';
+
+    for (const mode of ["inner-page", "blog-page"]) {
+      const out = CLC.engine.generate({ site: "ecosphereasia-com", mode, html: `<h1>Title</h1><p>a</p>${pic}<h2>Two</h2><p>b</p>`, text: "" });
+      const first = parse(out.html).querySelector("picture");
+
+      assert.equal(first.querySelector("img").getAttribute("src"), "/images/x.webp", mode);
+      assert.equal([...first.querySelectorAll("source")].map((el) => `${el.getAttribute("media")}|${el.getAttribute("srcset")}|${el.getAttribute("type")}`).join(","), "(max-width: 440px)|/images/x-sm.webp|null", mode);
+    }
+  });
+
+  test("picture format: every configured website's Inner Page / Blog Page first picture has no .jpg version", async (assert) => {
+    for (const listing of CLC.registry.listSites().filter((l) => l.status === "configured" && !l.id.startsWith("test-"))) {
+      const { pending } = await CLC.siteLoader.ensureSiteLoaded(listing.id, "..");
+
+      if (pending) {
+        continue;
+      }
+
+      for (const mode of ["inner-page", "blog-page"]) {
+        if (CLC.registry.getComponentStatus(listing.id, mode) !== "ready") {
+          continue;
+        }
+
+        const out = CLC.engine.generate({ site: listing.id, mode, html: "<h1>Sample title</h1><p>a</p><p>b</p><h2>Two</h2><p>c</p>", text: "" });
+        const first = parse(out.html).querySelector("picture");
+
+        if (first) {
+          assert.ok(!/\.jpe?g$/i.test(first.querySelector("img").getAttribute("src") || ""), `${listing.id} ${mode}: .webp img`);
+          assert.ok(![...first.querySelectorAll("source")].some((el) => !el.getAttribute("media")), `${listing.id} ${mode}: no full-size source`);
+        }
+      }
+    }
+  });
+
   /* ---------- Website registration ---------- */
 
   const EXPECTED_DOMAINS = [
@@ -474,6 +530,9 @@
 
   const DR = "dr-tarafder";
   const parse = (html) => new DOMParser().parseFromString(`<body>${html}</body>`, "text/html").body;
+  // A supplied reference DOM, with the site-wide picture rule (core/picture-format.js:
+  // the first section's .jpg version image dropped, .webp only) applied, as the output has it.
+  const parseRef = (html) => parse(CLC.pictures.webpOnly(html));
   const dr = (mode, html) => {
     const out = generateNew(mode, html, DR);
 
@@ -529,9 +588,9 @@
     assert.equal(imageCol.className, "col-lg-6");
     assert.equal(
       [...imageCol.querySelectorAll("picture > source")].map((s) => `${s.getAttribute("media") || ""} ${s.getAttribute("srcset")}`).join(", "),
-      "(max-width: 440px) /images/tinnitus-treatment-sm.webp,  /images/tinnitus-treatment.webp",
+      "(max-width: 440px) /images/tinnitus-treatment-sm.webp",
     );
-    assert.equal(imageCol.querySelector("img").getAttribute("src"), "/images/tinnitus-treatment.jpg");
+    assert.equal(imageCol.querySelector("img").getAttribute("src"), "/images/tinnitus-treatment.webp");
     assert.equal(imageCol.querySelector("img").getAttribute("alt"), "Tinnitus Treatment");
 
     // Blue section: H2, paragraph, UL, phone CTA – the H3 is NOT inside it
@@ -570,7 +629,7 @@
     const body = parse(html);
 
     assert.ok(html.trim().endsWith("##cta-sec##\n##related-widgets##"));
-    assert.equal(body.querySelector("article picture img").getAttribute("src"), "/images/vertigo-treatment.jpg");
+    assert.equal(body.querySelector("article picture img").getAttribute("src"), "/images/vertigo-treatment.webp");
     assert.equal(body.querySelector("article picture img").getAttribute("alt"), "Vertigo thumb");
     assert.notIncludes(html, "Image:");
     assert.notIncludes(html, "accordion");
@@ -1095,7 +1154,7 @@
   /* ---------- Sangen (sangenbd.com) Bangla Blog Page ---------- */
 
   const SG = "sangenbd-com";
-  const REF = parse(window.SANGEN_BLOG_REFERENCE);
+  const REF = parseRef(window.SANGEN_BLOG_REFERENCE);
   /* Whitespace-insensitive serialization for DOM comparisons. */
   const norm = (el) => (typeof el === "string" ? el : el.outerHTML).replace(/\s+/g, " ").replace(/\s*(<[^>]+>)\s*/g, "$1").trim();
   const refMain = REF.querySelector(".area-padding-blog.bn .col-md-10.col-lg-8");
@@ -1379,7 +1438,7 @@
 
   /* ---------- Sangen Inner Page (DOM pasted on 2026-11-30, "Study in Europe from Bangladesh") ---------- */
 
-  const REF_INNER = parse(window.SANGEN_INNER_REFERENCE);
+  const REF_INNER = parseRef(window.SANGEN_INNER_REFERENCE);
   const innerGenerate = (html) => CLC.engine.generate({ site: SG, mode: "inner-page", html, text: "" });
   const sgPart = (part) => `${part.tagName.toLowerCase()}.${part.className} ${(part.querySelector("h1,h2,h3,figcaption,.cta-title") || part).textContent.trim().slice(0, 40)}`;
 
@@ -2253,7 +2312,7 @@
 
   /* ---------- Optimal Interior Inner Page (artificial-turf-solution.html) ---------- */
 
-  const OI_REF = parse(window.OPTIMAL_INNER_REFERENCE);
+  const OI_REF = parseRef(window.OPTIMAL_INNER_REFERENCE);
 
   /* norm() with attributes in a fixed order (attribute order is not markup). */
   function canon(el) {
@@ -2403,7 +2462,7 @@
   /* ---------- Concept Excellence (service-pages/manpower-jeddah/apartments-for-sale.html) ---------- */
 
   const CE = "conceptexcellence-com";
-  const CE_REF = parse(window.CONCEPT_INNER_REFERENCE);
+  const CE_REF = parseRef(window.CONCEPT_INNER_REFERENCE);
   const CE_EXPECTED = window.conceptInnerExpected(CE_REF);
 
   function conceptInner() {
@@ -2629,7 +2688,7 @@
 
   /* ---------- Concept Excellence Blog Page (supplied Blog Page DOM) ---------- */
 
-  const CEB_REF = parse(window.CONCEPT_BLOG_REFERENCE);
+  const CEB_REF = parseRef(window.CONCEPT_BLOG_REFERENCE);
   const CEB_EXPECTED = window.conceptBlogExpected(CEB_REF);
 
   function conceptBlog(html = window.conceptBlogInput(CEB_REF)) {
@@ -2786,7 +2845,7 @@
   /* ---------- CSRM Inner Page (service/bulk-rebar-supply.html) ---------- */
 
   const CS = "csrm-com-bd";
-  const CS_REF = parse(window.CSRM_INNER_REFERENCE);
+  const CS_REF = parseRef(window.CSRM_INNER_REFERENCE);
   const CS_EXPECTED = window.csrmInnerExpected(CS_REF);
 
   function csrmInner(html = window.csrmInnerInput(CS_REF)) {
@@ -2972,7 +3031,7 @@
 
   /* ---------- CSRM Blog Page (blog/international-standard-rod-bangla.html) ---------- */
 
-  const CSB_REF = parse(window.CSRM_BLOG_REFERENCE);
+  const CSB_REF = parseRef(window.CSRM_BLOG_REFERENCE);
 
   function csrmBlog(html = window.csrmBlogInput(CSB_REF)) {
     const out = CLC.engine.generate({ site: CS, mode: "blog-page", html, text: "" });
@@ -3142,7 +3201,7 @@
   /* ---------- Assure Group Inner Page (kitchen interior design DOM) ---------- */
 
   const AG = "assuregroupbd-com";
-  const AG_REF = parse(window.ASSURE_INNER_REFERENCE);
+  const AG_REF = parseRef(window.ASSURE_INNER_REFERENCE);
   let AG_EXPECTED = null;
 
   async function assureInner(html = window.assureInnerInput(AG_REF)) {
@@ -3358,7 +3417,7 @@
 
   /* ---------- Assure Group Product Card (.interior-card section) ---------- */
 
-  const AGP_REF = parse(window.ASSURE_PRODUCT_CARD_REFERENCE);
+  const AGP_REF = parseRef(window.ASSURE_PRODUCT_CARD_REFERENCE);
 
   /* The supplied card section as a writer pastes it: h2 + intro, then per card h3 + picture + text, then the CTA line. */
   function productCardInput(ref) {
@@ -3464,7 +3523,7 @@
 
   /* ---------- Assure Group Process Card (.process-card section) ---------- */
 
-  const AGC_REF = parse(window.ASSURE_PROCESS_CARD_REFERENCE);
+  const AGC_REF = parseRef(window.ASSURE_PROCESS_CARD_REFERENCE);
   const PROCESS_TITLES = ["Consultation and requirement discussion", "Site visit and measurement", "Layout and space planning",
     "Material and finish selection", "Design approval and cost finalization", "Production, installation and finishing"];
 
@@ -3578,7 +3637,7 @@
   /* ---------- Barnomala Architects & Interior Blog Page ---------- */
 
   const BA = "barnomala-interior";
-  const BA_REF = parse(window.BARNOMALA_BLOG_REFERENCE);
+  const BA_REF = parseRef(window.BARNOMALA_BLOG_REFERENCE);
   let BA_EXPECTED = null;
   const baMain = (root) => root.querySelector(".col-md-10.col-lg-8");
 
@@ -3944,7 +4003,7 @@
 
   /* ---------- Barnomala Inner Page ---------- */
 
-  const BI_REF = parse(window.BARNOMALA_INNER_REFERENCE);
+  const BI_REF = parseRef(window.BARNOMALA_INNER_REFERENCE);
   let BI_EXPECTED = null;
 
   async function barnomalaInner(html = window.barnomalaInnerInput(BI_REF), mode = "inner-page") {
@@ -4087,7 +4146,7 @@
   /* ---------- FR Hajj Umrah Inner Page ---------- */
 
   const FR = "frhajjumrah-com";
-  const FR_REF = parse(window.FRHAJJ_INNER_REFERENCE);
+  const FR_REF = parseRef(window.FRHAJJ_INNER_REFERENCE);
   let FR_EXPECTED = null;
   const frParts = (root) => [...root.children];
 
@@ -4288,7 +4347,7 @@
    * The pasted content as a writer gives it: its real headings, in order.
    */
   const FR_PREREG = [
-    ["h1", "Hajj pre-registration 2028 is open: Apply from Bangladesh", "/images/hajj-pre-registration-for-2028-2029-bangladesh.jpg"],
+    ["h1", "Hajj pre-registration 2028 is open: Apply from Bangladesh", "/images/hajj-pre-registration-for-2028-2029-bangladesh.webp"],
     ["h2", "Why start Hajj pre-registration early?", "/images/hajj-pre-registration-early-booking.webp"],
     ["h2", "Step-by-step Hajj pre-registration process in Bangladesh", "/images/apply-hajj-pre-registration-today-bangladesh.webp"],
     ["h3", "Hajj pre-registration fee in Bangladesh", "/images/hajj-savings-scheme-vs-hajj-package-installment-plan.webp"],
@@ -4359,17 +4418,17 @@
     assert.equal(parts[parts.length - 1].querySelectorAll(".faq-title").length, 2);
   });
 
-  test("FR Hajj Umrah Inner Page regression: the live page's own picture markup kept (class, sources, .jpg); keys match as slug, heading text or Bangla text", async (assert) => {
+  test("FR Hajj Umrah Inner Page regression: the live page's own picture markup kept (class, sources; the hero .webp only); keys match as slug, heading text or Bangla text", async (assert) => {
     const { body } = await frhajj(frPreregInput());
     const parts = frParts(body);
     const lines = (part) => part.querySelector("picture").outerHTML.split(/(?=<source|<img|<\/picture)/).map((s) => s.trim());
 
-    // The hero: /hajj/pre-registration's own picture – mobile + desktop webp sources, .jpg img, not lazy.
+    // The hero: /hajj/pre-registration's own picture, first section without the .jpg version
+    // (core/picture-format.js): mobile source + .webp img, not lazy.
     assert.equal(JSON.stringify(lines(parts[0])), JSON.stringify([
       '<picture class="mask-style-two">',
-      '<source media="(max-width: 440px)" srcset="/images/hajj-pre-registration-for-2028-2029-bangladesh-sm.webp" type="image/webp">',
-      '<source srcset="/images/hajj-pre-registration-for-2028-2029-bangladesh.webp" type="image/webp">',
-      '<img src="/images/hajj-pre-registration-for-2028-2029-bangladesh.jpg" alt="Hajj Pre-registration 2028–2029 from Bangladesh" width="690" height="583">',
+      '<source media="(max-width: 440px)" srcset="/images/hajj-pre-registration-for-2028-2029-bangladesh-sm.webp">',
+      '<img src="/images/hajj-pre-registration-for-2028-2029-bangladesh.webp" alt="Hajj Pre-registration 2028–2029 from Bangladesh" width="690" height="583">',
       "</picture>",
     ]));
     // "Why start…": its own picture – mask-style-four, the mobile source without type.
@@ -4406,7 +4465,7 @@
   /* ---------- Zihan Tech Blog Page ---------- */
 
   const ZT = "zihantech-com-bd";
-  const ZT_REF = parse(window.ZIHANTECH_BLOG_REFERENCE);
+  const ZT_REF = parseRef(window.ZIHANTECH_BLOG_REFERENCE);
   const ztMain = (root) => root.querySelector(".col-lg-8.col-md-10");
 
   /*
@@ -4584,7 +4643,7 @@
 
   /* ---------- Zihan Tech Inner Page ---------- */
 
-  const ZTI_REF = parse(window.ZIHANTECH_INNER_REFERENCE);
+  const ZTI_REF = parseRef(window.ZIHANTECH_INNER_REFERENCE);
 
   async function zihanInner(html = window.zihantechInnerInput(ZTI_REF), mode = "inner-page") {
     await CLC.siteLoader.ensureSiteLoaded(ZT, "..");
@@ -4700,7 +4759,7 @@
   /* ---------- Saif Hajj Umrah Blog Page ---------- */
 
   const SH = "saifhajjumrahtravels-com";
-  const SH_REF = parse(window.SAIF_BLOG_REFERENCE);
+  const SH_REF = parseRef(window.SAIF_BLOG_REFERENCE);
   const shMain = (root) => root.querySelector(".col-md-10.col-lg-8");
 
   async function saif(html = window.saifBlogInput(SH_REF), mode = "blog-page") {
@@ -4826,7 +4885,7 @@
 
   /* ---------- Saif Hajj Umrah Inner Page ---------- */
 
-  const SHI_REF = parse(window.SAIF_INNER_REFERENCE);
+  const SHI_REF = parseRef(window.SAIF_INNER_REFERENCE);
 
   async function saifInner(html = window.saifInnerInput(SHI_REF), mode = "inner-page") {
     await CLC.siteLoader.ensureSiteLoaded(SH, "..");
@@ -4910,7 +4969,7 @@
   /* ---------- KMS Lubrica Blog Page ---------- */
 
   const KMS = "kmslubricabd-com";
-  const KMS_REF = parse(window.KMS_BLOG_REFERENCE);
+  const KMS_REF = parseRef(window.KMS_BLOG_REFERENCE);
   const kmsMain = (root) => root.querySelector(".col-lg-8.col-md-10");
 
   async function kms(html = window.kmsBlogInput(KMS_REF), mode = "blog-page") {
@@ -5022,7 +5081,7 @@
 
     assert.equal(ul.out.status, "Generated ✓");
     assert.equal(canon(ul.body.firstElementChild), canon(blogUl), "UL: identical to the Blog Page DOM's list");
-    const innerUl = parse(window.KMS_INNER_REFERENCE).querySelector("ul.theme-list");
+    const innerUl = parseRef(window.KMS_INNER_REFERENCE).querySelector("ul.theme-list");
     assert.equal(canon((await kms(`<h2>A</h2>${innerUl.outerHTML}`, "ul")).body.firstElementChild), canon(innerUl), "UL: identical to the Inner Page DOM's list");
     assert.ok(ul.out.html.startsWith('<ul class="theme-list">\n    <li>'), "4-space indent");
 
@@ -5034,7 +5093,7 @@
     assert.includes(table.out.html, "</div>\n\n<div", "a blank line between tables");
 
     // The Inner Page DOM's table pasted: the Blog Page DOM's markup (the user's choice), its cells kept.
-    const innerTable = parse(window.KMS_INNER_REFERENCE).querySelector(".table-responsive");
+    const innerTable = parseRef(window.KMS_INNER_REFERENCE).querySelector(".table-responsive");
     const fromInner = (await kms(`<h2>A</h2>${innerTable.querySelector("table").outerHTML}`, "table")).body.firstElementChild;
     const asBlog = innerTable.cloneNode(true);
     asBlog.className = "table-responsive mt-4";
@@ -5045,7 +5104,7 @@
   /* ---------- Trendy Furniture Blog Page ---------- */
 
   const TF = "trendyfurnitureltd-com";
-  const TF_REF = parse(window.TRENDY_BLOG_REFERENCE);
+  const TF_REF = parseRef(window.TRENDY_BLOG_REFERENCE);
   const tfMain = (root) => root.querySelector(".col-lg-8.col-md-10");
 
   async function trendy(html = window.trendyBlogInput(TF_REF), mode = "blog-page") {
@@ -5148,7 +5207,7 @@
 
   /* ---------- Trendy Furniture Inner Page ---------- */
 
-  const TFI_REF = parse(window.TRENDY_INNER_REFERENCE);
+  const TFI_REF = parseRef(window.TRENDY_INNER_REFERENCE);
 
   async function trendyInner(html = window.trendyInnerInput(TFI_REF), mode = "inner-page") {
     await CLC.siteLoader.ensureSiteLoaded(TF, "..");
@@ -5245,7 +5304,7 @@
   /* ---------- Property Chai Inner Page ---------- */
 
   const PC = "propertychai-com";
-  const PC_REF = parse(window.PROPERTYCHAI_INNER_REFERENCE);
+  const PC_REF = parseRef(window.PROPERTYCHAI_INNER_REFERENCE);
 
   async function propertychai(html = window.propertychaiInnerInput(PC_REF), mode = "inner-page") {
     await CLC.siteLoader.ensureSiteLoaded(PC, "..");
@@ -5344,7 +5403,7 @@
 
   /* ---------- Property Chai Blog Page ---------- */
 
-  const PCB_REF = parse(window.PROPERTYCHAI_BLOG_REFERENCE);
+  const PCB_REF = parseRef(window.PROPERTYCHAI_BLOG_REFERENCE);
   const pcMain = (root) => root.querySelector(".col-md-10.col-lg-8");
 
   async function propertychaiBlog(html = window.propertychaiBlogInput(PCB_REF), mode = "blog-page") {
@@ -5417,7 +5476,7 @@
 
   /* ---------- KMS Lubrica Inner Page ---------- */
 
-  const KMSI_REF = parse(window.KMS_INNER_REFERENCE);
+  const KMSI_REF = parseRef(window.KMS_INNER_REFERENCE);
 
   async function kmsInner(html = window.kmsInnerInput(KMSI_REF), mode = "inner-page") {
     await CLC.siteLoader.ensureSiteLoaded(KMS, "..");
@@ -5551,7 +5610,7 @@
 
   /* ---------- FR Hajj Umrah Process Card (.process-sec.two) ---------- */
 
-  const FRP_REF = parse(window.FRHAJJ_PROCESS_CARD_REFERENCE);
+  const FRP_REF = parseRef(window.FRHAJJ_PROCESS_CARD_REFERENCE);
 
   /* The supplied section as a writer pastes it: headings, paragraphs, lists – no classes or columns. */
   function frProcessInput(ref, { numbers = true } = {}) {
@@ -5732,7 +5791,7 @@
 
   /* ---------- FR Hajj Umrah Blog Page ---------- */
 
-  const FB_REF = parse(window.FRHAJJ_BLOG_REFERENCE);
+  const FB_REF = parseRef(window.FRHAJJ_BLOG_REFERENCE);
   let FB_EXPECTED = null;
   const fbMain = (root) => root.querySelector(".col-lg-8.col-md-10");
   const fbSide = (root) => root.querySelector(".col-md-10.col-lg-4");
@@ -5944,7 +6003,7 @@
   /* ---------- Dr. Tariq Akhtar Khan Blog Page (DOM pasted on 2026-11-30) ---------- */
 
   const DT = "drtariqakhtarkhan-com";
-  const DT_REF = parse(window.DRTARIQ_BLOG_REFERENCE);
+  const DT_REF = parseRef(window.DRTARIQ_BLOG_REFERENCE);
 
   async function drtariq(html = window.drtariqBlogInput(DT_REF), mode = "blog-page") {
     await CLC.siteLoader.ensureSiteLoaded(DT, "..");
@@ -6020,7 +6079,7 @@
 
   /* ---------- Dr. Tariq Akhtar Khan Inner Page (DOM pasted on 2026-11-30) ---------- */
 
-  const DTI_REF = parse(window.DRTARIQ_INNER_REFERENCE);
+  const DTI_REF = parseRef(window.DRTARIQ_INNER_REFERENCE);
   const dtPart = (part) => `${part.tagName.toLowerCase()}.${part.className} ${(part.querySelector("h1,h2,h3") || part).textContent.trim().slice(0, 40)}`;
 
   test("Dr. Tariq Inner Page vs supplied DOM: every part identical (hero, full-width, services, subsections, image row, centred, FAQ)", async (assert) => {
@@ -6068,7 +6127,7 @@
   /* ---------- Dr. Siraj Inner Page (sirajbd-inr.html skeleton) ---------- */
 
   const DS = "drsirajbd-com";
-  const DS_REF = parse(window.DRSIRAJ_INNER_REFERENCE);
+  const DS_REF = parseRef(window.DRSIRAJ_INNER_REFERENCE);
 
   async function drsiraj(html = window.drsirajInnerInput(DS_REF), mode = "inner-page") {
     await CLC.siteLoader.ensureSiteLoaded(DS, "..");
@@ -6103,14 +6162,14 @@
     assert.ok(out.html.endsWith("</section>\n##related-widgets##"));
   });
 
-  test("Dr. Siraj Inner Page: defaults (hero image left .jpg, button, slug images, sides and backgrounds in turn), phone button, unsafe input", async (assert) => {
+  test("Dr. Siraj Inner Page: defaults (hero image left .webp, button, slug images, sides and backgrounds in turn), phone button, unsafe input", async (assert) => {
     const { out, body } = await drsiraj("<h1>Skin care</h1><p>a</p><h2>One</h2><p>b</p><h2>Two</h2><p>c</p><h2>Three</h2><p>Full width</p><p>Call for details</p>" +
       '<h2>Bad</h2><p><a href="javascript:alert(1)" onclick="x()">bad</a></p>');
     const [one, two, three, four] = body.querySelectorAll("section");
 
     assert.ok(body.querySelector("article .col-lg-6.order-lg-last > .border-line > h1.theme-heading"), "hero: image left");
     assert.equal(norm(body.querySelector("article a")), norm('<a href="/about-me/contact-us" class="theme-btn mt-4" rel="nofollow">Book An Appointment</a>'));
-    assert.equal(body.querySelector("article img").getAttribute("src"), "/images/skin-care.jpg");
+    assert.equal(body.querySelector("article img").getAttribute("src"), "/images/skin-care.webp");
     assert.equal([one, two, three, four].map((s) => s.className).join("|"), "padding-top-bottom bg-green|padding-top-bottom|padding-top-bottom hexagon-bg|padding-top-bottom");
     assert.ok(one.querySelector(".col-lg-7.mb-5 + .col-lg-5 > picture"), "first image row: image right");
     assert.ok(two.querySelector(".col-lg-6.order-lg-last + .col-lg-6.col-xl-5"), "second: image left");
@@ -6130,7 +6189,7 @@
 
   /* ---------- Dr. Siraj Blog Page (DOM pasted on 2026-11-30) ---------- */
 
-  const DSB_REF = parse(window.DRSIRAJ_BLOG_REFERENCE);
+  const DSB_REF = parseRef(window.DRSIRAJ_BLOG_REFERENCE);
 
   test("Dr. Siraj Blog Page vs supplied DOM: identical (article, sections, step sub-headings, table, pictures, FAQ, disclaimer, sidebar)", async (assert) => {
     const { out, body } = await drsiraj(window.drsirajBlogInput(DSB_REF), "blog-page");
@@ -6145,13 +6204,13 @@
     assert.ok(out.html.endsWith("</div>\n##related-widgets##"));
   });
 
-  test("Dr. Siraj Blog Page: defaults (article picture .jpg, phone button, sidebar), headings, unsafe input", async (assert) => {
+  test("Dr. Siraj Blog Page: defaults (article picture .webp, phone button, sidebar), headings, unsafe input", async (assert) => {
     const { out, body } = await drsiraj("<h1>Acne care</h1><p>a</p><p>b</p><p>c</p><h2>Causes</h2><p>d</p><h3>Tips</h3><p>e</p>" +
       '<p><a href="javascript:alert(1)" onclick="x()">bad</a></p>', "blog-page");
     const article = body.querySelector("article");
 
-    assert.equal(article.querySelector("img").getAttribute("src"), "/images/acne-care.jpg");
-    assert.equal(article.querySelectorAll("source")[1].getAttribute("srcset"), "/images/acne-care.webp");
+    assert.equal(article.querySelector("img").getAttribute("src"), "/images/acne-care.webp");
+    assert.equal(article.querySelectorAll("source").length, 1, "mobile source only");
     assert.ok(article.querySelector("p:nth-of-type(2) + picture"), "after the first two paragraphs");
     assert.equal(norm(article.querySelector(":scope > a")), norm('<a href="tel:##phonecode##" class="theme-btn" rel="nofollow">Book Appointment</a>'));
     assert.ok(body.querySelector("section > .border-line > h2.theme-heading"), "H2 in .border-line");
@@ -6174,7 +6233,7 @@
   /* ---------- Shivas Global Inner Page (DOM pasted on 2026-11-30) ---------- */
 
   const SG2 = "shivasglobal-com";
-  const SGI_REF = parse(window.SHIVAS_INNER_REFERENCE);
+  const SGI_REF = parseRef(window.SHIVAS_INNER_REFERENCE);
 
   async function shivas(html = window.shivasInnerInput(SGI_REF), mode = "inner-page") {
     await CLC.siteLoader.ensureSiteLoaded(SG2, "..");
@@ -6208,14 +6267,14 @@
     assert.ok(out.html.endsWith("</div>\n##related-widgets##"));
   });
 
-  test("Shivas Global Inner Page: defaults (hero image right .jpg, button, slug images, sides and backgrounds in turn), phone button, unsafe input", async (assert) => {
+  test("Shivas Global Inner Page: defaults (hero image right .webp, button, slug images, sides and backgrounds in turn), phone button, unsafe input", async (assert) => {
     const { out, body } = await shivas("<h1>Resort</h1><p>a</p><h2>One</h2><p>b</p><h2>Two</h2><p>c</p><h2>Three</h2><p>Full width</p><p>Call for details</p>" +
       '<h2>Bad</h2><p><a href="javascript:alert(1)" onclick="x()">bad</a></p>');
     const [one, two, three] = body.querySelectorAll("section");
 
     assert.ok(body.querySelector("article .col-lg-6.mb-5:not(.order-lg-last) > h1.theme-heading"), "hero: image right");
     assert.equal(norm(body.querySelector("article a")), norm('<a href="/about-us/contact-us" class="theme-btn mt-4" rel="nofollow"><span class="btn-inner">Book Your Stay</span></a>'));
-    assert.equal(body.querySelector("article img").getAttribute("src"), "/images/resort.jpg");
+    assert.equal(body.querySelector("article img").getAttribute("src"), "/images/resort.webp");
     assert.equal([one, two, three].map((s) => s.className).join("|"), "padding-top-bottom bg-ash|padding-top-bottom|padding-top-bottom bg-ash");
     assert.ok(one.querySelector(".col-lg-6.order-lg-last"), "first image row: image left");
     assert.ok(two.querySelector(".col-lg-6.mb-5:not(.order-lg-last)"), "second: image right");
@@ -6234,7 +6293,7 @@
 
   /* ---------- Shivas Global Blog Page (Bangla DOM pasted on 2026-11-30) ---------- */
 
-  const SGB_REF = parse(window.SHIVAS_BLOG_REFERENCE);
+  const SGB_REF = parseRef(window.SHIVAS_BLOG_REFERENCE);
 
   test("Shivas Global Blog Page vs supplied DOM: identical (article, sections, numbered parts in Bangla digits, small headings, FAQ, sidebar)", async (assert) => {
     const { out, body } = await shivas(window.shivasBlogInput(SGB_REF), "blog-page");
@@ -6254,7 +6313,7 @@
       '<p>Call for details</p><p><a href="javascript:alert(1)" onclick="x()">bad</a></p>', "blog-page");
 
     assert.equal(body.firstElementChild.className, "padding-top-bottom-blog");
-    assert.equal(body.querySelector("article img").getAttribute("src"), "/images/mobile-accessories-market.jpg");
+    assert.equal(body.querySelector("article img").getAttribute("src"), "/images/mobile-accessories-market.webp");
     assert.ok(body.querySelector("article p + picture + p"), "picture after the first paragraph");
     assert.equal([...body.querySelectorAll(".digit-style")].map((s) => s.textContent).join(","), "01,02");
     assert.includes(out.html, "Call for Wholesale Price: ##phone##");
@@ -6274,7 +6333,7 @@
   /* ---------- GTM Consultancy Inner Page (DOM pasted on 2026-11-30) ---------- */
 
   const GT = "gtmconsultancybd-com";
-  const GTI_REF = parse(window.GTM_INNER_REFERENCE);
+  const GTI_REF = parseRef(window.GTM_INNER_REFERENCE);
 
   async function gtm(html = window.gtmInnerInput(GTI_REF), mode = "inner-page") {
     await CLC.siteLoader.ensureSiteLoaded(GT, "..");
@@ -6308,14 +6367,14 @@
     assert.ok(out.html.endsWith("</section>\n##related-widgets##"));
   });
 
-  test("GTM Consultancy Inner Page: defaults (hero image right .jpg, button, slug images, sides and backgrounds in turn), phone button, unsafe input", async (assert) => {
+  test("GTM Consultancy Inner Page: defaults (hero image right .webp, button, slug images, sides and backgrounds in turn), phone button, unsafe input", async (assert) => {
     const { out, body } = await gtm("<h1>Advisory</h1><p>a</p><h2>One</h2><p>b</p><h2>Two</h2><p>c</p><h2>Three</h2><p>Full width</p><p>Call for details</p>" +
       '<h2>Bad</h2><p><a href="javascript:alert(1)" onclick="x()">bad</a></p>');
     const [one, two, three] = body.querySelectorAll("section");
 
     assert.ok(body.querySelector("article .col-lg-6.mb-5:not(.order-lg-last) > h1.theme-heading"), "hero: image right");
     assert.equal(norm(body.querySelector("article a")), norm('<a href="/about-us/contact-us" class="theme-btn mt-4" rel="nofollow"><span class="icon"></span><span class="btn-text">Book a Consultation</span></a>'));
-    assert.equal(body.querySelector("article img").getAttribute("src"), "/images/advisory.jpg");
+    assert.equal(body.querySelector("article img").getAttribute("src"), "/images/advisory.webp");
     assert.equal([one, two, three].map((s) => s.className).join("|"), "padding-top-bottom digital-sec|padding-top-bottom|padding-top-bottom bg-offer");
     assert.ok(one.querySelector(".col-lg-6.order-lg-last"), "first image row: image left");
     assert.equal(norm(three.querySelector("a")), norm('<a href="tel:##phonecode##" class="theme-btn mt-4" rel="nofollow"><span class="icon"></span><span class="btn-text">Talk to an Advisor: ##phone##</span></a>'));
@@ -6333,7 +6392,7 @@
 
   /* ---------- GTM Consultancy Blog Page (DOM pasted on 2026-11-30) ---------- */
 
-  const GTB_REF = parse(window.GTM_BLOG_REFERENCE);
+  const GTB_REF = parseRef(window.GTM_BLOG_REFERENCE);
 
   test("GTM Consultancy Blog Page vs supplied DOM: identical (article, sections with subsections, tables, note, pictures, FAQ, sidebar)", async (assert) => {
     const { out, body } = await gtm(window.gtmBlogInput(GTB_REF), "blog-page");
@@ -6348,12 +6407,12 @@
     assert.ok(out.html.endsWith("</div>\n##related-widgets##"));
   });
 
-  test("GTM Consultancy Blog Page: defaults (article picture .jpg, button, sidebar), headings as their own sections, unsafe input", async (assert) => {
+  test("GTM Consultancy Blog Page: defaults (article picture .webp, button, sidebar), headings as their own sections, unsafe input", async (assert) => {
     const { out, body } = await gtm("<h1>Company setup</h1><p>a</p><p>b</p><p>c</p><h2>One</h2><p>d</p><h3>Two</h3><p>e</p>" +
       '<p><a href="javascript:alert(1)" onclick="x()">bad</a></p>', "blog-page");
     const article = body.querySelector("article");
 
-    assert.equal(article.querySelector("img").getAttribute("src"), "/images/company-setup.jpg");
+    assert.equal(article.querySelector("img").getAttribute("src"), "/images/company-setup.webp");
     assert.equal(article.querySelector("img").getAttribute("fetchpriority"), "high");
     assert.ok(article.querySelector("p:nth-of-type(2) + picture"), "after the first two paragraphs");
     assert.equal(article.querySelector("a .btn-text").textContent, "Get A Compliance Support");
@@ -6376,7 +6435,7 @@
   /* ---------- Dr. Salahuddin Blog Page (DOM pasted on 2026-11-30) ---------- */
 
   const DSA = "drsalahuddin-com";
-  const DSA_REF = parse(window.SALAHUDDIN_BLOG_REFERENCE);
+  const DSA_REF = parseRef(window.SALAHUDDIN_BLOG_REFERENCE);
 
   async function salahuddin(html = window.salahuddinBlogInput(DSA_REF), mode = "blog-page") {
     await CLC.siteLoader.ensureSiteLoaded(DSA, "..");
@@ -6411,13 +6470,13 @@
     assert.ok(out.html.endsWith("</div>\n##related-widgets##"));
   });
 
-  test("Dr. Salahuddin Blog Page: defaults (article picture .jpg, phone button), heading highlights, unsafe input", async (assert) => {
+  test("Dr. Salahuddin Blog Page: defaults (article picture .webp, phone button), heading highlights, unsafe input", async (assert) => {
     const { out, body } = await salahuddin("<h1><b>Child fever:</b> causes</h1><p>a</p><p>b</p><p>c</p><h2>Signs</h2><p>d</p>" +
       '<p><a href="javascript:alert(1)" onclick="x()">bad</a></p>');
     const article = body.querySelector("article");
 
     assert.equal(article.querySelector("h1").innerHTML, '<span class="secondary-color">Child fever:</span> causes');
-    assert.equal(article.querySelector("img").getAttribute("src"), "/images/child-fever-causes.jpg");
+    assert.equal(article.querySelector("img").getAttribute("src"), "/images/child-fever-causes.webp");
     assert.ok(article.querySelector("p:nth-of-type(2) + picture"), "after the first two paragraphs");
     assert.equal(norm(article.querySelector("a.main-btn")), norm('<a href="tel:##phone##" class="main-btn white d-inline-block mt-4" rel="nofollow">Consult with Doctor</a>'), "after a paragraph: mt-4");
     assert.includes(out.html, "##disclaimer-en##</div>");
@@ -6435,7 +6494,7 @@
 
   /* ---------- Dr. Salahuddin Inner Page (DOM pasted on 2026-11-30) ---------- */
 
-  const DSAI_REF = parse(window.SALAHUDDIN_INNER_REFERENCE);
+  const DSAI_REF = parseRef(window.SALAHUDDIN_INNER_REFERENCE);
 
   test("Dr. Salahuddin Inner Page vs supplied DOM: every part identical (hero, info boxes, image rows, full width, ##common-cta-section##, FAQ)", async (assert) => {
     const { out, body } = await salahuddin(window.salahuddinInnerInput(DSAI_REF), "inner-page");
@@ -6475,7 +6534,7 @@
   /* ---------- N Biswas Group Inner Page (abit: service/poultry-farm.html) ---------- */
 
   const NB = "nbiswasgroup-com";
-  const NBI_REF = parse(window.NBISWAS_INNER_REFERENCE);
+  const NBI_REF = parseRef(window.NBISWAS_INNER_REFERENCE);
 
   async function nbiswas(html = window.nbiswasInnerInput(NBI_REF), mode = "inner-page") {
     await CLC.siteLoader.ensureSiteLoaded(NB, "..");
@@ -6509,7 +6568,7 @@
     assert.ok(out.html.endsWith("</section>\n##related-widgets##"));
   });
 
-  test("N Biswas Group Inner Page: defaults (banner from the H1, hero image right .jpg, button, slug images, sides in turn), phone button, unsafe input", async (assert) => {
+  test("N Biswas Group Inner Page: defaults (banner from the H1, hero image right .webp, button, slug images, sides in turn), phone button, unsafe input", async (assert) => {
     const { out, body } = await nbiswas("<h1>Shed roofing</h1><p>a</p><h2>One</h2><p>b</p><h2>Two</h2><p>c</p><h2>Three</h2><p>Full width</p><p>Call for details</p>" +
       '<h2>Bad</h2><p><a href="javascript:alert(1)" onclick="x()">bad</a></p>');
     const [one, two, three] = body.querySelectorAll("section");
@@ -6518,7 +6577,7 @@
     assert.equal(body.querySelector(".banner-heading").textContent, "Shed roofing");
     assert.ok(body.querySelector("article .col-lg-6.mb-5:not(.order-lg-last) > h1.theme-heading"), "hero: image right");
     assert.equal(norm(body.querySelector("article a")), norm('<a href="/about-us/contact-us" class="btn common-btn mt-4" rel="nofollow">Get A Free Quote</a>'));
-    assert.equal(body.querySelector("article img").getAttribute("src"), "/images/shed-roofing.jpg");
+    assert.equal(body.querySelector("article img").getAttribute("src"), "/images/shed-roofing.webp");
     assert.ok(one.querySelector(".col-lg-6.order-lg-last"), "first image row: image left");
     assert.ok(!two.querySelector(".order-lg-last"), "second image row: image right");
     assert.equal(two.querySelector("img").getAttribute("src"), "/images/two.webp");
@@ -6537,7 +6596,7 @@
 
   /* ---------- N Biswas Group Blog Page (abit: blog/upvc-roof-sheet-price.html) ---------- */
 
-  const NBB_REF = parse(window.NBISWAS_BLOG_REFERENCE);
+  const NBB_REF = parseRef(window.NBISWAS_BLOG_REFERENCE);
 
   test("N Biswas Group Blog Page vs source DOM: identical (article, sections, types cards, table, picture, CTA, FAQ, sidebar)", async (assert) => {
     const { out, body } = await nbiswas(window.nbiswasBlogInput(NBB_REF), "blog-page");
@@ -6552,12 +6611,12 @@
     assert.ok(out.html.endsWith("</div>\n##related-widgets##"));
   });
 
-  test("N Biswas Group Blog Page: defaults (article picture .jpg, phone button, sidebar), unsafe input", async (assert) => {
+  test("N Biswas Group Blog Page: defaults (article picture .webp, phone button, sidebar), unsafe input", async (assert) => {
     const { out, body } = await nbiswas("<h1>Roof sheet</h1><p>a</p><p>b</p><h2>One</h2><p>d</p><h3>Two</h3><p>e</p>" +
       '<p><a href="javascript:alert(1)" onclick="x()">bad</a></p>', "blog-page");
     const article = body.querySelector("article");
 
-    assert.equal(article.querySelector("img").getAttribute("src"), "/images/roof-sheet.jpg");
+    assert.equal(article.querySelector("img").getAttribute("src"), "/images/roof-sheet.webp");
     assert.ok(article.querySelector("p + picture.d-block.mb-4 + p"), "after the first paragraph");
     assert.equal(norm(article.querySelector("a.common-btn")), norm('<a href="tel:##phone##" class="btn common-btn mt-3" rel="nofollow">Talk to a Consultant: ##phone##</a>'));
     assert.equal(body.querySelectorAll("section").length, 2);
@@ -6579,7 +6638,7 @@
   /* ---------- Conspert Inner Page (abit: service/house-renovation.html) ---------- */
 
   const CP = "conspert-com";
-  const CPI_REF = parse(window.CONSPERT_INNER_REFERENCE);
+  const CPI_REF = parseRef(window.CONSPERT_INNER_REFERENCE);
 
   async function conspert(html = window.conspertInnerInput(CPI_REF), mode = "inner-page") {
     await CLC.siteLoader.ensureSiteLoaded(CP, "..");
@@ -6613,7 +6672,7 @@
     assert.ok(out.html.endsWith("</section>\n##related-widgets##"));
   });
 
-  test("Conspert Inner Page: defaults (hero image right .jpg, button, plain sections without an image, backgrounds), phone button, card margins, unsafe input", async (assert) => {
+  test("Conspert Inner Page: defaults (hero image right .webp, button, plain sections without an image, backgrounds), phone button, card margins, unsafe input", async (assert) => {
     const { out, body } = await conspert("<h1>Office fit-out</h1><p>a</p><h2>One</h2><p>Image: one</p><p>b</p><h2>Two</h2><p>c</p><p>Call for details</p>" +
       "<h2>Cards</h2><p>Cards:</p><h3>A</h3><p>x</p><h3>B</h3><p>y</p><h3>C</h3><p>z</p><h3>D</h3><p>w</p><p>End cards</p>" +
       '<h2>Bad</h2><p><a href="javascript:alert(1)" onclick="x()">bad</a></p>');
@@ -6621,7 +6680,7 @@
 
     assert.ok(body.querySelector("article .col-lg-6.mb-5:not(.order-lg-last) > h1"), "hero: image right");
     assert.equal(norm(body.querySelector("article a")), norm('<a href="/about-us/contact-us" class="primary-btn mt-4" rel="nofollow">Book a Site Inspection <span><i class="fa-solid fa-envelopes"></i></span></a>'));
-    assert.equal(body.querySelector("article img").getAttribute("src"), "/images/office-fit-out.jpg");
+    assert.equal(body.querySelector("article img").getAttribute("src"), "/images/office-fit-out.webp");
     assert.equal([one, two, cards].map((s) => s.className).join("|"), "padding-top-bottom bg-blue|padding-top-bottom|padding-top-bottom bg-blue");
     assert.ok(one.querySelector(".col-lg-6.order-lg-last"), "first image row: image left");
     assert.equal(one.querySelector("img").getAttribute("src"), "/images/one.webp");
@@ -6645,7 +6704,7 @@
   /* ---------- Quick Knock Pest Control Inner Page (abit: service/commercial-pest-control.html) ---------- */
 
   const PB = "pestcontrolbd-com";
-  const PBI_REF = parse(window.PESTCONTROLBD_INNER_REFERENCE);
+  const PBI_REF = parseRef(window.PESTCONTROLBD_INNER_REFERENCE);
 
   async function pestbd(html = window.pestcontrolbdInnerInput(PBI_REF), mode = "inner-page") {
     await CLC.siteLoader.ensureSiteLoaded(PB, "..");
@@ -6709,7 +6768,7 @@
   /* ---------- Pest N Control Inner Page (abit: service/bedbug.html) ---------- */
 
   const PN = "pestncontrol-com";
-  const PNI_REF = parse(window.PESTNCONTROL_INNER_REFERENCE);
+  const PNI_REF = parseRef(window.PESTNCONTROL_INNER_REFERENCE);
 
   async function pestn(html = window.pestncontrolInnerInput(PNI_REF), mode = "inner-page") {
     await CLC.siteLoader.ensureSiteLoaded(PN, "..");
@@ -6743,7 +6802,7 @@
     assert.ok(out.html.endsWith("</section>\n##related-widgets##"));
   });
 
-  test("pestncontrol.com Inner Page: defaults (hero image right .jpg, phone button, image rows left, plain sections), unsafe input", async (assert) => {
+  test("pestncontrol.com Inner Page: defaults (hero image right .webp, phone button, image rows left, plain sections), unsafe input", async (assert) => {
     const { out, body } = await pestn("<h1>Rat <b>control</b></h1><p>a</p><h2>One</h2><p>Image: one</p><p>b</p><h2>Two</h2><p>c</p><p>Call: Call Now</p>" +
       '<h2>Bad</h2><p><a href="javascript:alert(1)" onclick="x()">bad</a></p>');
     const [one, two] = body.querySelectorAll("section");
@@ -6751,7 +6810,7 @@
     assert.equal(norm(body.querySelector("h1")), norm('<h1 class="f-40">Rat <span class="site-color">control</span></h1>'));
     assert.ok(body.querySelector("article .col-lg-6.mb-5:not(.order-lg-last) > h1"), "hero: image right");
     assert.equal(norm(body.querySelector("article a")), norm('<a href="tel:##phonecode##" class="theme-btn mt-4" rel="nofollow">Get a Quote ##phone##</a>'));
-    assert.equal(body.querySelector("article img").getAttribute("src"), "/images/rat-control.jpg");
+    assert.equal(body.querySelector("article img").getAttribute("src"), "/images/rat-control.webp");
     assert.equal([one, two].map((s) => s.className).join("|"), "padding-top-bottom pcs-bg|padding-top-bottom");
     assert.ok(one.querySelector(".col-lg-6.order-lg-last"), "image row: image left");
     assert.ok(!two.querySelector("picture"), "no image: plain");
@@ -6771,7 +6830,7 @@
   /* ---------- AB Power Inner Page (abit: service and solution/switchgear-installation.html) ---------- */
 
   const AB = "abpowerbd-com";
-  const ABI_REF = parse(window.ABPOWER_INNER_REFERENCE);
+  const ABI_REF = parseRef(window.ABPOWER_INNER_REFERENCE);
 
   async function abpower(html = window.abpowerInnerInput(ABI_REF), mode = "inner-page") {
     await CLC.siteLoader.ensureSiteLoaded(AB, "..");
@@ -6806,14 +6865,14 @@
     assert.ok(out.html.endsWith("</section>\n##related-widgets##"));
   });
 
-  test("AB Power Inner Page: defaults (hero image right .jpg, button, image rows in turn, plain sections), Call line, unsafe input", async (assert) => {
+  test("AB Power Inner Page: defaults (hero image right .webp, button, image rows in turn, plain sections), Call line, unsafe input", async (assert) => {
     const { out, body } = await abpower("<h1>Panel work</h1><p>a</p><h2>One</h2><p>Image: one</p><p>b</p><h2>Two</h2><p>c</p><p>Call: Call Now</p>" +
       '<h2>Three</h2><p>Image: three</p><p>d</p><h2>Bad</h2><p><a href="javascript:alert(1)" onclick="x()">bad</a></p>');
     const [one, two, three] = body.querySelectorAll("section");
 
     assert.ok(body.querySelector("article .col-lg-6.mb-5:not(.order-lg-last) > h1.common-heading"), "hero: image right");
     assert.equal(norm(body.querySelector("article a")), norm('<a href="/about-us/contact-us" class="btn common-btn mt-4" rel="nofollow">Get a Free Quote</a>'));
-    assert.equal(body.querySelector("article img").getAttribute("src"), "/images/panel-work.jpg");
+    assert.equal(body.querySelector("article img").getAttribute("src"), "/images/panel-work.webp");
     assert.ok(one.querySelector(".col-lg-6.order-lg-last"), "first image row: image left");
     assert.ok(!two.querySelector("picture"), "no image: plain");
     assert.ok(!three.querySelector(".order-lg-last"), "second image row: image right");
@@ -6832,7 +6891,7 @@
 
   /* ---------- AB Power Blog Page (abit: blog/solar-panel-price-bangla.html) ---------- */
 
-  const ABB_REF = parse(window.ABPOWER_BLOG_REFERENCE);
+  const ABB_REF = parseRef(window.ABPOWER_BLOG_REFERENCE);
 
   test("AB Power Blog Page vs source DOM: identical (article, solar cards, note, table, pictures, CTA, FAQ, Bangla sidebar)", async (assert) => {
     const { out, body } = await abpower(window.abpowerBlogInput(ABB_REF), "blog-page");
@@ -6878,7 +6937,7 @@
   /* ---------- Eco Sphere Inner Page + Blog Page (pasted by the user on 2026-12-01) ---------- */
 
   const ES = "ecosphereasia-com";
-  const ESI_REF = parse(window.ECOSPHERE_INNER_REFERENCE);
+  const ESI_REF = parseRef(window.ECOSPHERE_INNER_REFERENCE);
 
   async function eco(html = window.ecosphereInnerInput(ESI_REF), mode = "inner-page") {
     await CLC.siteLoader.ensureSiteLoaded(ES, "..");
@@ -6912,14 +6971,14 @@
     assert.ok(out.html.endsWith("</section>\n##related-widgets##"));
   });
 
-  test("Eco Sphere Inner Page: defaults (hero image right .jpg, button, backgrounds, plain sections), phone button mt-4, unsafe input", async (assert) => {
+  test("Eco Sphere Inner Page: defaults (hero image right .webp, button, backgrounds, plain sections), phone button mt-4, unsafe input", async (assert) => {
     const { out, body } = await eco("<h1>ESG reporting</h1><p>a</p><h2>One</h2><p>Image: one</p><p>b</p><h2>Two</h2><p>c</p><p>Call for details</p>" +
       '<h2>Bad</h2><p><a href="javascript:alert(1)" onclick="x()">bad</a></p>');
     const [one, two] = body.querySelectorAll("section");
 
     assert.ok(body.querySelector("article .col-lg-6.mb-5:not(.order-lg-last) > h1"), "hero: image right");
     assert.equal(norm(body.querySelector("article a")), norm('<a class="theme-btn mt-4" href="/about-us/contact-us" rel="nofollow"><span>Contact for Consultation</span></a>'));
-    assert.equal(body.querySelector("article img").getAttribute("src"), "/images/esg-reporting.jpg");
+    assert.equal(body.querySelector("article img").getAttribute("src"), "/images/esg-reporting.webp");
     assert.equal([one, two].map((s) => s.className).join("|"), "padding-top-bottom bg-color|padding-top-bottom");
     assert.ok(one.querySelector(".col-lg-6.order-lg-last"), "first image row: image left");
     assert.ok(!two.querySelector("picture"), "no image: plain");
@@ -6936,7 +6995,7 @@
     assert.equal(canon(body.firstElementChild), canon(faq));
   });
 
-  const ESB_REF = parse(window.ECOSPHERE_BLOG_REFERENCE);
+  const ESB_REF = parseRef(window.ECOSPHERE_BLOG_REFERENCE);
 
   test("Eco Sphere Blog Page vs source DOM: identical but for bold inside links (article, pictures, table, notes, subsections, small heading, CTA, FAQ, sidebar)", async (assert) => {
     const { out, body } = await eco(window.ecosphereBlogInput(ESB_REF), "blog-page");
@@ -6951,13 +7010,13 @@
     assert.ok(out.html.endsWith("</div>\n##related-widgets##"));
   });
 
-  test("Eco Sphere Blog Page: defaults (article .jpg picture, button, CTA phone, sidebar), Note line, external links, unsafe input", async (assert) => {
+  test("Eco Sphere Blog Page: defaults (article .webp picture, button, CTA phone, sidebar), Note line, external links, unsafe input", async (assert) => {
     const { out, body } = await eco('<h1>ESG <b>guide</b></h1><p>a <a href="https://example.com/x">ext</a></p><p>b</p><h2>One</h2><p>Note: check</p><p>Small heading: Sub</p>' +
       '<h3>Talk to us</h3><p>CTA</p><p>text</p><h2>Bad</h2><p><a href="javascript:alert(1)" onclick="x()">bad</a></p><p>Sidebar: Title | Text</p>', "blog-page");
     const article = body.querySelector("article");
     const one = body.querySelector("section");
 
-    assert.equal(article.querySelector("img").getAttribute("src"), "/images/esg-guide.jpg");
+    assert.equal(article.querySelector("img").getAttribute("src"), "/images/esg-guide.webp");
     assert.ok(article.querySelector("p + picture.d-block.mb-4 + p"), "after the first paragraph");
     assert.equal(norm(article.querySelector("p a")), norm('<a href="https://example.com/x" rel="nofollow" target="_blank">ext</a>'));
     assert.equal(norm(article.querySelector("a.theme-btn")), norm('<a href="/about-us/contact-us" class="theme-btn mt-4" rel="nofollow"><span>Contact for Consultation</span></a>'));
@@ -6980,7 +7039,7 @@
   /* ---------- Rongin Interior Inner Page (abit: hospitality/waiting-room.html) ---------- */
 
   const RG = "rongininterior-com";
-  const RGI_REF = parse(window.RONGIN_INNER_REFERENCE);
+  const RGI_REF = parseRef(window.RONGIN_INNER_REFERENCE);
 
   async function rongin(html = window.ronginInnerInput(RGI_REF), mode = "inner-page") {
     await CLC.siteLoader.ensureSiteLoaded(RG, "..");
@@ -7041,7 +7100,7 @@
   /* ---------- Hijaz Hajj Umrah Blog Page (abit: blog/government-vs-private-hajj-package-difference-bangla.html) ---------- */
 
   const HZ = "hijazhajjnumrah-com";
-  const HZB_REF = parse(window.HIJAZ_BLOG_REFERENCE);
+  const HZB_REF = parseRef(window.HIJAZ_BLOG_REFERENCE);
 
   async function hijaz(html = window.hijazBlogInput(HZB_REF), mode = "blog-page") {
     await CLC.siteLoader.ensureSiteLoaded(HZ, "..");
@@ -7076,13 +7135,13 @@
     assert.ok(out.html.endsWith("</div>\n##related-widgets##"));
   });
 
-  test("Hijaz Hajj Blog Page: defaults (article picture .jpg, button, sidebar), numbered English sub-headings, unsafe input", async (assert) => {
+  test("Hijaz Hajj Blog Page: defaults (article picture .webp, button, sidebar), numbered English sub-headings, unsafe input", async (assert) => {
     const { out, body } = await hijaz("<h1>Hajj guide</h1><p>a</p><p>b</p><h2>Steps</h2><p>Numbered:</p><h3>One</h3><p>x</p><h3>Two</h3><p>y</p><p>End numbered</p><p>Call for details</p>" +
       '<h2>Bad</h2><p><a href="javascript:alert(1)" onclick="x()">bad</a></p>');
     const article = body.querySelector("article");
     const steps = body.querySelector("section");
 
-    assert.equal(article.querySelector("img").getAttribute("src"), "/images/hajj-guide.jpg");
+    assert.equal(article.querySelector("img").getAttribute("src"), "/images/hajj-guide.webp");
     assert.ok(article.querySelector("p + picture.d-block.mb-5 + p"), "after the first paragraph");
     assert.equal(norm(article.querySelector(".theme-btn")), norm('<div class="theme-btn mt-3"><a href="/hajj/hajj-pre-registration">প্রি রেজিস্ট্রেশন করুন</a></div>'));
     assert.equal([...steps.querySelectorAll(".digit-style")].map((s) => s.textContent).join(","), "1.,2.");
@@ -7105,7 +7164,7 @@
   /* ---------- Hajj with Aysha Inner Page (abit: umrah/umrah.html) ---------- */
 
   const HA = "hajjwithaysha-com";
-  const HAI_REF = parse(window.AYSHA_INNER_REFERENCE);
+  const HAI_REF = parseRef(window.AYSHA_INNER_REFERENCE);
 
   async function aysha(html = window.ayshaInnerInput(HAI_REF), mode = "inner-page") {
     await CLC.siteLoader.ensureSiteLoaded(HA, "..");
@@ -7169,7 +7228,7 @@
   /* ---------- Sampan Resort Blog Page (abit: blog/dhaka-coxs-bazar-train-service-bn.html) ---------- */
 
   const SP = "sampanresort-com";
-  const SPB_REF = parse(window.SAMPAN_BLOG_REFERENCE);
+  const SPB_REF = parseRef(window.SAMPAN_BLOG_REFERENCE);
 
   async function sampan(html = window.sampanBlogInput(SPB_REF), mode = "blog-page") {
     await CLC.siteLoader.ensureSiteLoaded(SP, "..");
@@ -7232,7 +7291,7 @@
   /* ---------- For a Place to Live Blog Page (abit: blog/smart-home-devices-for-renters.html) ---------- */
 
   const PL = "foraplacetolive-com";
-  const PLB_REF = parse(window.PLACETOLIVE_BLOG_REFERENCE);
+  const PLB_REF = parseRef(window.PLACETOLIVE_BLOG_REFERENCE);
 
   async function placetolive(html = window.placetoliveBlogInput(PLB_REF), mode = "blog-page") {
     await CLC.siteLoader.ensureSiteLoaded(PL, "..");
@@ -7296,8 +7355,8 @@
   /* ---------- CTB Fashion (abit: product/office-bags.html, blog/wholesale-bag-price-bangla.html) ---------- */
 
   const CT = "ctbinfo-com";
-  const CTI_REF = parse(window.CTBINFO_INNER_REFERENCE);
-  const CTB_REF = parse(window.CTBINFO_BLOG_REFERENCE);
+  const CTI_REF = parseRef(window.CTBINFO_INNER_REFERENCE);
+  const CTB_REF = parseRef(window.CTBINFO_BLOG_REFERENCE);
 
   async function ctb(html, mode) {
     await CLC.siteLoader.ensureSiteLoaded(CT, "..");
@@ -7331,13 +7390,13 @@
     assert.ok(out.html.endsWith("</section>\n##product-modal##\n##related-widgets##"));
   });
 
-  test("CTB Fashion Inner Page: defaults (hero .jpg picture, button, card image and button), Call line, nofollow on contact links, unsafe input", async (assert) => {
+  test("CTB Fashion Inner Page: defaults (hero .webp picture, button, card image and button), Call line, nofollow on contact links, unsafe input", async (assert) => {
     const { out, body } = await ctb('<h1>Laptop Bags</h1><p>a</p><h2>Designs</h2><p>Cards:</p><h3>Slim Bag</h3><p>End cards</p><p>Call: Talk to us</p>' +
       '<h2>Bad</h2><p>See <a href="/about-us/contact-us">contact</a> <a href="javascript:alert(1)" onclick="x()">bad</a></p>', "inner-page");
     const [hero, cards, bad] = body.querySelectorAll("section");
 
-    assert.equal(hero.querySelector("img").getAttribute("src"), "/images/laptop-bags.jpg");
-    assert.equal(hero.querySelectorAll("source")[1].getAttribute("srcset"), "/images/laptop-bags.webp");
+    assert.equal(hero.querySelector("img").getAttribute("src"), "/images/laptop-bags.webp");
+    assert.equal(hero.querySelectorAll("source").length, 1, "mobile source only");
     assert.equal(hero.querySelector("p").className, "product-desc");
     assert.equal(norm(hero.querySelector("a.main-btn")), norm('<a href="/about-us/contact-us" class="main-btn" rel="nofollow"><span>Request a Wholesale Quote</span></a>'));
     assert.ok(cards.classList.contains("bg-solid") && !bad.classList.contains("bg-solid"), "every second section is bg-solid");
@@ -7370,13 +7429,13 @@
     assert.ok(out.html.endsWith("</div>\n##related-widgets##"));
   });
 
-  test("CTB Fashion Blog Page: defaults (article .jpg picture, button, sidebar), Note line, Sidebar line, unsafe input", async (assert) => {
+  test("CTB Fashion Blog Page: defaults (article .webp picture, button, sidebar), Note line, Sidebar line, unsafe input", async (assert) => {
     const { out, body } = await ctb('<h1>Bag price</h1><p>a</p><p>b</p><h2>One</h2><p>Note: check</p><p>Call for details</p><p>Sidebar: Title | Text</p>' +
       '<h2>Bad</h2><p><a href="javascript:alert(1)" onclick="x()">bad</a></p>', "blog-page");
     const article = body.querySelector("article");
     const [one] = body.querySelectorAll("section");
 
-    assert.equal(article.querySelector("img").getAttribute("src"), "/images/bag-price.jpg");
+    assert.equal(article.querySelector("img").getAttribute("src"), "/images/bag-price.webp");
     assert.ok(article.querySelector("p + picture.d-block.mb-4 + p"), "after the first paragraph");
     assert.equal(norm(article.querySelector("a")), norm('<a href="/about-us/contact-us" class="main-btn" rel="nofollow"><span>পাইকারি দাম জানুন</span></a>'));
     assert.equal(norm(one.querySelector("blockquote")), norm('<blockquote class="highlighted-note"><strong>নোট:</strong> check</blockquote>'));
@@ -7434,91 +7493,91 @@
 
   test("N Biswas Group Product Card vs Inner Page DOM: the roofing types section identical", async (assert) => {
     sameCardSection(assert, await cardFromInner({
-      site: "nbiswasgroup-com", mode: "product-card", ref: parse(window.NBISWAS_INNER_REFERENCE),
+      site: "nbiswasgroup-com", mode: "product-card", ref: parseRef(window.NBISWAS_INNER_REFERENCE),
       input: (r) => window.nbiswasInnerInput(r), expected: (r) => window.nbiswasInnerExpected(r), pick: sectionWith(".non-profit-organization", 0),
     }), "roofing types");
   });
 
   test("Conspert Service Card vs Inner Page DOM: the services section identical", async (assert) => {
     sameCardSection(assert, await cardFromInner({
-      site: "conspert-com", mode: "service-card", ref: parse(window.CONSPERT_INNER_REFERENCE),
+      site: "conspert-com", mode: "service-card", ref: parseRef(window.CONSPERT_INNER_REFERENCE),
       input: (r) => window.conspertInnerInput(r), expected: (r) => window.conspertInnerExpected(r), pick: sectionWith(".service-card", 0),
     }), "services");
   });
 
   test("Conspert Process Card vs Inner Page DOM: the process section identical", async (assert) => {
     sameCardSection(assert, await cardFromInner({
-      site: "conspert-com", mode: "process-card", ref: parse(window.CONSPERT_INNER_REFERENCE),
+      site: "conspert-com", mode: "process-card", ref: parseRef(window.CONSPERT_INNER_REFERENCE),
       input: (r) => window.conspertInnerInput(r), expected: (r) => window.conspertInnerExpected(r), pick: sectionWith(".process-list", 0),
     }), "process");
   });
 
   test("Pest Control BD Service Card vs Inner Page DOM: the services section identical", async (assert) => {
     sameCardSection(assert, await cardFromInner({
-      site: "pestcontrolbd-com", mode: "service-card", ref: parse(window.PESTCONTROLBD_INNER_REFERENCE),
+      site: "pestcontrolbd-com", mode: "service-card", ref: parseRef(window.PESTCONTROLBD_INNER_REFERENCE),
       input: (r) => window.pestcontrolbdInnerInput(r), expected: (r) => window.pestcontrolbdInnerExpected(r), pick: sectionWith(".single-service", 0),
     }), "services");
   });
 
   test("Pest Control BD Service Card vs Inner Page DOM: the businesses we serve section identical", async (assert) => {
     sameCardSection(assert, await cardFromInner({
-      site: "pestcontrolbd-com", mode: "service-card", ref: parse(window.PESTCONTROLBD_INNER_REFERENCE),
+      site: "pestcontrolbd-com", mode: "service-card", ref: parseRef(window.PESTCONTROLBD_INNER_REFERENCE),
       input: (r) => window.pestcontrolbdInnerInput(r), expected: (r) => window.pestcontrolbdInnerExpected(r), pick: sectionWith(".single-service", 1),
     }), "businesses we serve");
   });
 
   test("Pest N Control Service Card vs Inner Page DOM: the services section identical", async (assert) => {
     sameCardSection(assert, await cardFromInner({
-      site: "pestncontrol-com", mode: "service-card", ref: parse(window.PESTNCONTROL_INNER_REFERENCE),
+      site: "pestncontrol-com", mode: "service-card", ref: parseRef(window.PESTNCONTROL_INNER_REFERENCE),
       input: (r) => window.pestncontrolInnerInput(r), expected: (r) => window.pestncontrolInnerExpected(r), pick: sectionWith(".single-services", 0),
     }), "services");
   });
 
   test("AB Power Service Card vs Inner Page DOM: the services section identical", async (assert) => {
     sameCardSection(assert, await cardFromInner({
-      site: "abpowerbd-com", mode: "service-card", ref: parse(window.ABPOWER_INNER_REFERENCE),
+      site: "abpowerbd-com", mode: "service-card", ref: parseRef(window.ABPOWER_INNER_REFERENCE),
       input: (r) => window.abpowerInnerInput(r), expected: (r) => window.abpowerInnerExpected(r), pick: sectionWith(".common-box", 0),
     }), "services");
   });
 
   test("Eco Sphere Service Card vs Inner Page DOM: the services section identical", async (assert) => {
     sameCardSection(assert, await cardFromInner({
-      site: "ecosphereasia-com", mode: "service-card", ref: parse(window.ECOSPHERE_INNER_REFERENCE),
+      site: "ecosphereasia-com", mode: "service-card", ref: parseRef(window.ECOSPHERE_INNER_REFERENCE),
       input: (r) => window.ecosphereInnerInput(r), expected: (r) => window.ecosphereInnerExpected(r), pick: sectionWith(".single-service-box", 0),
     }), "services");
   });
 
   test("Eco Sphere Step Card vs Inner Page DOM: the steps section identical", async (assert) => {
     sameCardSection(assert, await cardFromInner({
-      site: "ecosphereasia-com", mode: "step-card", ref: parse(window.ECOSPHERE_INNER_REFERENCE),
+      site: "ecosphereasia-com", mode: "step-card", ref: parseRef(window.ECOSPHERE_INNER_REFERENCE),
       input: (r) => window.ecosphereInnerInput(r), expected: (r) => window.ecosphereInnerExpected(r), pick: sectionWith(".steps-box", 0),
     }), "steps");
   });
 
   test("Rongin Interior Service Card vs Inner Page DOM: the design aspects section identical", async (assert) => {
     sameCardSection(assert, await cardFromInner({
-      site: "rongininterior-com", mode: "service-card", ref: parse(window.RONGIN_INNER_REFERENCE),
+      site: "rongininterior-com", mode: "service-card", ref: parseRef(window.RONGIN_INNER_REFERENCE),
       input: (r) => window.ronginInnerInput(r), expected: (r) => window.ronginInnerExpected(r), pick: sectionWith(".service-box", 0),
     }), "design aspects");
   });
 
   test("Hajj with Aysha Service Card vs Inner Page DOM: the services section identical", async (assert) => {
     sameCardSection(assert, await cardFromInner({
-      site: "hajjwithaysha-com", mode: "service-card", ref: parse(window.AYSHA_INNER_REFERENCE),
+      site: "hajjwithaysha-com", mode: "service-card", ref: parseRef(window.AYSHA_INNER_REFERENCE),
       input: (r) => window.ayshaInnerInput(r), expected: (r) => window.ayshaInnerExpected(r), pick: sectionWith(".service-wrapper", 0),
     }), "services");
   });
 
   test("CTB Fashion Product Card vs Inner Page DOM: the bag designs section identical", async (assert) => {
     sameCardSection(assert, await cardFromInner({
-      site: "ctbinfo-com", mode: "product-card", ref: parse(window.CTBINFO_INNER_REFERENCE),
+      site: "ctbinfo-com", mode: "product-card", ref: parseRef(window.CTBINFO_INNER_REFERENCE),
       input: (r) => window.ctbinfoInnerInput(r), expected: (r) => window.ctbinfoInnerExpected(r), pick: sectionWith(".bag-card", 0),
     }), "bag designs");
   });
 
   test("CTB Fashion Process Card vs Inner Page DOM: the manufacturing process section identical", async (assert) => {
     sameCardSection(assert, await cardFromInner({
-      site: "ctbinfo-com", mode: "process-card", ref: parse(window.CTBINFO_INNER_REFERENCE),
+      site: "ctbinfo-com", mode: "process-card", ref: parseRef(window.CTBINFO_INNER_REFERENCE),
       input: (r) => window.ctbinfoInnerInput(r), expected: (r) => window.ctbinfoInnerExpected(r), pick: sectionWith(".row.g-4", 0),
     }), "manufacturing process");
   });
@@ -7538,7 +7597,7 @@
 
   /* Concept Excellence */
 
-  const CE_CARD = { site: "conceptexcellence-com", ref: parse(window.CONCEPT_INNER_REFERENCE), input: (r) => window.conceptInnerInput(r), expected: (r) => window.conceptInnerExpected(r) };
+  const CE_CARD = { site: "conceptexcellence-com", ref: parseRef(window.CONCEPT_INNER_REFERENCE), input: (r) => window.conceptInnerInput(r), expected: (r) => window.conceptInnerExpected(r) };
 
   test("Concept Excellence Service Card vs Inner Page DOM: the 3-card section identical", async (assert) => {
     sameCardSection(assert, await cardFromInner({ ...CE_CARD, mode: "service-card", pick: sectionWith(".service-card") }), "service cards");
@@ -7576,7 +7635,7 @@
 
   test("CSRM Common Card vs Inner Page DOM: the rebar grades section identical", async (assert) => {
     sameCardSection(assert, await cardFromInner({
-      site: "csrm-com-bd", mode: "common-card", ref: parse(window.CSRM_INNER_REFERENCE),
+      site: "csrm-com-bd", mode: "common-card", ref: parseRef(window.CSRM_INNER_REFERENCE),
       input: (r) => window.csrmInnerInput(r), expected: (r) => window.csrmInnerExpected(r), pick: sectionWith(".common-feature"),
     }), "common cards");
   });
@@ -7598,7 +7657,7 @@
 
   test("Optimal Interior Product Card vs Inner Page DOM: the turf styles section identical", async (assert) => {
     sameCardSection(assert, await cardFromInner({
-      site: "optimalinterior-com", mode: "product-card", ref: parse(window.OPTIMAL_INNER_REFERENCE),
+      site: "optimalinterior-com", mode: "product-card", ref: parseRef(window.OPTIMAL_INNER_REFERENCE),
       input: optimalProductInput, expected: (r) => window.optimalInnerExpected(r), pick: sectionWith(".product-grid"),
     }), "products");
   });
@@ -7607,7 +7666,7 @@
 
   test("Property Chai Service Card vs Inner Page DOM: the plot sizes section identical", async (assert) => {
     sameCardSection(assert, await cardFromInner({
-      site: "propertychai-com", mode: "service-card", ref: parse(window.PROPERTYCHAI_INNER_REFERENCE),
+      site: "propertychai-com", mode: "service-card", ref: parseRef(window.PROPERTYCHAI_INNER_REFERENCE),
       input: (r) => window.propertychaiInnerInput(r),
       expected: (r) => window.propertychaiInnerExpected(r, CLC.registry.getSite("propertychai-com").innerPage),
       pick: sectionWith(".service-card"),
@@ -7616,7 +7675,7 @@
 
   test("Zihan Tech Service Card vs Inner Page DOM: the equipment section identical", async (assert) => {
     sameCardSection(assert, await cardFromInner({
-      site: "zihantech-com-bd", mode: "service-card", ref: parse(window.ZIHANTECH_INNER_REFERENCE),
+      site: "zihantech-com-bd", mode: "service-card", ref: parseRef(window.ZIHANTECH_INNER_REFERENCE),
       input: (r) => window.zihantechInnerInput(r),
       expected: (r) => window.zihantechInnerExpected(r, CLC.registry.getSite("zihantech-com-bd").innerPage),
       pick: sectionWith(".service-card"),
@@ -7625,7 +7684,7 @@
 
   /* Sangen */
 
-  const SG_CARD = { site: "sangenbd-com", ref: parse(window.SANGEN_INNER_REFERENCE), input: (r) => window.sangenInnerInput(r), expected: (r) => window.sangenInnerExpected(r) };
+  const SG_CARD = { site: "sangenbd-com", ref: parseRef(window.SANGEN_INNER_REFERENCE), input: (r) => window.sangenInnerInput(r), expected: (r) => window.sangenInnerExpected(r) };
 
   test("Sangen Step Card vs Inner Page DOM: the \"Why study in Europe\" step grid identical", async (assert) => {
     sameCardSection(assert, await cardFromInner({ ...SG_CARD, mode: "step-card", pick: sectionWith(".step-card") }), "step cards");
@@ -7638,7 +7697,7 @@
   /* Trendy Furniture, Saif Hajj Umrah */
 
   const TF_CARD = {
-    site: "trendyfurnitureltd-com", ref: parse(window.TRENDY_INNER_REFERENCE), input: (r) => window.trendyInnerInput(r),
+    site: "trendyfurnitureltd-com", ref: parseRef(window.TRENDY_INNER_REFERENCE), input: (r) => window.trendyInnerInput(r),
     expected: (r) => window.trendyInnerExpected(r, CLC.registry.getSite("trendyfurnitureltd-com").innerPage),
   };
 
@@ -7652,20 +7711,20 @@
 
   test("Saif Hajj Umrah Process Card vs Inner Page DOM: the pre-registration steps section identical (no image, as supplied)", async (assert) => {
     sameCardSection(assert, await cardFromInner({
-      site: "saifhajjumrahtravels-com", mode: "process-card", ref: parse(window.SAIF_INNER_REFERENCE),
+      site: "saifhajjumrahtravels-com", mode: "process-card", ref: parseRef(window.SAIF_INNER_REFERENCE),
       input: (r) => window.saifInnerInput(r), pick: sectionWith(".process-list"),
     }), "process steps");
   });
 
   test("Dr. Tariq Service Card vs Inner Page DOM: the \"Common conditions\" .service-box section identical", async (assert) => {
     sameCardSection(assert, await cardFromInner({
-      site: "drtariqakhtarkhan-com", mode: "service-card", ref: parse(window.DRTARIQ_INNER_REFERENCE),
+      site: "drtariqakhtarkhan-com", mode: "service-card", ref: parseRef(window.DRTARIQ_INNER_REFERENCE),
       input: (r) => window.drtariqInnerInput(r), expected: (r) => window.drtariqInnerExpected(r), pick: sectionWith(".service-box"),
     }), "service boxes");
   });
 
   test("Dr. Tariq UL / OL from the Inner Page DOM: ul.check-item.mt-4 (standard UL rules), one ol.check-item.mt-4 per list", async (assert) => {
-    const lists = [...parse(window.DRTARIQ_INNER_REFERENCE).querySelectorAll("ul.check-item")];
+    const lists = [...parseRef(window.DRTARIQ_INNER_REFERENCE).querySelectorAll("ul.check-item")];
     const html = lists.slice(0, 2).map((ul) => `<ul>${ul.innerHTML}</ul>`).join("<p>between</p>");
     const items = lists.slice(0, 2).flatMap((ul) => [...ul.children].map((li) => li.innerHTML.trim()));
     const ul = parse((await drtariq(html, "ul")).out.html);
@@ -7679,7 +7738,7 @@
   });
 
   test("Dr. Tariq Table vs the pasted table DOM: identical (thead.bg-primary.text-white, bold cells kept); a blank line between tables", async (assert) => {
-    const tables = [...parse(window.DRTARIQ_BLOG_REFERENCE).querySelectorAll(".table-responsive")];
+    const tables = [...parseRef(window.DRTARIQ_BLOG_REFERENCE).querySelectorAll(".table-responsive")];
     const html = tables.map((t) => t.querySelector("table").outerHTML).join("<p>between</p>");
     const { out, body } = await drtariq(html, "table");
 

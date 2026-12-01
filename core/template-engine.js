@@ -171,7 +171,10 @@
     }
 
     try {
-      return result(true, render({ site: siteId, mode: modeId, content }), "Generated ✓");
+      const html = render({ site: siteId, mode: modeId, content });
+
+      // Page modes: the first section's picture without the .jpg version (core/picture-format.js).
+      return result(true, mode.group === "page" ? CLC.pictures.webpOnly(html) : html, "Generated ✓");
     } catch (error) {
       console.error(error);
 

@@ -74,6 +74,7 @@ core/                      shared by every website, contains no website markup
   list-table-renderers.js  the one shared UL / OL / Table renderer (all websites, all templates)
   faq-sections.js          finds FAQ heading + questions in sections (no markup)
   card-sections.js         splits a card section: heading + intro, cards, what follows (no markup)
+  picture-format.js        Page modes: the first section's picture without the .jpg version
   faq-renderer.js          shared FAQ accordion renderer (.faq-box / .faq-title / .faq-body), classes from website config
   site-registry.js         website / template / partials registry
   site-loader.js           loads a website's files on demand
@@ -139,6 +140,17 @@ tests/                     automated tests (see below)
 ```
 editor HTML ──parser──▶ raw sections ──grouper (mode decides)──▶ sections
           ──normalizer──▶ content ──engine──▶ sites/<site>/templates/<mode>.js ──▶ HTML
+```
+
+For every Page mode (Inner Page, Blog Page, …) the engine then applies one
+site-wide rule (`core/picture-format.js`): the output's first picture drops its
+`.jpg` version, leaving the mobile `-sm.webp` source and a `.webp` image:
+
+```html
+<picture>
+    <source media="(max-width: 440px)" srcset="/images/slug-sm.webp">
+    <img src="/images/slug.webp" alt="…" width="690" height="450">
+</picture>
 ```
 
 Templates receive normalized `content` and a `ctx` object:
