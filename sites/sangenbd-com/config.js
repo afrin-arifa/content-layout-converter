@@ -82,6 +82,18 @@ CLC.registry.registerSite({
   // this site's no-image layout.
   sectionImageOff: { "inner-page": "Full width" },
 
+  // The card designs the app offers per section ("Section layout"), each one this site's own
+  // Inner Page group (its sub-headings become the cards).
+  sectionLayouts: {
+    "inner-page": [
+      { id: "cards", label: "Common cards", open: "Cards:", close: "End cards" },
+      { id: "steps", label: "Step cards", open: "Steps:", close: "End steps" },
+      { id: "destinations", label: "Destination cards", open: "Destinations:", close: "End destinations" },
+      { id: "stories", label: "Story cards", open: "Stories:", close: "End stories" },
+      { id: "subjects", label: "Subject list", open: "Subjects:", close: "End subjects" },
+    ],
+  },
+
   parsing: {
     "inner-page": { keepRepeatedText: true, keepImages: true },
     "step-card": { keepRepeatedText: true, keepImages: true },

@@ -58,6 +58,14 @@ CLC.registry.registerSite({
   // A section left without an image in the app (core/section-images.js) gets this line.
   sectionImageOff: { "inner-page": "Full width", "blog-page": "Full width" },
 
+  // The card designs the app offers per section ("Section layout"), each one this site's own
+  // Inner Page group (its sub-headings become the cards).
+  sectionLayouts: {
+    "inner-page": [
+      { id: "cards", label: "Common cards", open: "Cards:", close: "End cards" },
+    ],
+  },
+
   parsing: {
     "inner-page": { keepRepeatedText: true, keepImages: true },
     "common-card": { keepRepeatedText: true, keepImages: true },

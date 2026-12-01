@@ -54,14 +54,23 @@
     q("#editor").innerHTML = html;
   }
 
-  /* The Section images list for the editor's content (as after typing), then every section ticked. */
+  /* The Section layout list for the editor's content (as after typing), then every section set to "Image". */
   async function tickAllImages() {
     q("#editor").dispatchEvent(new win.Event("input"));
     await wait(400);
-    q("#imageList").querySelectorAll("input:not(:checked):not(:disabled)").forEach((box) => {
-      box.checked = true;
-      box.dispatchEvent(new win.Event("change"));
-    });
+
+    for (;;) {
+      const select = [...q("#imageList").querySelectorAll("select")].find((el) => el.value === "none");
+
+      if (!select) {
+        break;
+      }
+
+      select.value = "image";
+      select.dispatchEvent(new win.Event("change"));
+      await wait(10);
+    }
+
     await wait(30);
   }
 
@@ -458,40 +467,53 @@
     assert.equal(trigger.querySelector(".g-site-name").textContent, "ecosphereasia.com.my", "a change on the select updates the button");
   });
 
-  test("Section images: one checkbox per section (first locked, cards and FAQ not listed), SEO names, unticked -> no image", async (assert) => {
+  test("Section layout: full width on top; a design per section (no image / image / left / right / card designs); cards indented", async (assert) => {
     await selectSite("ecosphereasia-com-my");
-    await until(() => win.CLC.registry.isLoaded("ecosphereasia-com-my"), "ecosphereasia-com to load");
+    await until(() => win.CLC.registry.isLoaded("ecosphereasia-com-my"), "ecosphereasia-com-my to load");
     await choose("page", "inner-page");
     setContent("<h1>Best roofing sheet for poultry farms in Bangladesh</h1><p>hero text</p><h2>Why choose our team for the project?</h2><p>second text</p>" +
-      "<h2>Our services</h2><p>intro</p><p>Cards:</p><h3>Alpha</h3><p>a</p><h3>Beta</h3><p>b</p><p>End cards</p><h2>FAQs about roofing</h2><h3>Is it good?</h3><p>Yes.</p>");
+      "<h2>Our services</h2><p>intro</p><h3>Alpha</h3><p>a</p><h3>Beta</h3><p>b</p><h2>FAQs about roofing</h2><h3>Is it good?</h3><p>Yes.</p>");
     q("#editor").dispatchEvent(new win.Event("input"));
     await wait(400);
 
-    const rows = [...q("#imageList").querySelectorAll("label")];
+    const panel = q("#imagePanel");
+    const rows = () => [...q("#imageList").querySelectorAll(".g-image-row")];
+    const select = (title) => rows().find((row) => row.textContent.includes(title)).querySelector("select");
 
-    assert.ok(!q("#imagePanel").hidden, "panel shown");
-    assert.equal(rows.map((row) => row.textContent.replace(/\s+/g, " ").trim()).join(" | "),
-      "h1Best roofing sheet for poultry farms in Bangladeshbest-roofing-sheet-poultry-farms-bangladesh.webp | h2Why choose our team for the project?choose-team-project.webp");
-    assert.ok(rows[0].querySelector("input").checked && rows[0].querySelector("input").disabled, "first: always on");
-    assert.ok(!rows[1].querySelector("input").checked, "others: off by default");
+    assert.ok(!panel.hidden, "panel shown");
+    assert.ok(panel.nextElementSibling.classList.contains("g-panels"), "on top of the panels, full width");
+    assert.equal(rows().map((row) => row.querySelector(".g-image-title").textContent).join(" | "),
+      "Best roofing sheet for poultry farms in Bangladesh | Why choose our team for the project? | Our services | Alpha | Beta", "FAQ not listed");
+    assert.equal([...select("Best roofing").options].map((o) => o.textContent).join(","), "Image,Left image,Right image", "first: always an image");
+    assert.equal([...select("Our services").options].map((o) => o.textContent).join(","),
+      "No image,Image,Left image,Right image,Service cards,Step cards,Process cards,Industries cards", "a section with sub-headings: the card designs too");
+    assert.equal([...select("Why choose").options].map((o) => o.textContent).join(","), "No image,Image,Left image,Right image", "no sub-headings: no card designs");
+    assert.equal(select("Why choose").value, "none", "others: no image by default");
 
     await generate();
-    assert.notIncludes(output(), "choose-team-project", "unticked: no image");
+    assert.notIncludes(output(), "choose-team-project", "no image");
     assert.includes(output(), "/images/best-roofing-sheet-poultry-farms-bangladesh.webp", "first section: SEO name");
 
-    const box = rows[1].querySelector("input");
-
-    box.checked = true;
-    box.dispatchEvent(new win.Event("change"));
+    select("Why choose").value = "image-left";
+    select("Why choose").dispatchEvent(new win.Event("change"));
     await wait(100);
-    assert.includes(output(), "/images/choose-team-project.webp", "ticked: regenerated with the SEO-named image");
+    assert.includes(output(), "/images/choose-team-project.webp", "left image: SEO-named image");
+    assert.ok(new win.DOMParser().parseFromString(output(), "text/html").querySelector('.order-lg-last + .col-lg-6 img[src="/images/choose-team-project.webp"]'), "on the left");
+
+    select("Our services").value = "process";
+    select("Our services").dispatchEvent(new win.Event("change"));
+    await wait(100);
+    assert.equal(rows().filter((row) => row.classList.contains("is-card")).map((row) => row.textContent.replace(/\s+/g, " ").trim()).join(" | "),
+      "h3Alphacard · Process cards | h3Betacard · Process cards", "its sub-headings shown as its cards");
+    assert.includes(output(), '<div class="process-card">', "process cards generated");
+    assert.notIncludes(output(), "Process:", "the card lines are not shown");
 
     await choose("dom-template");
-    assert.ok(q("#imagePanel").hidden, "DOM Template: no panel");
+    assert.ok(panel.hidden, "DOM Template: no panel");
     await choose("page", "inner-page");
     q("#clearBtn").click();
     await wait(30);
-    assert.ok(q("#imagePanel").hidden, "cleared: no panel");
+    assert.ok(panel.hidden, "cleared: no panel");
   });
 
   test("Concept Excellence workflow: configured; Inner Page generates its own DOM; unsupported modes pending", async (assert) => {

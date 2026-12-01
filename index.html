@@ -50,6 +50,15 @@
         </div>
 
 
+        <!-- Section layout: one choice per section (app/main.js, core/section-images.js). -->
+        <div id="imagePanel" class="g-image-panel" hidden>
+            <div class="g-image-head">
+                <h4>Section layout</h4>
+                <p class="g-image-hint">Choose each section's design. The first section always has an image; a card design turns the headings under a section into its cards.</p>
+            </div>
+            <div id="imageList" class="g-image-list"></div>
+        </div>
+
         <div class="g-panels">
 
             <div id="domTemplatePanel" hidden>
@@ -68,11 +77,6 @@
 
                 <div id="editor" class="g-editor" contenteditable="true" data-placeholder="Paste content here..."></div>
 
-                <div id="imagePanel" class="g-image-panel" hidden>
-                    <h4>Section images</h4>
-                    <p class="g-image-hint">The first section always has an image. Tick each other section that should have one.</p>
-                    <div id="imageList" class="g-image-list"></div>
-                </div>
 
             </div>
 

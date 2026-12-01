@@ -146,8 +146,17 @@ editor HTML ──parser──▶ raw sections ──grouper (mode decides)─�
           ──normalizer──▶ content ──engine──▶ sites/<site>/templates/<mode>.js ──▶ HTML
 ```
 
-**Section images (the app's choice).** After pasting, the app lists the page's
-sections under the editor ("Section images", Page modes only; `core/section-images.js`):
+**Section layout (the app's choice).** After pasting, the app lists the page's sections
+in a full-width "Section layout" box above the editor (Page modes only;
+`core/section-images.js`), each with a design: No image, Image, Left image, Right image,
+or – for a section with sub-headings – every card design that website's Inner Page has
+(config `sectionLayouts: { mode: [{ id, label, open, close }] }`), named for what it
+draws: e.g. ecosphereasia.com.my Service / Step / Process / Industries cards, ctbinfo
+Product cards / Process cards / Grid, sangenbd Common / Step / Destination / Story cards /
+Subject list, drsirajbd Treatment / Step cards. A test checks every listed design. Sites
+whose Inner Page has no card section (Dr. Tarafder, frhajjumrah, kmslubricabd) offer
+none. A card design writes the website's card lines (`Cards:` … `End cards`) around
+the section's sub-headings, which the box then shows as its cards. Images:
 
 - The first section always has an image (locked on). Card sections (a `Cards:` /
   `Steps:` / `Process:` … group, its heading and cards), CTA boxes and the FAQ are not

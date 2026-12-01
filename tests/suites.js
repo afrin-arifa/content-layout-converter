@@ -512,6 +512,45 @@
     assert.ok(pics(before).includes("/images/why-choose-our-team-for-the-project.webp"), "no choices: the site's own default");
   });
 
+  test("section layout: every card design a site offers turns a section's sub-headings into its cards (no card line shown)", async (assert) => {
+    const html = "<h1>Main title here</h1><p>x</p><h2>Group head</h2><p>intro</p><h3>Alpha item</h3><p>alpha text</p><h3>Beta item</h3><p>beta text</p><h2>After part</h2><p>y</p>";
+    let designs = 0;
+
+    for (const listing of CLC.registry.listSites().filter((l) => l.status === "configured" && !l.id.startsWith("test-"))) {
+      const { pending } = await CLC.siteLoader.ensureSiteLoaded(listing.id, "..");
+
+      if (pending || CLC.registry.getComponentStatus(listing.id, "inner-page") !== "ready") {
+        continue;
+      }
+
+      const options = CLC.engine.sectionOptionsFor(listing.id, "inner-page", html, "");
+
+      if (!options || !options.layouts.length) {
+        continue;
+      }
+
+      const head = options.sections.find((item) => item.title === "Group head");
+
+      assert.equal(head.children.length, 2, `${listing.id}: the H3s are its sub-headings`);
+
+      for (const layout of options.layouts) {
+        const plain = CLC.engine.generate({ site: listing.id, mode: "inner-page", html, text: "", sectionLayouts: {} }).html;
+        const out = CLC.engine.generate({ site: listing.id, mode: "inner-page", html, text: "", sectionLayouts: { [head.key]: layout.id } }).html;
+        const text = parse(out).textContent;
+
+        designs += 1;
+        const lines = (CLC.registry.getSite(listing.id).sectionLayouts || {})["inner-page"] || [{ open: "Cards:", close: "End cards" }];
+        const own = lines.find((line) => line.id === layout.id) || lines[0];
+
+        assert.ok(!text.includes(own.open) && !text.includes(own.close), `${listing.id} ${layout.label}: no card line shown`);
+        assert.ok(text.includes("Alpha item") && text.includes("Beta item"), `${listing.id} ${layout.label}: the cards`);
+        assert.ok(out !== plain, `${listing.id} ${layout.label}: a different layout`);
+      }
+    }
+
+    assert.ok(designs >= 40, `card designs checked: ${designs}`);
+  });
+
   /* ---------- First-section picture: .webp only (core/picture-format.js) ---------- */
 
   test("picture format: the first picture drops its .jpg version (webp source, type), later pictures and other markup unchanged", (assert) => {
@@ -7373,6 +7412,18 @@
     assert.ok(out.html.endsWith("</section>\n##related-widgets##"));
   });
 
+  test("Eco Sphere Inner Page vs the energy efficiency page DOM: every part identical (plain / image sections in turn, table, process, industries, CTA, FAQ)", async (assert) => {
+    const ref = parseRef(window.ECOSPHERE_ENERGY_REFERENCE);
+    const { out, body } = await eco(window.ecosphereInnerInput(ref));
+    const expected = window.ecosphereInnerExpected(ref);
+
+    assert.equal(out.status, "Generated ✓");
+    assert.equal(checkBalanced(out.html), null);
+    [...expected.children].forEach((part, n) =>
+      assert.equal(canon(body.children[n] || "-"), canon(part), `part ${n + 1}: ${(part.querySelector("h1,h2,h3,.cta-heading") || part).textContent.replace(/\s+/g, " ").trim().slice(0, 40)}`));
+    assert.equal(body.children.length, expected.children.length, "part count");
+  });
+
   test("Eco Sphere Inner Page: defaults (hero image right .webp, button, backgrounds, plain sections), phone button mt-4, unsafe input", async (assert) => {
     const { out, body } = await eco("<h1>ESG reporting</h1><p>a</p><h2>One</h2><p>Image: one</p><p>b</p><h2>Two</h2><p>c</p><p>Call for details</p>" +
       '<h2>Bad</h2><p><a href="javascript:alert(1)" onclick="x()">bad</a></p>');
@@ -7430,8 +7481,10 @@
   function ecoIndustriesExpected(ref) {
     const copy = ref.firstElementChild.cloneNode(true);
 
-    copy.querySelector(".col-lg-10 h3").textContent = "Industries we serve";
-    copy.querySelector(".col-lg-10 p").textContent = "We support businesses across many sectors.";
+    // The header is .col-xl-11 as on the full energy efficiency page (this first paste had .col-lg-10).
+    copy.querySelector(".col-lg-10").className = "col-xl-11 mx-auto text-center mb-5";
+    copy.querySelector(".col-xl-11 h3").textContent = "Industries we serve";
+    copy.querySelector(".col-xl-11 p").textContent = "We support businesses across many sectors.";
 
     return copy;
   }

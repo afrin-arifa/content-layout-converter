@@ -37,6 +37,11 @@ CLC.registry.registerSite({
   // with this site's own card markup, as if written with the card lines (core/card-tables.js).
   cardTables: ["inner-page"],
 
+  // The card design the app offers per section ("Section layout").
+  sectionLayouts: {
+    "inner-page": [{ id: "cards", label: "Service cards (slider)", open: "Cards:", close: "End cards" }],
+  },
+
   parsing: {
     "inner-page": { keepRepeatedText: true, keepImages: true },
     "inner-faq": { keepRepeatedText: true },

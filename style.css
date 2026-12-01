@@ -475,50 +475,105 @@ body {
   }
 }
 
-/* Section images: one checkbox per section (the first is always on). */
+/* Section layout: one choice per section, full width above the panels. */
 .g-image-panel {
-  margin-top: 12px;
-  padding: 12px 14px;
+  margin: 0 0 16px;
+  padding: 14px 16px 10px;
   border: 1px solid #ddd;
-  border-radius: 10px;
-  background: #fafafa;
+  border-radius: 12px;
+  background: #fff;
 }
 
-.g-image-panel h4 {
-  margin: 0 0 4px;
+.g-image-head {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-bottom: 8px;
+}
+
+.g-image-head h4 {
+  margin: 0;
   font-size: 14px;
 }
 
 .g-image-hint {
-  margin: 0 0 8px;
-  color: #666;
+  margin: 0;
+  color: #777;
   font-size: 12px;
 }
 
-.g-image-list label {
+.g-image-list {
+  max-height: 340px;
+  overflow-y: auto;
+}
+
+.g-image-row {
   display: flex;
-  align-items: baseline;
-  gap: 8px;
-  padding: 3px 0;
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+  border-top: 1px solid #f2f2f2;
   font-size: 13px;
-  cursor: pointer;
 }
 
-.g-image-list label.is-locked {
-  color: #666;
-  cursor: default;
+.g-image-row:first-child {
+  border-top: none;
 }
 
-.g-image-list .g-image-tag {
+.g-image-tag {
+  flex: none;
   min-width: 22px;
-  color: #888;
+  color: #999;
   font-size: 11px;
   text-transform: uppercase;
 }
 
-.g-image-list .g-image-name {
-  margin-left: auto;
+.g-image-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.g-image-name {
+  flex: none;
+  max-width: 34%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: #999;
   font-family: monospace;
+  font-size: 11px;
+}
+
+.g-image-select {
+  flex: none;
+  width: 170px;
+  padding: 5px 8px;
+  border: 1px solid #d4d4d4;
+  border-radius: 8px;
+  background: #fff;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.g-image-select:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 1px;
+}
+
+.g-image-row.is-card {
+  color: #888;
+}
+
+.g-image-card {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: #f1f1f1;
+  color: #777;
   font-size: 11px;
 }

@@ -5,7 +5,8 @@
  * ecosphereInnerInput(ref): the DOM turned into pasted content plus the content
  * lines the template reads: "Button: <link>", "Call: label", "Columns: 2" /
  * "Columns: lg-2", "Image left:" / "Image right:", "Cards:" … "End cards",
- * "Steps:" … "End steps", "CTA: line | highlight".
+ * "Steps:" … "End steps", "Process:" … "End process", "Industries:" … "End industries"
+ * (Icon: / Image: per card), "CTA: line | highlight".
  *
  * ecosphereInnerExpected(ref): the reference with one difference
  * (docs/ecosphere-dom.md): srcset values wrapped over several lines are written trimmed.
@@ -78,6 +79,27 @@
         `<h${level}>${text(box.querySelector(".small-heading"))}</h${level}>${[...box.querySelectorAll(":scope > p")].map(paste).join("")}`);
 
       return `${paste(head)}<p>Steps:</p>${steps.join("")}<p>End steps</p>`;
+    }
+
+    if (container.querySelector(".process-card")) {
+      const head = container.querySelector(".text-center");
+      const steps = [...container.querySelectorAll(".process-card")].map((card) =>
+        `<h3>${text(card.querySelector(".process-title"))}</h3>${paste(card.querySelector(".content > p"))}`);
+      const below = container.querySelector(":scope > .text-center a");
+
+      return `<h2>${text(head.querySelector("h2"))}</h2>${paste(head.querySelector("p"))}<p>Process:</p>${steps.join("")}<p>End process</p>${below ? buttonLine(below) : ""}`;
+    }
+
+    if (container.querySelector(".industry-card")) {
+      const head = container.querySelector(":scope > .text-center");
+      const slug = (img, ext) => img.getAttribute("src").replace(/^\/images\//, "").replace(ext, "");
+      const cards = [...container.querySelectorAll(".industry-card")].map((card) => {
+        const [icon, thumb] = card.querySelectorAll("img");
+
+        return `<h4>${text(card.querySelector(".card-title"))}</h4><p>Icon: ${slug(icon, ".svg")} | ${icon.getAttribute("alt")}</p><p>Image: ${slug(thumb, ".webp")} | ${thumb.getAttribute("alt")}</p>`;
+      });
+
+      return `${paste(head)}<p>Industries:</p>${cards.join("")}<p>End industries</p>`;
     }
 
     const textCol = container.querySelector(":scope > .row > .col-lg-6");

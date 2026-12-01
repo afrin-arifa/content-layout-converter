@@ -211,6 +211,14 @@
     sectionImageNames: "site",
     sectionImageOff: { "inner-page": "Full width", "blog-page": "Full width" },
 
+    // The card designs the app offers per section ("Section layout"), each one this site's own
+    // Inner Page group (its sub-headings become the cards).
+    sectionLayouts: {
+      "inner-page": [
+        { id: "cards", label: "Service cards", open: "Cards:", close: "End cards" },
+      ],
+    },
+
     parsing: {
       "inner-page": { keepRepeatedText: true, keepImages: true },
       "service-card": { keepRepeatedText: true, keepImages: true },

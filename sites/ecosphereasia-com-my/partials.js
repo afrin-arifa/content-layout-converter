@@ -316,7 +316,8 @@
 
   /*
    * Industries (the industries card section the user pasted on 2026-12-01):
-   * section.padding-top-bottom.position-relative[.bg] > .col-lg-10.mx-auto.text-center.mb-5
+   * section.padding-top-bottom.position-relative[.bg] > .col-xl-11.mx-auto.text-center.mb-5
+   * (as on the full energy efficiency page; the first industries paste had .col-lg-10)
    * (heading + intro) + .row.industry-cards-row > .col-xl-3.col-lg-6.col-md-6 (mb-5; the last xl
    * row mb-xl-0, the last lg / md row mb-md-0, the last none) > .industry-card >
    * .card-left (icon img 55×55 + div.card-title) + .card-right (img 164×178), all lazy.
@@ -343,7 +344,7 @@
     const bg = site.innerPage.backgrounds[turn % site.innerPage.backgrounds.length];
 
     return wrap(`padding-top-bottom position-relative${bg ? ` ${bg}` : ""}`, [
-      `${at(2)}<div class="col-lg-10 mx-auto text-center mb-5">`,
+      `${at(2)}<div class="col-xl-11 mx-auto text-center mb-5">`,
       heading(section, at(3)),
       ...renderBlocks(site, section.blocks, at(3)),
       `${at(2)}</div>`,
@@ -351,9 +352,12 @@
       ...cards.flatMap((card, n) => {
         const slug = createImageSlug(card.title);
         const icon = card.blocks.map(iconLine).find(Boolean) || { slug: `${slug}-icon`, alt: "" };
-        const thumbLine = card.blocks.map((block) => block.type === "paragraph" && imageLine(block)).find(Boolean);
+        const thumbBlock = card.blocks.find((block) => block.type === "paragraph" && imageLine(block));
+        const thumbLine = thumbBlock ? imageLine(thumbBlock) : null;
+        // An alt written in the line ("Image: slug | alt") is used as is; else "{title} Industry".
+        const writtenAlt = thumbBlock && (keywordLine(thumbBlock, "image") || []).length > 1 ? thumbLine.alt : "";
         const pasted = card.blocks.find((block) => block.type === "image");
-        const thumb = pasted ? { src: pasted.src, alt: pasted.alt } : { src: `${site.images.basePath}${thumbLine ? thumbLine.slug : `${slug}-thumb`}.webp`, alt: thumbLine ? thumbLine.alt : "" };
+        const thumb = pasted ? { src: pasted.src, alt: pasted.alt } : { src: `${site.images.basePath}${thumbLine ? thumbLine.slug : `${slug}-thumb`}.webp`, alt: writtenAlt };
 
         return [
           `${at(3)}<div class="${column(n)}">`,
@@ -363,7 +367,7 @@
           `${at(6)}<div class="card-title">${titleHtml(card)}</div>`,
           `${at(5)}</div>`,
           `${at(5)}<div class="card-right">`,
-          `${at(6)}<img src="${escapeAttr(thumb.src)}" alt="${escapeAttr(thumb.alt && thumb.alt !== card.title ? thumb.alt : `${plain(card.title)} Industry`)}" width="164" height="178" loading="lazy">`,
+          `${at(6)}<img src="${escapeAttr(thumb.src)}" alt="${escapeAttr(thumb.alt || `${plain(card.title)} Industry`)}" width="164" height="178" loading="lazy">`,
           `${at(5)}</div>`,
           `${at(4)}</div>`,
           `${at(3)}</div>`,

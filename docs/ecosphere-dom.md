@@ -11,6 +11,10 @@ advisory in Singapore"). Verbatim copy: `tests/fixtures/ecosphere-inner-referenc
 It replaces `~/abit/Eco Sphere/services/assurance-and-verification.html`, the reference used on
 2026-11-30 (see "Changed from the abit page" below).
 
+**Inner Page, second page**: "Energy efficiency assessment services in Malaysia", pasted on
+2026-12-01 (plain and image sections in turn, a table, the process and industries sections, CTA,
+FAQ). Verbatim copy: `tests/fixtures/ecosphere-energy-reference.js`; the test compares every part.
+
 **Blog Page**: the page the user pasted on 2026-12-01 ("Malaysia NSRF Sustainability Reporting
 guide"). Verbatim copy: `tests/fixtures/ecosphere-blog-reference.js`; `tests/ecosphere-blog-input.js`
 turns it back into pasted content and the test compares the whole blog.
@@ -40,7 +44,7 @@ turns it back into pasted content and the test compares the whole blog.
 | Cards | `.text-center.mb-5` (heading + intro) + `.row > .col-md-6.col-xl-4[.mb-5[.mb-xl-0 / .mb-md-0]] > .single-service-box > .service-thumb > picture` (515×320 lazy) `+ .service-content > h3 + p`; a button after: `.text-center > a.theme-btn.mt-4` | `Cards:` … `End cards`; image default `/images/{slug}.webp` |
 | Steps | `.col-10.mx-auto.text-center.mb-5` (heading + intro) + `.row > .col-md-6.col-lg-4[.mb-5[.mb-lg-0 / .mb-md-0]] > .steps-box > .steps-number` (01, 02 …) `+ div.small-heading + p` | `Steps:` … `End steps`; each deeper heading is a step |
 | Process | `section.padding-top-bottom.process-sec` (its own background; takes a turn) > `.col-lg-11.mx-auto.mb-5 > .text-center` (heading + intro) + `.row.justify-content-center > .col-lg-4.col-md-6[.mb-5[.mb-lg-0 / .mb-md-0]] > .process-card > .step-no` (01, 02 …) `+ .content > div.process-title + p`; buttons below in `.text-center > a.theme-btn.mt-5` | `Process:` … `End process`; each deeper heading is a step |
-| Industries | `section.padding-top-bottom.position-relative[.bg-color]` (background turn) > `.col-lg-10.mx-auto.text-center.mb-5` (heading + intro) + `.row.industry-cards-row > .col-xl-3.col-lg-6.col-md-6[.mb-5[.mb-xl-0 / .mb-md-0]] > .industry-card > .card-left` (icon `img` 55×55 + `div.card-title`) `+ .card-right` (`img` 164×178), all lazy | `Industries:` … `End industries`; per card `Icon: slug \| alt` (else `/images/{title-slug}-icon.svg`, "{title} Icon") and `Image: slug \| alt` (else `{title-slug}-thumb.webp`, "{title} Industry"); "&" in alts written "and" |
+| Industries | `section.padding-top-bottom.position-relative[.bg-color]` (background turn) > `.col-xl-11.mx-auto.text-center.mb-5` (the full energy efficiency page; the first industries paste had `.col-lg-10`) (heading + intro) + `.row.industry-cards-row > .col-xl-3.col-lg-6.col-md-6[.mb-5[.mb-xl-0 / .mb-md-0]] > .industry-card > .card-left` (icon `img` 55×55 + `div.card-title`) `+ .card-right` (`img` 164×178), all lazy | `Industries:` … `End industries`; per card `Icon: slug \| alt` (else `/images/{title-slug}-icon.svg`, "{title} Icon") and `Image: slug \| alt` (else `{title-slug}-thumb.webp`, "{title} Industry"); "&" in alts written "and" |
 | CTA | `div.cta-sec > .container > .row` > `.col-xl-6.col-md-6.mb-5.mb-lg-0` (`div.cta-heading` + p) + `.col-xl-6.col-md-6 > .cta-box` ("Get Your <br> span.color-green Free Consultation", `a.theme-btn.mr-3` Contact Us Now, "Or", `a.cta-call-us.ml-3[tel:##phonecode##]` with phone icon and "Call us <br> ##phone##") | a heading with `CTA` / `CTA: line \| highlight`, text, `Button:` |
 | FAQ | `.mb-5` (h2 + intro) + `.accordion > .faq-box > h3.faq-title[.open] + .faq-body[.active]` | FAQ heading + question headings |
 

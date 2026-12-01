@@ -102,6 +102,47 @@
     return (setting && setting[modeId]) || "all";
   }
 
+  /*
+   * The card layouts a website offers for a section in a mode: config
+   * `sectionLayouts: { mode: [{ id, label, open, close }] }`, else its Cards section
+   * when it draws card tables in that mode (`cardTables`, `cardTableLines`).
+   */
+  function cardLayouts(site, modeId) {
+    const own = site && site.sectionLayouts && site.sectionLayouts[modeId];
+
+    if (own) {
+      return own;
+    }
+
+    if (site && Array.isArray(site.cardTables) && site.cardTables.includes(modeId)) {
+      return [{ id: "cards", label: "Cards", open: "Cards:", close: "End cards", ...(site.cardTableLines || {}) }];
+    }
+
+    return [];
+  }
+
+  /*
+   * What the app shows in "Section layout": { sections, layouts, firstOnly } for a Page
+   * mode, else null. layouts: the card layouts ([{ id, label }]).
+   */
+  function sectionOptionsFor(siteId, modeId, html, text) {
+    const site = CLC.registry.getSite(siteId);
+    const choice = site && imageChoice(site, modeId);
+
+    if (!choice || !CLC.registry.hasTemplate(siteId, modeId)) {
+      return null;
+    }
+
+    const sections = CLC.sectionImages.listSections(buildContent(siteId, modeId, html, text).sections);
+    const firstOnly = choice === "first";
+
+    return {
+      sections: firstOnly ? sections.filter((item) => item.kind === "first") : sections,
+      layouts: firstOnly ? [] : cardLayouts(site, modeId).map(({ id, label }) => ({ id, label })),
+      firstOnly,
+    };
+  }
+
   /* The sections the app lists for image choices (core/section-images.js), or null when the website / mode takes none. */
   function imageSectionsFor(siteId, modeId, html, text) {
     const site = CLC.registry.getSite(siteId);
@@ -138,7 +179,7 @@
     }
   }
 
-  function generate({ site: siteId, mode: modeId, html, text, domTemplate, imageSections }) {
+  function generate({ site: siteId, mode: modeId, html, text, domTemplate, imageSections, sectionLayouts }) {
     const mode = CLC.modes.get(modeId);
 
     if (!mode) {
@@ -204,12 +245,17 @@
       // only when given.
       const choice = imageChoice(site, modeId);
 
-      if (Array.isArray(imageSections) && choice) {
-        content.sections = CLC.sectionImages.applyChoices(content.sections, imageSections, {
-          off: (site.sectionImageOff || {})[modeId],
-          firstOnly: choice === "first",
-          keepSiteImages: site.sectionImageNames === "site",
-        });
+      const layoutOptions = {
+        off: (site.sectionImageOff || {})[modeId],
+        firstOnly: choice === "first",
+        keepSiteImages: site.sectionImageNames === "site",
+        groups: cardLayouts(site, modeId),
+      };
+
+      if (choice && sectionLayouts && typeof sectionLayouts === "object") {
+        content.sections = CLC.sectionImages.applyLayouts(content.sections, sectionLayouts, layoutOptions);
+      } else if (choice && Array.isArray(imageSections)) {
+        content.sections = CLC.sectionImages.applyChoices(content.sections, imageSections, layoutOptions);
       }
     } catch (error) {
       console.error(error);
@@ -242,5 +288,6 @@
     generate,
     buildContent,
     imageSectionsFor,
+    sectionOptionsFor,
   };
 })((window.CLC = window.CLC || {}));

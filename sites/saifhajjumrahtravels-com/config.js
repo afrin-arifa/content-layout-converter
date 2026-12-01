@@ -193,6 +193,14 @@ CLC.registry.registerSite({
   sectionImageNames: "site",
   sectionImageOff: { "inner-page": "Full width", "blog-page": "Full width" },
 
+  // The card designs the app offers per section ("Section layout"), each one this site's own
+  // Inner Page group (its sub-headings become the cards).
+  sectionLayouts: {
+    "inner-page": [
+      { id: "steps", label: "Process steps", open: "Steps:", close: "End steps" },
+    ],
+  },
+
   parsing: {
     "inner-page": { keepRepeatedText: true, keepImages: true },
     "process-card": { keepRepeatedText: true, keepImages: true },

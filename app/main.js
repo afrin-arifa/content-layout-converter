@@ -154,73 +154,131 @@
     }
   });
 
-  /* ---------- Section images ---------- */
+  /* ---------- Section layout ---------- */
 
-  // The user's per-section image choices (core/section-images.js), by section key.
-  // Every section starts without an image; the first one always has one.
-  const imageChoices = new Map();
-  let imageSections = null;
+  // The user's layout per section (core/section-images.js), by section key: "none", "image",
+  // "image-left", "image-right" or a card layout id. Unchosen: an image when the content
+  // already gives the section one, else none; the first section always has an image.
+  const layoutChoices = new Map();
+  let sectionOptions = null;
   let imageTimer = null;
+
+  const IMAGE_CHOICES = [
+    ["image", "Image"],
+    ["image-left", "Left image"],
+    ["image-right", "Right image"],
+  ];
 
   function editorText() {
     return els.editor.innerText || els.editor.textContent || "";
   }
 
-  /* The ticked sections' keys for generate (null: the website / mode takes no choices). */
-  function chosenImageKeys() {
-    const ticked = (item) => item.kind === "first" || (imageChoices.has(item.key) ? imageChoices.get(item.key) : item.hasImage);
+  function layoutOf(item) {
+    if (layoutChoices.has(item.key)) {
+      return layoutChoices.get(item.key);
+    }
 
-    return imageSections ? imageSections.filter(ticked).map((item) => item.key) : null;
+    return item.kind === "first" || item.hasImage ? "image" : "none";
+  }
+
+  /* Every listed section's layout, for generate (null: the website / mode takes none). */
+  function chosenLayouts() {
+    return sectionOptions ? Object.fromEntries(sectionOptions.sections.map((item) => [item.key, layoutOf(item)])) : null;
   }
 
   function refreshImageList() {
     const { siteId } = state.get();
     const mode = CLC.modes.get(state.activeMode);
-    let list = null;
+    let options = null;
 
     if (!CLC.registry.isPending(siteId) && mode && mode.kind !== "dom-template" && els.editor.textContent.trim()) {
       try {
-        list = CLC.engine.imageSectionsFor(siteId, state.activeMode, els.editor.innerHTML, editorText());
+        options = CLC.engine.sectionOptionsFor(siteId, state.activeMode, els.editor.innerHTML, editorText());
       } catch (error) {
         console.error(error);
       }
     }
 
-    imageSections = list && list.length ? list : null;
-    els.imagePanel.hidden = !imageSections;
+    sectionOptions = options && options.sections.length ? options : null;
+    els.imagePanel.hidden = !sectionOptions;
     els.imageList.textContent = "";
 
-    (imageSections || []).forEach((item) => {
-      const label = document.createElement("label");
-      const box = document.createElement("input");
+    if (!sectionOptions) {
+      return;
+    }
+
+    const layoutIds = new Set(sectionOptions.layouts.map((layout) => layout.id));
+    const cardOf = new Map(); // child key -> the card layout's label
+
+    sectionOptions.sections.forEach((item) => {
+      const value = layoutOf(item);
+
+      if (layoutIds.has(value) && !cardOf.has(item.key)) {
+        const label = sectionOptions.layouts.find((layout) => layout.id === value).label;
+
+        item.children.forEach((key) => cardOf.set(key, label));
+      }
+    });
+
+    sectionOptions.sections.forEach((item) => {
+      const row = document.createElement("div");
       const tag = document.createElement("span");
       const title = document.createElement("span");
       const name = document.createElement("span");
-      const locked = item.kind === "first";
+      const value = layoutOf(item);
+      const card = cardOf.get(item.key);
 
-      box.type = "checkbox";
-      // Unchosen: ticked when the content already gives the section an image (pasted / Image: line).
-      box.checked = locked || (imageChoices.has(item.key) ? imageChoices.get(item.key) : item.hasImage);
-      box.disabled = locked;
-      box.dataset.key = item.key;
-      box.addEventListener("change", () => {
-        imageChoices.set(item.key, box.checked);
-        name.hidden = !box.checked;
+      row.className = `g-image-row${card ? " is-card" : ""}`;
+      row.style.paddingLeft = `${Math.max(0, item.level - 1) * 14}px`;
+      tag.className = "g-image-tag";
+      tag.textContent = `h${item.level}`;
+      title.className = "g-image-title";
+      title.textContent = item.title;
+      name.className = "g-image-name";
+      row.append(tag, title);
+
+      if (card) {
+        const note = document.createElement("span");
+
+        note.className = "g-image-card";
+        note.textContent = `card · ${card}`;
+        row.append(note);
+        els.imageList.appendChild(row);
+        return;
+      }
+
+      const select = document.createElement("select");
+      const choices = [
+        ...(item.kind === "first" ? [] : [["none", "No image"]]),
+        ...IMAGE_CHOICES,
+        ...(item.kind === "first" || !item.children.length ? [] : sectionOptions.layouts.map((layout) => [layout.id, layout.label])),
+      ];
+
+      choices.forEach(([id, label]) => {
+        const option = document.createElement("option");
+
+        option.value = id;
+        option.textContent = label;
+        select.appendChild(option);
+      });
+      select.className = "g-image-select";
+      select.dataset.key = item.key;
+      select.value = choices.some(([id]) => id === value) ? value : choices[0][0];
+      select.setAttribute("aria-label", `Layout for "${item.title}"`);
+      select.addEventListener("change", () => {
+        layoutChoices.set(item.key, select.value);
+        refreshImageList();
 
         if (hasGenerated) {
           generate();
         }
       });
-      tag.className = "g-image-tag";
-      tag.textContent = `h${item.level}`;
-      title.textContent = item.title;
-      name.className = "g-image-name";
-      name.textContent = CLC.sectionImages.seoSlug(item.title) ? `${CLC.sectionImages.seoSlug(item.title)}.webp` : "";
-      name.hidden = !box.checked;
-      label.classList.toggle("is-locked", locked);
-      label.title = locked ? "The first section always has an image" : "";
-      label.append(box, tag, title, name);
-      els.imageList.appendChild(label);
+
+      const slug = CLC.sectionImages.seoSlug(item.title);
+
+      name.textContent = slug && select.value.startsWith("image") ? `${slug}.webp` : "";
+      row.append(name, select);
+      els.imageList.appendChild(row);
     });
   }
 
@@ -253,7 +311,7 @@
       html: els.editor.innerHTML,
       text: editorText(),
       domTemplate: els.domTemplate.value,
-      imageSections: chosenImageKeys(),
+      sectionLayouts: chosenLayouts(),
     });
 
     els.output.textContent = result.html;
@@ -289,7 +347,7 @@
     els.domTemplate.value = "";
     els.output.textContent = "";
     hasGenerated = false;
-    imageChoices.clear();
+    layoutChoices.clear();
     refreshImageList();
     els.editor.focus();
     showStatus("Cleared");

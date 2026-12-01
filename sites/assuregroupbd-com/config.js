@@ -81,6 +81,15 @@ CLC.registry.registerSite({
   sectionImageNames: "site",
   sectionImageOff: { "inner-page": "Full width" },
 
+  // The card designs the app offers per section ("Section layout"), each one this site's own
+  // Inner Page group (its sub-headings become the cards).
+  sectionLayouts: {
+    "inner-page": [
+      { id: "cards", label: "Product cards", open: "Cards:", close: "End cards" },
+      { id: "process", label: "Process cards", open: "Process:", close: "End process" },
+    ],
+  },
+
   parsing: {
     "inner-page": { keepRepeatedText: true, keepImages: true },
     // Product Card: each card's pasted <picture> stays with that card.

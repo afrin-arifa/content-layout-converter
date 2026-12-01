@@ -121,28 +121,53 @@
 
   const keyOf = (section, index) => `${index}|${section.title}`;
 
+  /* The normal sections right after `index` that are deeper than it (its sub-headings). */
+  function childIndexes(sections, all, index) {
+    const out = [];
+
+    for (let n = index + 1; n < sections.length && sections[n].level > sections[index].level && all[n] === "normal"; n += 1) {
+      out.push(n);
+    }
+
+    return out;
+  }
+
   function listSections(sections) {
     const all = kinds(sections);
 
     return sections
-      .map((section, index) => ({ index, key: keyOf(section, index), title: section.title, level: section.level, kind: all[index], hasImage: section.blocks.some(isImageBlock) }))
+      .map((section, index) => ({
+        index,
+        key: keyOf(section, index),
+        title: section.title,
+        level: section.level,
+        kind: all[index],
+        hasImage: section.blocks.some(isImageBlock),
+        children: all[index] === "normal" ? childIndexes(sections, all, index).map((n) => keyOf(sections[n], n)) : [],
+      }))
       .filter((item) => item.kind === "first" || item.kind === "normal");
   }
 
   const isPlainText = (block) => block.type === "paragraph" && !block.button && text(block) !== "" && !/^[a-z][a-z ]{0,30}:/i.test(text(block)) && !lineWord(block);
 
-  function withImage(section, keepSiteImages) {
+  const paragraph = (html) => ({ type: "paragraph", html, button: null, quote: false });
+
+  /* side: "left" / "right" / "" (the website's turn). */
+  function withImage(section, keepSiteImages, side = "") {
+    const keyword = side ? `Image ${side}` : "Image";
+    const marked = (s) => (side && !s.blocks.some((block) => new RegExp(`^image ${side}\\s*:`, "i").test(text(block))) ? { ...s, blocks: [...s.blocks, paragraph(`${keyword}:`)] } : s);
+
     if (keepSiteImages || section.blocks.some(isImageBlock)) {
-      return section;
+      return marked(section);
     }
 
     const slug = seoSlug(section.title);
 
     if (!slug) {
-      return section;
+      return marked(section);
     }
 
-    const line = { type: "paragraph", html: `Image: ${slug} | ${escapeText(section.title)}`, button: null, quote: false };
+    const line = paragraph(`${keyword}: ${slug} | ${escapeText(section.title)}`);
     const after = section.blocks.findIndex(isPlainText);
     const blocks = [...section.blocks];
 
@@ -162,22 +187,58 @@
     return { ...section, blocks };
   }
 
-  function applyChoices(sections, keys, options = {}) {
-    const chosen = new Set(keys || []);
-    const all = kinds(sections);
+  const SIDES = { image: "", "image-left": "left", "image-right": "right" };
 
-    return sections.map((section, index) => {
-      if (all[index] === "first") {
-        return withImage(section, options.keepSiteImages);
+  /*
+   * Per-section layouts: { [key]: value }, value one of
+   *   "none"                         no image (the default for a normal section)
+   *   "image" / "image-left" / "image-right"   an image (the website's side, or that side)
+   *   a card layout id (options.groups: [{ id, open, close }])   the section's sub-headings
+   *                                  become its cards: "{open}" in the section, "{close}"
+   *                                  after its last sub-heading
+   * The first section always has an image ("image-left" / "image-right" pick its side).
+   */
+  function applyLayouts(sections, layouts = {}, options = {}) {
+    const all = kinds(sections);
+    const groups = new Map((options.groups || []).map((group) => [group.id, group]));
+    const out = sections.map((section) => ({ ...section, blocks: [...section.blocks] }));
+    const inGroup = new Set();
+
+    out.forEach((section, index) => {
+      const group = all[index] === "normal" && !inGroup.has(index) && groups.get(layouts[keyOf(sections[index], index)]);
+      const children = group ? childIndexes(sections, all, index) : [];
+
+      if (!children.length) {
+        return;
       }
 
-      if (all[index] !== "normal" || options.firstOnly) {
+      section.blocks.push(paragraph(escapeText(group.open)));
+      out[children[children.length - 1]].blocks.push(paragraph(escapeText(group.close)));
+      inGroup.add(index);
+      children.forEach((n) => inGroup.add(n));
+    });
+
+    return out.map((section, index) => {
+      const value = layouts[keyOf(sections[index], index)];
+
+      if (all[index] === "first") {
+        return withImage(section, options.keepSiteImages, SIDES[value] || "");
+      }
+
+      if (all[index] !== "normal" || inGroup.has(index) || options.firstOnly) {
         return section;
       }
 
-      return chosen.has(keyOf(section, index)) ? withImage(section, options.keepSiteImages) : withoutImage(section, options.off);
+      return value in SIDES ? withImage(section, options.keepSiteImages, SIDES[value]) : withoutImage(section, options.off);
     });
   }
 
-  CLC.sectionImages = { seoSlug, listSections, applyChoices };
+  /* The ticked sections' keys -> applyLayouts (a ticked section: "image"; the rest: no image). */
+  function applyChoices(sections, keys, options = {}) {
+    const layouts = Object.fromEntries((keys || []).map((key) => [key, "image"]));
+
+    return applyLayouts(sections, layouts, options);
+  }
+
+  CLC.sectionImages = { seoSlug, listSections, applyChoices, applyLayouts };
 })((window.CLC = window.CLC || {}));

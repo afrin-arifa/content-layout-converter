@@ -53,6 +53,17 @@ CLC.registry.registerSite({
   // with this site's own card markup, as if written with the card lines (core/card-tables.js).
   cardTables: ["inner-page"],
 
+  // The card designs the app offers per section ("Section layout"); each turns the section's
+  // sub-headings into its cards with these lines.
+  sectionLayouts: {
+    "inner-page": [
+      { id: "cards", label: "Service cards", open: "Cards:", close: "End cards" },
+      { id: "steps", label: "Step cards", open: "Steps:", close: "End steps" },
+      { id: "process", label: "Process cards", open: "Process:", close: "End process" },
+      { id: "industries", label: "Industries cards", open: "Industries:", close: "End industries" },
+    ],
+  },
+
   parsing: {
     "inner-page": { keepRepeatedText: true, keepImages: true },
     "inner-faq": { keepRepeatedText: true },
