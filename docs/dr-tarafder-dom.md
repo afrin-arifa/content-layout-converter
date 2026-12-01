@@ -241,3 +241,16 @@ short values such as prices or dates) stays a table.
 
 Differences from the pasted card section: one bottom icon there has
 `alt="diagonal arrow thumb"`; the output always writes "diagonal arrow icon".
+
+## Links (every output)
+
+Applied to all output, on every website (`core/link-rules.js`, README "Links"; asked on
+2026-12-01 for Dr. Tarafder, then all sites). Only missing attributes are added, so links the templates write themselves
+(the sidebar's Google review link with `rel="noopener noreferrer"`) are unchanged.
+
+| Pasted link | Output |
+|---|---|
+| `https://www.drtarafderent.com/treatments/otology` (http / https, www or not) | `/treatments/otology` |
+| any other `http(s)://…` | `target="_blank" rel="nofollow"` |
+| `tel:+8801823025305` (the site's raw mobile number; other numbers such as short codes stay) | `tel:##phonecode##` `rel="nofollow"`; a raw number in its text -> `##phone##` |
+| `/about-me/contact-us` | `rel="nofollow"` |

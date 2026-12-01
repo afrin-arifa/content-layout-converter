@@ -71,7 +71,9 @@
         const expected = LEGACY.generate(mode, fixture.html);
         const actual = generateNew(mode, fixture.html);
         // The one intended change: Page modes drop the first section's .jpg version image.
-        const want = CLC.modes.get(mode) && CLC.modes.get(mode).group === "page" ? CLC.pictures.webpOnly(expected.html) : expected.html;
+        const paged = CLC.modes.get(mode) && CLC.modes.get(mode).group === "page" ? CLC.pictures.webpOnly(expected.html) : expected.html;
+        // The other intended change: the link rules for every site (core/link-rules.js).
+        const want = CLC.links.applyLinkRules(paged, CLC.links.DEFAULT_RULES, "");
 
         assert.equal(actual.html, want);
         assert.equal(actual.status, expected.status, "status message");
@@ -624,9 +626,17 @@
 
   const DR = "dr-tarafder";
   const parse = (html) => new DOMParser().parseFromString(`<body>${html}</body>`, "text/html").body;
-  // A supplied reference DOM, with the site-wide picture rule (core/picture-format.js:
-  // the first section's .jpg version image dropped, .webp only) applied, as the output has it.
-  const parseRef = (html) => parse(CLC.pictures.webpOnly(html));
+  // A supplied reference DOM with the site-wide rules applied, as the output has them:
+  // the first section's .jpg version image dropped (core/picture-format.js) and the link
+  // rules (core/link-rules.js: own-domain links relative, external links new tab +
+  // nofollow, own raw numbers -> placeholders, contact pages nofollow).
+  const withLinkRules = (html) => {
+    const own = { ownDomain: true, external: false, phone: null, nofollow: [] };
+    const relative = CLC.registry.listSites().map((l) => l.domain).filter(Boolean).reduce((h, domain) => CLC.links.applyLinkRules(h, own, domain), html);
+
+    return CLC.links.applyLinkRules(relative, CLC.links.DEFAULT_RULES, "");
+  };
+  const parseRef = (html) => parse(withLinkRules(CLC.pictures.webpOnly(html)));
   const dr = (mode, html) => {
     const out = generateNew(mode, html, DR);
 
@@ -1082,7 +1092,7 @@
 
     assert.includes(below.querySelector("p").textContent, "When to seek urgent care:");
     assert.equal(below.querySelector("a").className, "theme-btn");
-    assert.equal(below.querySelector("a").getAttribute("href"), "tel:+8801823025305");
+    assert.equal(below.querySelector("a").getAttribute("href"), "tel:##phonecode##", "raw number -> placeholder (link rules)");
   });
 
   test("card tables: a data table stays a table; bold titles count; merged cells or a plain cell keep it a table", async (assert) => {
@@ -1104,6 +1114,71 @@
     assert.equal(bold.map((c) => `${c.title}|${c.href}|${c.html}`).join(" / "), "Ear care||Care for ear pain and infections. / Nose care||Care for nasal blockage and sinus.");
     assert.equal(cards(DR_CARD_TABLE).length, 6, "the pasted ENT table");
     assert.equal(cards(DR_CARD_TABLE)[0].href, "/treatments/otology");
+  });
+
+  test("Dr. Tarafder link rules: own-domain links relative, external links new tab + nofollow, raw phone numbers -> placeholders, contact page nofollow", async (assert) => {
+    const html = '<h1>ENT care</h1><p>Hero.</p><h2>Links</h2>' +
+      '<p>See <a href="https://www.drtarafderent.com/treatments/otology">otology</a>, <a href="http://drtarafderent.com/">home</a>, ' +
+      '<a href="https://www.who.int/health-topics">WHO</a>, <a href="/about-me/contact-us">contact</a>, ' +
+      '<a href="tel:+8801823025305">Call 01823-025304</a> and <a href="/treatments">treatments</a>.</p>' +
+      '<p>Button: <a href="tel:01823025304">Call 01823-025304 now</a></p>';
+    const { out, body } = await drGen("inner-page", html);
+    const links = [...body.querySelectorAll("section p a")];
+    const attrs = (a) => ["href", "target", "rel"].map((n) => a.getAttribute(n) || "-").join(" ");
+
+    assert.equal(out.status, "Generated ✓");
+    assert.equal(links.map(attrs).join(" | "), [
+      "/treatments/otology - -",
+      "/ - -",
+      "https://www.who.int/health-topics _blank nofollow",
+      "/about-me/contact-us - nofollow",
+      "tel:##phonecode## - nofollow",
+      "/treatments - -",
+    ].join(" | "));
+    assert.equal(links[4].textContent, "Call ##phone##", "raw number in the link text");
+
+    const button = [...body.querySelectorAll("section a.theme-btn")].find((a) => a.getAttribute("href").startsWith("tel:"));
+
+    assert.equal(attrs(button), "tel:##phonecode## - nofollow");
+    assert.includes(button.textContent, "Call ##phone## now");
+    assert.equal(button.querySelector("img").getAttribute("alt"), "Diagonal arrow Icon", "img attributes untouched");
+    assert.notIncludes(out.html, "drtarafderent.com");
+
+    // The Blog Page sidebar's Google review link keeps its own target / rel.
+    const blog = (await drGen("blog-page", "<h1>কানের ব্যথা</h1><p>লেখা।</p><h2>কারণ</h2><p>লেখা।</p>")).body;
+    const review = blog.querySelector("a.sidebar-review");
+
+    assert.equal(`${review.getAttribute("target")} ${review.getAttribute("rel")}`, "_blank noopener noreferrer");
+
+    // Every website gets the same rules, with its own domain: on Eco Sphere a drtarafderent.com
+    // link is external, an ecosphereasia.com link relative.
+    await CLC.siteLoader.ensureSiteLoaded("ecosphereasia-com", "..");
+    const eco = parse(CLC.engine.generate({ site: "ecosphereasia-com", mode: "inner-page", html: '<h1>T</h1><p>x</p><h2>L</h2><p><a href="https://www.drtarafderent.com/x">a</a> <a href="https://ecosphereasia.com/services">s</a> <a href="tel:+8801823025305">b</a></p>', text: "" }).html);
+
+    assert.equal([...eco.querySelectorAll("section p a")].map((a) => ["href", "target", "rel"].map((n) => a.getAttribute(n) || "-").join(" ")).join(" | "),
+      "https://www.drtarafderent.com/x _blank nofollow | /services - - | tel:##phonecode## - nofollow");
+  });
+
+  test("link rules: someone else's numbers (short codes, other numbers) stay, with nofollow; </a > with a line break works", (assert) => {
+    const run = (html) => CLC.links.applyLinkRules(html, CLC.links.DEFAULT_RULES, "example.com");
+
+    assert.equal(run('<a href="tel:16136">16136</a>'), '<a href="tel:16136" rel="nofollow">16136</a>');
+    assert.equal(run('<a href="tel:+8809602666707">09602666707</a>'), '<a href="tel:+8809602666707" rel="nofollow">09602666707</a>');
+    assert.equal(run('<a href="tel:+8801712345678">Call +880 1712-345678</a>'), '<a href="tel:##phonecode##" rel="nofollow">Call ##phone##</a>');
+    assert.equal(run('<a href="/about-us/contact-us"\n  ><span>Go</span></a\n>'), '<a href="/about-us/contact-us" rel="nofollow"\n  ><span>Go</span></a\n>');
+  });
+
+  test("link rules (core/link-rules.js): only missing attributes are added; no rules, no change", (assert) => {
+    const rules = { ownDomain: true, external: true, phone: { href: "tel:##phonecode##", text: "##phone##" }, nofollow: ["/contact"] };
+    const run = (html) => CLC.links.applyLinkRules(html, rules, "example.com");
+
+    assert.equal(run('<a href="https://example.com/a?b=1#c">x</a>'), '<a href="/a?b=1#c">x</a>');
+    assert.equal(run('<a href="https://other.org" target="_self">x</a>'), '<a href="https://other.org" target="_self" rel="nofollow">x</a>');
+    assert.equal(run('<a href="https://other.org" rel="sponsored">x</a>'), '<a href="https://other.org" rel="sponsored" target="_blank">x</a>');
+    assert.equal(run('<a href="tel:##phonecode##">Call</a>'), '<a href="tel:##phonecode##" rel="nofollow">Call</a>');
+    assert.equal(run('<a class="b" href="tel:+880 1823-025304">(+880) 1823-025304 <img alt="01823025304"></a>'), '<a class="b" href="tel:##phonecode##" rel="nofollow">##phone## <img alt="01823025304"></a>');
+    assert.equal(run('<a href="/contact">c</a> <a href="/contact-us">d</a>'), '<a href="/contact" rel="nofollow">c</a> <a href="/contact-us">d</a>');
+    assert.equal(CLC.links.applyLinkRules('<a href="https://other.org">x</a>', {}, "example.com"), '<a href="https://other.org">x</a>');
   });
 
   test("Dr. Tarafder templates escape titles and keep sanitized links", async (assert) => {
@@ -5785,7 +5860,7 @@
     const plain = (await page('<p>Please note: this stays.</p><p>Note:</p><p>Note: see <a href="https://www.frhajjumrah.com/hajj/package">packages</a>.</p>')).body;
     assert.equal(plain.querySelectorAll("blockquote").length, 1);
     assert.includes(plain.innerHTML, "<p>Please note: this stays.</p>");
-    assert.equal(plain.querySelector("blockquote a").outerHTML, '<a href="https://www.frhajjumrah.com/hajj/package">packages</a>', "site link unchanged");
+    assert.equal(plain.querySelector("blockquote a").outerHTML, '<a href="/hajj/package">packages</a>', "own-domain link made relative (link rules)");
   });
 
   test("FR Hajj Umrah notes: also in Process Cards, FAQ answers and the Blog Page; other websites unchanged", async (assert) => {

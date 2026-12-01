@@ -76,6 +76,7 @@ core/                      shared by every website, contains no website markup
   card-sections.js         splits a card section: heading + intro, cards, what follows (no markup)
   picture-format.js        Page modes: the first section's picture without the .jpg version
   card-tables.js           tells a table of cards (each cell: title + sentence) from a data table
+  link-rules.js            link rules for every site's output (config linkRules changes / turns off)
   faq-renderer.js          shared FAQ accordion renderer (.faq-box / .faq-title / .faq-body), classes from website config
   site-registry.js         website / template / partials registry
   site-loader.js           loads a website's files on demand
@@ -142,6 +143,19 @@ tests/                     automated tests (see below)
 editor HTML ──parser──▶ raw sections ──grouper (mode decides)──▶ sections
           ──normalizer──▶ content ──engine──▶ sites/<site>/templates/<mode>.js ──▶ HTML
 ```
+
+**Links (every site).** The engine also applies these to every website's output
+(`core/link-rules.js`; a website's config `linkRules` changes them, `false` turns them
+off). Only missing attributes are added, so links a template writes itself keep their
+own `target` / `rel`.
+
+| Link | Output |
+|---|---|
+| the website's own domain, e.g. `https://www.drtarafderent.com/treatments/otology` | relative: `/treatments/otology` |
+| any other `http(s)://…` | `target="_blank" rel="nofollow"` |
+| `tel:` with the website's raw number (a Bangladeshi mobile number: `tel:+8801823025305`) | `tel:##phonecode##` `rel="nofollow"`; that number in the link text -> `##phone##` |
+| any other `tel:` (short codes such as `tel:16136`, other numbers) | kept, `rel="nofollow"` |
+| `/about-us/contact-us`, `/about-me/contact-us` | `rel="nofollow"` |
 
 **Card tables.** A pasted table that is really a grid of cards – every filled cell,
 the first row too, a title (link or bold) followed by a sentence – is drawn as the
