@@ -7324,13 +7324,13 @@
     return { out, body: parse(out.html) };
   }
 
-  test("Eco Sphere: configured from its own folder; Inner Page, Blog Page and their FAQs, Service Card, Step Card and Process Card ready, every other component pending", async (assert) => {
+  test("Eco Sphere: configured from its own folder; Inner Page, Blog Page and their FAQs, Service, Step, Process and Common Card ready, every other component pending", async (assert) => {
     const { pending, failed } = await CLC.siteLoader.ensureSiteLoaded(ES, "..");
 
     assert.equal(pending, false);
     assert.equal(failed.length, 0, `failed: ${failed.join(", ")}`);
     assert.equal(CLC.registry.getListing(ES).domain, "ecosphereasia.com");
-    const ready = ["inner-page", "inner-faq", "blog-page", "blog-faq", "service-card", "step-card", "process-card"];
+    const ready = ["inner-page", "inner-faq", "blog-page", "blog-faq", "service-card", "step-card", "process-card", "common-card"];
 
     ready.forEach((mode) => assert.equal(CLC.registry.getComponentStatus(ES, mode), "ready", mode));
     CLC.modes.all().filter((m) => ![...ready, "dom-template"].includes(m.id)).forEach((mode) =>
@@ -7386,6 +7386,56 @@
 
     return `<h2>${text(head.querySelector("h2"))}</h2><p>${head.querySelector("p").innerHTML.trim()}</p><p>Process:</p>${steps.join("")}<p>End process</p><p>Call: ${call}</p>`;
   }
+
+  const ESIND_REF = parseRef(window.ECOSPHERE_INDUSTRIES_REFERENCE);
+
+  /* The industries section pasted as content: heading + intro, "Industries:", per card an H4 + Icon / Image lines, "End industries". */
+  function ecoIndustriesInput(ref) {
+    const text = (node) => node.textContent.replace(/\s+/g, " ").trim();
+    const cards = [...ref.querySelectorAll(".industry-card")].map((card) => {
+      const [icon, thumb] = card.querySelectorAll("img");
+      const slug = (img, ext) => img.getAttribute("src").replace(/^\/images\//, "").replace(ext, "");
+
+      return `<h4>${text(card.querySelector(".card-title"))}</h4><p>Icon: ${slug(icon, ".svg")} | ${icon.getAttribute("alt")}</p><p>Image: ${slug(thumb, ".webp")} | ${thumb.getAttribute("alt")}</p>`;
+    });
+
+    return `<h3>Industries we serve</h3><p>We support businesses across many sectors.</p><p>Industries:</p>${cards.join("")}<p>End industries</p>`;
+  }
+
+  /* The paste has an empty heading and intro: the expected section takes the input's. */
+  function ecoIndustriesExpected(ref) {
+    const copy = ref.firstElementChild.cloneNode(true);
+
+    copy.querySelector(".col-lg-10 h3").textContent = "Industries we serve";
+    copy.querySelector(".col-lg-10 p").textContent = "We support businesses across many sectors.";
+
+    return copy;
+  }
+
+  test("Eco Sphere Common Card vs the industries section DOM: identical (8 cards, icons, thumbs, margins)", async (assert) => {
+    const { out, body } = await eco(ecoIndustriesInput(ESIND_REF), "common-card");
+
+    assert.equal(out.status, "Generated ✓");
+    assert.equal(checkBalanced(out.html), null);
+    assert.equal(canon(body.firstElementChild), canon(ecoIndustriesExpected(ESIND_REF)));
+  });
+
+  test("Eco Sphere Inner Page: \"Industries:\" … \"End industries\" gives the industries section; card defaults from the title", async (assert) => {
+    const { body } = await eco(`<h1>ESG consulting in Malaysia</h1><p>Hero.</p>${ecoIndustriesInput(ESIND_REF)}<h2>Next part</h2><p>More.</p>`, "inner-page");
+    const section = body.querySelector("section.position-relative");
+
+    assert.ok(section, "industries section");
+    // In the Inner Page the section takes its background turn like any section; its container is the DOM's.
+    assert.equal(canon(section.querySelector(".container")), canon(ecoIndustriesExpected(ESIND_REF).querySelector(".container")));
+    assert.notIncludes(body.textContent, "Industries:");
+
+    const plain = parse((await eco("<h3>Industries</h3><p>Intro.</p><h4>Oil & Gas</h4><h4>Food Processing</h4>", "common-card")).out.html);
+    const [icon, thumb] = plain.querySelectorAll(".industry-card img");
+
+    assert.equal(`${icon.getAttribute("src")} | ${icon.getAttribute("alt")}`, "/images/oil-and-gas-icon.svg | Oil and Gas Icon");
+    assert.equal(`${thumb.getAttribute("src")} | ${thumb.getAttribute("alt")}`, "/images/oil-and-gas-thumb.webp | Oil and Gas Industry");
+    assert.equal([...plain.querySelectorAll(".industry-cards-row > div")].map((c) => c.className).join(" | "), "col-xl-3 col-lg-6 col-md-6 mb-5 mb-md-0 | col-xl-3 col-lg-6 col-md-6");
+  });
 
   test("Eco Sphere Process Card vs the process section DOM: identical (header, 5 steps 01–05, margins, link, phone button)", async (assert) => {
     const { out, body } = await eco(ecoProcessInput(ESP_REF), "process-card");

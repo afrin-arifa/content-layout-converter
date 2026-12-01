@@ -34,6 +34,15 @@
   const isEndSteps = isLine("end steps");
   const isProcess = isLine("process");
   const isEndProcess = isLine("end process");
+  const isIndustries = isLine("industries");
+  const isEndIndustries = isLine("end industries");
+
+  /* "Icon: slug | alt" -> an industry card's icon (/images/{slug}.svg). */
+  function iconLine(block) {
+    const parts = block && block.type === "paragraph" ? keywordLine(block, "icon") : null;
+
+    return parts && parts[0] ? { slug: createImageSlug(parts[0]), alt: parts.slice(1).join(" | ") } : null;
+  }
 
   /* "CTA" / "CTA: line | highlight" -> { line, highlight }, else null. */
   function ctaLine(block) {
@@ -68,7 +77,7 @@
     return right ? { slug: createImageSlug(right[0] || ""), alt: right.slice(1).join(" | ") || right[0], left: false, right: true } : null;
   }
 
-  const isControlLine = (block) => block.type === "paragraph" && Boolean(isCards(block) || isEndCards(block) || isSteps(block) || isEndSteps(block) || isProcess(block) || isEndProcess(block) || ctaLine(block) || columnsClass(block) || sideImageLine(block));
+  const isControlLine = (block) => block.type === "paragraph" && Boolean(isCards(block) || isEndCards(block) || isSteps(block) || isEndSteps(block) || isProcess(block) || isEndProcess(block) || isIndustries(block) || isEndIndustries(block) || iconLine(block) || ctaLine(block) || columnsClass(block) || sideImageLine(block));
 
   /* ---------- Pieces ---------- */
 
@@ -305,6 +314,67 @@
     ]);
   }
 
+  /*
+   * Industries (the industries card section the user pasted on 2026-12-01):
+   * section.padding-top-bottom.position-relative[.bg] > .col-lg-10.mx-auto.text-center.mb-5
+   * (heading + intro) + .row.industry-cards-row > .col-xl-3.col-lg-6.col-md-6 (mb-5; the last xl
+   * row mb-xl-0, the last lg / md row mb-md-0, the last none) > .industry-card >
+   * .card-left (icon img 55×55 + div.card-title) + .card-right (img 164×178), all lazy.
+   * Card: "Icon: slug | alt" (else /images/{title-slug}-icon.svg, "{title} Icon") and
+   * "Image: slug | alt" (else /images/{title-slug}-thumb.webp, "{title} Industry"); "&" in an
+   * alt is written "and". What follows the cards goes in .text-center (buttons a.theme-btn.mt-5).
+   */
+  function industriesSection(site, section, cards, after, turn) {
+    const count = cards.length;
+    const column = (n) => {
+      const base = "col-xl-3 col-lg-6 col-md-6";
+
+      if (n === count - 1) {
+        return base;
+      }
+
+      const lastXl = n >= count - (count % 4 || 4);
+      const lastMd = n >= count - (count % 2 || 2);
+
+      return `${base} mb-5${lastMd ? " mb-md-0" : ""}${lastXl && !lastMd ? " mb-xl-0" : ""}${lastMd && !lastXl ? " mb-xl-5" : ""}`;
+    };
+    const plain = (text) => text.replace(/\s*&\s*/g, " and ");
+    const buttons = after.filter(isButton);
+    const bg = site.innerPage.backgrounds[turn % site.innerPage.backgrounds.length];
+
+    return wrap(`padding-top-bottom position-relative${bg ? ` ${bg}` : ""}`, [
+      `${at(2)}<div class="col-lg-10 mx-auto text-center mb-5">`,
+      heading(section, at(3)),
+      ...renderBlocks(site, section.blocks, at(3)),
+      `${at(2)}</div>`,
+      `${at(2)}<div class="row industry-cards-row">`,
+      ...cards.flatMap((card, n) => {
+        const slug = createImageSlug(card.title);
+        const icon = card.blocks.map(iconLine).find(Boolean) || { slug: `${slug}-icon`, alt: "" };
+        const thumbLine = card.blocks.map((block) => block.type === "paragraph" && imageLine(block)).find(Boolean);
+        const pasted = card.blocks.find((block) => block.type === "image");
+        const thumb = pasted ? { src: pasted.src, alt: pasted.alt } : { src: `${site.images.basePath}${thumbLine ? thumbLine.slug : `${slug}-thumb`}.webp`, alt: thumbLine ? thumbLine.alt : "" };
+
+        return [
+          `${at(3)}<div class="${column(n)}">`,
+          `${at(4)}<div class="industry-card">`,
+          `${at(5)}<div class="card-left">`,
+          `${at(6)}<img src="${site.images.basePath}${icon.slug}.svg" alt="${escapeAttr(icon.alt || `${plain(card.title)} Icon`)}" width="55" height="55" loading="lazy">`,
+          `${at(6)}<div class="card-title">${titleHtml(card)}</div>`,
+          `${at(5)}</div>`,
+          `${at(5)}<div class="card-right">`,
+          `${at(6)}<img src="${escapeAttr(thumb.src)}" alt="${escapeAttr(thumb.alt && thumb.alt !== card.title ? thumb.alt : `${plain(card.title)} Industry`)}" width="164" height="178" loading="lazy">`,
+          `${at(5)}</div>`,
+          `${at(4)}</div>`,
+          `${at(3)}</div>`,
+        ];
+      }),
+      `${at(2)}</div>`,
+      ...renderBlocks(site, after.filter((block) => !isButton(block)), at(2)),
+      ...(buttons.length ? [`${at(2)}<div class="text-center">`, ...buttons.map((block) => button(site, block, at(3), "theme-btn mt-5")), `${at(2)}</div>`] : []),
+    ]);
+  }
+
   /* div.cta-sec: .cta-heading + text | .cta-box ("Get Your <br> <span.color-green>…", contact button, "Or", phone). */
   function ctaSection(site, section) {
     const c = site.innerPage.cta;
@@ -369,6 +439,8 @@
     isEndSteps,
     isProcess,
     isEndProcess,
+    isIndustries,
+    isEndIndustries,
     ctaLine,
     hasImage: (site, blocks) => Boolean(findImage(site, blocks)),
     hero,
@@ -376,6 +448,7 @@
     cardsSection,
     stepsSection,
     processSection,
+    industriesSection,
     ctaSection,
     faqSection,
   });
