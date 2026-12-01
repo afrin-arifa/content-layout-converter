@@ -143,6 +143,26 @@ editor HTML ──parser──▶ raw sections ──grouper (mode decides)─�
           ──normalizer──▶ content ──engine──▶ sites/<site>/templates/<mode>.js ──▶ HTML
 ```
 
+**Card tables.** A pasted table that is really a grid of cards – every filled cell,
+the first row too, a title (link or bold) followed by a sentence – is drawn as the
+website's own cards instead of a table (`core/card-tables.js`). Data tables (a header
+row of labels, short values such as prices or dates, merged cells) stay tables.
+
+- The engine rewrites the table as the card lines a writer would type
+  (`Cards:` … `End cards`, one deeper heading per cell, its link kept), for the modes
+  in the website's config `cardTables`; `cardTableLines` names other lines
+  (drtariqakhtarkhan: `Services:`, drsirajbd: `Treatments:`). The output is the same
+  as those cards written by hand.
+- On: the Inner Page of abpowerbd, assuregroupbd, barnomala-interior,
+  conceptexcellence, conspert, csrm, ctbinfo, drsalahuddin, drsirajbd,
+  drtariqakhtarkhan, ecosphereasia, gtmconsultancybd, hajjwithaysha, nbiswasgroup,
+  optimalinterior, pestcontrolbd, pestncontrol, propertychai, rongininterior,
+  sangenbd, shivasglobal, trendyfurnitureltd, zihantech; the Blog Page of
+  nbiswasgroup, abpowerbd, drsalahuddin. Dr. Tarafder's Inner Page draws them as its
+  treatment cards (its own code).
+- Off (no card markup from their DOM yet, so the table stays): the other Blog Pages,
+  and the Inner Page of frhajjumrah, kmslubricabd, saifhajjumrahtravels, Website A.
+
 For every Page mode (Inner Page, Blog Page, …) the engine then applies one
 site-wide rule (`core/picture-format.js`): the output's first picture drops its
 `.jpg` version, leaving the mobile `-sm.webp` source and a `.webp` image:

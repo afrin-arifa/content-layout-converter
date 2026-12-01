@@ -23,6 +23,10 @@
  *     html       the rest of the cell as inline HTML
  *
  * Anything else returns null and stays a table.
+ *
+ * expandSections(sections) turns such a table into "Cards:" … "End cards" content
+ * (below); the engine applies it for the modes a website lists in its config
+ * `cardTables` (e.g. ["inner-page"]): websites whose templates read those lines.
  */
 (function (CLC) {
   "use strict";
@@ -104,5 +108,60 @@
     return cards.every(Boolean) ? cards : null;
   }
 
-  CLC.cardTables = { cardsFromTable };
+  const marker = (text) => ({ type: "paragraph", html: text, button: null, quote: false });
+
+  /*
+   * Sections with a card table rewritten as the "Cards:" … "End cards" content a writer
+   * would type, so each website draws the cards with its own Inner Page card markup:
+   *
+   *   H2 + intro + [card table] + after   ->   H2 + intro + "Cards:"
+   *                                             H3 card title (its link kept) + its text   (per cell)
+   *                                             … last card + "End cards" + after
+   *
+   * Only a section without nested children and with exactly one table, and only when
+   * that table is a card table (cardsFromTable); every other section is returned as is.
+   * options: { domain, open = "Cards:", close = "End cards" }.
+   */
+  function expandSections(sections, options = {}) {
+    const open = options.open || "Cards:";
+    const close = options.close || "End cards";
+
+    return sections.flatMap((section) => {
+      const tables = section.blocks.filter((block) => block.type === "table");
+
+      if ((section.children && section.children.length) || tables.length !== 1) {
+        return [section];
+      }
+
+      const at = section.blocks.indexOf(tables[0]);
+      const cells = cardsFromTable(tables[0], options);
+
+      if (!cells) {
+        return [section];
+      }
+
+      const level = Math.min((section.level || 2) + 1, 6);
+      const after = section.blocks.slice(at + 1);
+      // The same section shape the normalizer gives a typed heading (core/content-normalizer.js).
+      const cards = cells.map((cell, n) => {
+        const titleHtml = cell.href ? `<a href="${cell.href.replace(/"/g, "&quot;")}">${cell.titleHtml}</a>` : cell.titleHtml;
+
+        return {
+          tag: `h${level}`,
+          level,
+          title: cell.title,
+          titleHtml,
+          titleBoldHtml: titleHtml,
+          slug: CLC.utils.createImageSlug(cell.title),
+          isIntro: false,
+          children: [],
+          blocks: [{ type: "paragraph", html: cell.html, button: null, quote: false }, ...(n === cells.length - 1 ? [marker(close), ...after] : [])],
+        };
+      });
+
+      return [{ ...section, blocks: [...section.blocks.slice(0, at), marker(open)] }, ...cards];
+    });
+  }
+
+  CLC.cardTables = { cardsFromTable, expandSections };
 })((window.CLC = window.CLC || {}));

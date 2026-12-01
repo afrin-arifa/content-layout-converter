@@ -57,6 +57,11 @@ CLC.registry.registerSite({
   },
 
   // Blog Page: text repeated later is kept, pasted pictures stay where they are.
+  // A table that is really a grid of cards (every cell a title + a sentence) is drawn
+  // with this site's own card markup, as if written with the card lines (core/card-tables.js).
+  cardTables: ["inner-page"],
+  cardTableLines: { open: "Services:", close: "End services" },
+
   parsing: {
     "blog-page": { keepRepeatedText: true, keepImages: true },
     "blog-faq": { keepRepeatedText: true },

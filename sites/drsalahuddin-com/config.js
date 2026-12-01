@@ -55,6 +55,10 @@ CLC.registry.registerSite({
     cta: "##common-cta-section##",
   },
 
+  // A table that is really a grid of cards (every cell a title + a sentence) is drawn
+  // with this site's own card markup, as if written with the card lines (core/card-tables.js).
+  cardTables: ["inner-page", "blog-page"],
+
   parsing: {
     "blog-page": { keepRepeatedText: true, keepImages: true },
     "blog-faq": { keepRepeatedText: true },

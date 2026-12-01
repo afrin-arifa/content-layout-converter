@@ -74,6 +74,10 @@ CLC.registry.registerSite({
   // Inner Page: a list item / paragraph is kept even when the same text
   // appeared earlier (the DOM repeats subjects across cards, e.g. "Physics"),
   // and pasted <picture> / <img> stay in their section as image blocks.
+  // A table that is really a grid of cards (every cell a title + a sentence) is drawn
+  // with this site's own card markup, as if written with the card lines (core/card-tables.js).
+  cardTables: ["inner-page"],
+
   parsing: {
     "inner-page": { keepRepeatedText: true, keepImages: true },
     "step-card": { keepRepeatedText: true, keepImages: true },

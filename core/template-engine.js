@@ -74,7 +74,15 @@
     const strategy = (site.sectionGrouping && site.sectionGrouping[modeId]) || mode.grouping;
     const grouped = CLC.sectionGrouper.groupSections(rawSections, strategy, site.headingGrouping || {});
 
-    return CLC.normalizer.normalizeContent(grouped, { cardType: modeId });
+    const content = CLC.normalizer.normalizeContent(grouped, { cardType: modeId });
+
+    // A table that is really a grid of cards becomes "Cards:" … "End cards" content for
+    // the modes the website lists (config `cardTables`; core/card-tables.js).
+    if (Array.isArray(site.cardTables) && site.cardTables.includes(modeId)) {
+      content.sections = CLC.cardTables.expandSections(content.sections, { domain: site.domain, ...(site.cardTableLines || {}) });
+    }
+
+    return content;
   }
 
   function generateDomTemplate(site, templateHtml, html) {

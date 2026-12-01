@@ -57,6 +57,10 @@ CLC.registry.registerSite({
 
   // Inner Page: repeated text is kept and pasted <picture> / <img> stay in
   // their section as image blocks (hero, image rows, service cards).
+  // A table that is really a grid of cards (every cell a title + a sentence) is drawn
+  // with this site's own card markup, as if written with the card lines (core/card-tables.js).
+  cardTables: ["inner-page"],
+
   parsing: {
     "inner-page": { keepRepeatedText: true, keepImages: true },
     "blog-page": { keepRepeatedText: true, keepImages: true },

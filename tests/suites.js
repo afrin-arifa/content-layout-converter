@@ -385,6 +385,53 @@
     }
   });
 
+  /* ---------- Card tables on every site (core/card-tables.js, config cardTables) ---------- */
+
+  test("card tables: on every site that lists them, a table of cards is drawn as that site's cards; a data table stays a table", async (assert) => {
+    const cardTable = '<table><tr><td><a href="/a">Alpha care</a> Alpha text about the service here.</td><td><a href="/b">Beta care</a> Beta text about the service here.</td>' +
+      "<td><b>Gamma care</b> Gamma text about the service here.</td></tr></table>";
+    const dataTable = "<table><tr><th>Service</th><th>Price</th></tr><tr><td>Alpha care</td><td>৳1,000</td></tr><tr><td>Beta care</td><td>৳2,000</td></tr></table>";
+    const page = (table) => `<h1>Main title here</h1><p>hero text</p><h2>Our services</h2><p>services intro</p>${CLC.pasteSanitizer.sanitizePastedHtml(table)}<p>after the cards</p><h2>Next part</h2><p>next text</p>`;
+    let sites = 0;
+
+    for (const listing of CLC.registry.listSites().filter((l) => l.status === "configured" && !l.id.startsWith("test-"))) {
+      const { pending } = await CLC.siteLoader.ensureSiteLoaded(listing.id, "..");
+      const site = CLC.registry.getSite(listing.id);
+
+      if (pending || !Array.isArray(site.cardTables)) {
+        continue;
+      }
+
+      sites += 1;
+
+      for (const mode of site.cardTables) {
+        const label = `${listing.id} ${mode}`;
+        const cards = parse(CLC.engine.generate({ site: listing.id, mode, html: page(cardTable), text: "" }).html);
+        const text = cards.textContent;
+
+        assert.ok(!cards.querySelector("table"), `${label}: no table`);
+        assert.ok(!/\b(?:Cards|Services|Treatments):|End (?:cards|services|treatments)/.test(text), `${label}: no card line shown`);
+        ["Alpha care", "Beta care", "Gamma care"].forEach((title) =>
+          assert.ok([...cards.querySelectorAll("*")].some((el) => el.textContent.trim() === title && !el.closest("section > .container > h3, section > h3")), `${label}: card "${title}"`));
+        assert.equal((text.match(/Alpha text/g) || []).length, 1, `${label}: card text once`);
+        // Exactly what the same cards give when written by hand with the site's card lines.
+        const lines = { open: "Cards:", close: "End cards", ...(site.cardTableLines || {}) };
+        const typed = `<h1>Main title here</h1><p>hero text</p><h2>Our services</h2><p>services intro</p><p>${lines.open}</p>` +
+          '<h3><a href="/a">Alpha care</a></h3><p>Alpha text about the service here.</p><h3><a href="/b">Beta care</a></h3><p>Beta text about the service here.</p>' +
+          `<h3>Gamma care</h3><p>Gamma text about the service here.</p><p>${lines.close}</p><p>after the cards</p><h2>Next part</h2><p>next text</p>`;
+
+        assert.equal(cards.innerHTML, parse(CLC.engine.generate({ site: listing.id, mode, html: typed, text: "" }).html).innerHTML, `${label}: same as the cards written by hand`);
+        assert.includes(text, "after the cards", `${label}: text after the table kept`);
+
+        const data = parse(CLC.engine.generate({ site: listing.id, mode, html: page(dataTable), text: "" }).html);
+
+        assert.ok(data.querySelector("table"), `${label}: a data table stays a table`);
+      }
+    }
+
+    assert.equal(sites, 23, "websites with card tables");
+  });
+
   /* ---------- First-section picture: .webp only (core/picture-format.js) ---------- */
 
   test("picture format: the first picture drops its .jpg version (webp source, type), later pictures and other markup unchanged", (assert) => {
