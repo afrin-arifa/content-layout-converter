@@ -103,7 +103,7 @@ sites/
   pestcontrolbd-com/       pestcontrolbd.com: Inner Page, Inner Page FAQ, Service Card (docs/pestcontrolbd-dom.md)
   pestncontrol-com/        pestncontrol.com: Inner Page, Inner Page FAQ, Service Card (docs/pestncontrol-dom.md)
   abpowerbd-com/           abpowerbd.com: Inner Page, Blog Page, Inner Page FAQ, Blog Page FAQ, Service Card (docs/abpower-dom.md)
-  ecosphereasia-com/       ecosphereasia.com: Inner Page, Blog Page, Inner Page FAQ, Blog Page FAQ, Service Card, Step Card, Process Card, Common Card (docs/ecosphere-dom.md)
+  ecosphereasia-com/       ecosphereasia.com.my: Inner Page, Blog Page, Inner Page FAQ, Blog Page FAQ, Service Card, Step Card, Process Card, Common Card (docs/ecosphere-dom.md)
   rongininterior-com/      rongininterior.com: Inner Page, Inner Page FAQ, Service Card (docs/rongin-dom.md)
   hijazhajjnumrah-com/     hijazhajjnumrah.com: Blog Page, Blog Page FAQ (docs/hijaz-dom.md)
   hajjwithaysha-com/       hajjwithaysha.com: Inner Page, Inner Page FAQ, Service Card (docs/aysha-dom.md)

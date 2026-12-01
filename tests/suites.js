@@ -574,7 +574,7 @@
     "hijazhajjnumrah.com", "barnomala.events", "sampanresort.com", "pestcontrolbd.com", "abpowerbd.com",
     "pearlhotelbd.com", "primehrestoration.com", "doyelproperties.com", "drsalahuddin.com", "deraresort.com",
     "swadeshproperties.com", "zihantech.com.bd", "drsikhan.com", "rongininterior.com", "saifhajjumrahtravels.com",
-    "rpclbd.com", "drsirajbd.com", "conceptexcellence.com", "ecosphereasia.com", "drtarafderent.com",
+    "rpclbd.com", "drsirajbd.com", "conceptexcellence.com", "ecosphereasia.com.my", "drtarafderent.com",
     "kmslubricabd.com", "shivasglobal.com", "frhajjumrah.com", "trendyfurnitureltd.com", "conspert.com",
     "optimalinterior.com", "gtmconsultancybd.com", "hajjwithaysha.com", "ctbinfo.com", "csrm.com.bd",
     "propertychai.com",
@@ -1229,9 +1229,9 @@
     assert.equal(`${review.getAttribute("target")} ${review.getAttribute("rel")}`, "_blank noopener noreferrer");
 
     // Every website gets the same rules, with its own domain: on Eco Sphere a drtarafderent.com
-    // link is external, an ecosphereasia.com link relative.
+    // link is external, an ecosphereasia.com.my link relative.
     await CLC.siteLoader.ensureSiteLoaded("ecosphereasia-com", "..");
-    const eco = parse(CLC.engine.generate({ site: "ecosphereasia-com", mode: "inner-page", html: '<h1>T</h1><p>x</p><h2>L</h2><p><a href="https://www.drtarafderent.com/x">a</a> <a href="https://ecosphereasia.com/services">s</a> <a href="tel:+8801823025305">b</a></p>', text: "" }).html);
+    const eco = parse(CLC.engine.generate({ site: "ecosphereasia-com", mode: "inner-page", html: '<h1>T</h1><p>x</p><h2>L</h2><p><a href="https://www.drtarafderent.com/x">a</a> <a href="https://ecosphereasia.com.my/services">s</a> <a href="tel:+8801823025305">b</a></p>', text: "" }).html);
 
     assert.equal([...eco.querySelectorAll("section p a")].map((a) => ["href", "target", "rel"].map((n) => a.getAttribute(n) || "-").join(" ")).join(" | "),
       "https://www.drtarafderent.com/x _blank nofollow | /services - - | tel:##phonecode## - nofollow");
@@ -7329,7 +7329,7 @@
 
     assert.equal(pending, false);
     assert.equal(failed.length, 0, `failed: ${failed.join(", ")}`);
-    assert.equal(CLC.registry.getListing(ES).domain, "ecosphereasia.com");
+    assert.equal(CLC.registry.getListing(ES).domain, "ecosphereasia.com.my");
     const ready = ["inner-page", "inner-faq", "blog-page", "blog-faq", "service-card", "step-card", "process-card", "common-card"];
 
     ready.forEach((mode) => assert.equal(CLC.registry.getComponentStatus(ES, mode), "ready", mode));
