@@ -1373,18 +1373,20 @@
     assert.equal(run('<a href="/about-us/contact-us"\n  ><span>Go</span></a\n>'), '<a href="/about-us/contact-us" rel="nofollow"\n  ><span>Go</span></a\n>');
   });
 
-  test("link spacing: a link glued to the words around it gets a space; punctuation stays attached", (assert) => {
+  test("link spacing: no space just inside a link; a link glued to the words around it gets a space; punctuation stays attached", (assert) => {
     const space = CLC.links.spaceAroundLinks;
-    const link = '<a href="/services/sustainability-reporting"> sustainability\n                        goals</a>';
+    const inner = '<a href="/services/sustainability-reporting">sustainability\n                        goals</a>';
 
-    assert.equal(space(`wider${link}some other word.`), `wider ${link} some other word.`);
-    assert.equal(space(`wider${link} some other word`), `wider ${link} some other word`);
-    assert.equal(space(`wider ${link} some`), `wider ${link} some`, "already spaced: unchanged");
-    assert.equal(space('see<a href="/x">this</a>.'), 'see <a href="/x">this</a>.');
-    assert.equal(space('(<a href="/x">this</a>), "<a href="/y">that</a>"'), '(<a href="/x">this</a>), "<a href="/y">that</a>"');
+    assert.equal(space('<a href="/about-us/blog/houston-weather-and-climate"> Houston’s\n                            weather and climate</a>'),
+      '<a href="/about-us/blog/houston-weather-and-climate">Houston’s\n                            weather and climate</a>', "leading space inside removed");
+    assert.equal(space('wider<a href="/services/sustainability-reporting"> sustainability\n                        goals</a>some other word.'), `wider ${inner} some other word.`);
+    assert.equal(space('wider <a href="/services/sustainability-reporting"> sustainability\n                        goals </a> some'), `wider ${inner} some`);
+    assert.equal(space('see<a href="/x">this </a>.'), 'see <a href="/x">this</a>.', "trailing space inside removed, punctuation attached");
+    assert.equal(space('(<a href="/x"> this</a>), "<a href="/y">that</a>"'), '(<a href="/x">this</a>), "<a href="/y">that</a>"');
     assert.equal(space('rate,<a href="/q">request a quotation</a>based'), 'rate, <a href="/q">request a quotation</a> based');
-    assert.equal(space('আপনি<a href="/x">যোগাযোগ</a>করুন।'), 'আপনি <a href="/x">যোগাযোগ</a> করুন।', "Bangla words");
+    assert.equal(space('আপনি<a href="/x"> যোগাযোগ </a>করুন।'), 'আপনি <a href="/x">যোগাযোগ</a> করুন।', "Bangla words");
     assert.equal(space('<li><a href="/x">x</a></li><p>a</p>'), '<li><a href="/x">x</a></li><p>a</p>', "next to tags: unchanged");
+    assert.equal(space('<a href="/x">\n  <img src="a.webp" alt="">\n</a>'), '<a href="/x">\n  <img src="a.webp" alt="">\n</a>', "a link around a tag keeps its line breaks");
   });
 
   test("link spacing on every site: pasted glued links come out spaced", async (assert) => {
@@ -7500,7 +7502,7 @@
     assert.ok(out.html.endsWith("</section>\n##related-widgets##"));
   });
 
-  test("Eco Sphere Inner Page: \"Eco cards:\" … \"End eco cards\" vs the eco-card section DOM: identical (dark section, 6 cards, margins, phone button)", async (assert) => {
+  test("Eco Sphere Inner Page: \"Eco cards:\" … \"End eco cards\" vs the eco-card slider DOM: identical (dark section, 6 slides, arrows, button)", async (assert) => {
     const ref = parseRef(window.ECOSPHERE_ECOCARDS_REFERENCE);
     const text = (node) => node.textContent.replace(/\s+/g, " ").trim();
     const head = ref.querySelector(".text-center.mb-5");
@@ -7510,9 +7512,9 @@
 
       return `<h3>${text(card.querySelector(".service-title"))}</h3><p>Image: ${slug} | ${img.getAttribute("alt")}</p><p>${card.querySelector(".eco-card-content p").innerHTML.trim()}</p>`;
     });
-    const call = text(ref.querySelector(".container > .text-center a")).replace(/\s*:?\s*##phone##$/, "");
+    const below = ref.querySelector(".container > .text-center a");
     const html = `<h1>Environmental impact assessment in Malaysia</h1><p>Hero.</p><h2>${text(head.querySelector("h2"))}</h2><p>${head.querySelector("p").innerHTML.trim()}</p>` +
-      `<p>Eco cards:</p>${cards.join("")}<p>End eco cards</p><p>Call: ${call}</p>`;
+      `<p>Eco cards:</p>${cards.join("")}<p>End eco cards</p><p>Button: <a href="${below.getAttribute("href")}">${text(below)}</a></p>`;
     const { out, body } = await eco(html);
     const section = body.querySelector("section.services-section");
 
@@ -7528,7 +7530,7 @@
     const first = chosen.querySelector(".eco-card");
 
     assert.equal(chosen.querySelectorAll(".eco-card").length, 2);
-    assert.equal(`${first.querySelector("source").getAttribute("srcset")} | ${first.querySelector("img").getAttribute("src")}`, "/images/environmental-baseline-studies-thumb-sm.webp | /images/environmental-baseline-studies.webp");
+    assert.equal(`${first.querySelector("img").getAttribute("src")} | ${first.querySelector("img").getAttribute("alt")}`, "/images/environmental-baseline-studies.webp | Environmental baseline studies");
   });
 
   test("Eco Sphere Inner Page vs the energy efficiency page DOM: every part identical (plain / image sections in turn, table, process, industries, CTA, FAQ)", async (assert) => {

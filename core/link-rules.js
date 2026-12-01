@@ -97,7 +97,8 @@
   }
 
   /*
-   * A link glued to the words around it gets a space (every website, asked on 2026-12-01):
+   * Spaces just inside a link move out of it, and a link glued to the words around it gets a
+   * space (every website, asked on 2026-12-01):
    *   wider<a href="/x"> sustainability goals</a>some   ->   wider <a href="/x"> sustainability goals</a> some
    * Before <a: after a letter, digit or . , ; : ! ? ) ]. After </a>: before a letter,
    * digit or ( [. Punctuation stays attached ("goals</a>.", "(<a"), text inside the
@@ -105,6 +106,11 @@
    */
   function spaceAroundLinks(html) {
     return String(html)
+      // Spaces just inside a link (before / after its text) move out of it:
+      //   <a href="/x"> Houston’s weather</a> -> <a href="/x">Houston’s weather</a>
+      // (only around text: a link that starts or ends with a tag keeps its line breaks).
+      .replace(/(\S?)(<a\b[^>]*>)\s+(?=[^<\s])/gu, (m, before, open) => `${before}${before && !/[\s(\["'“‘]/u.test(before) ? " " : ""}${open}`)
+      .replace(/(?<=[^>\s])\s+(<\/a\s*>)(\S?)/gu, (m, close, after) => `${close}${after && !/[\s.,;:!?)\]"'”’]/u.test(after) ? " " : ""}${after}`)
       .replace(/([\p{L}\p{N}\p{M}.,;:!?)\]])(<a\b)/gu, "$1 $2")
       .replace(/(<\/a\s*>)([\p{L}\p{N}([])/gu, "$1 $2");
   }

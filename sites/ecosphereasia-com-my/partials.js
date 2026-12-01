@@ -382,65 +382,60 @@
   }
 
   /*
-   * Eco cards (the dark card section the user pasted on 2026-12-01, "Our Environmental Impact
-   * Assessment (EIA) services in Malaysia"): section.padding-top-bottom.services-section >
-   * .col-lg-10.text-white.mx-auto.text-center.mb-5 (hN.text-white + intro) +
-   * .row.justify-content-center > .col-lg-4.col-md-6 (mb-5; the last lg row mb-lg-0, the last
-   * md row mb-md-0, the last none) > .eco-card > .eco-card-img > picture (mobile source
-   * {slug}-thumb-sm.webp, img {slug}.webp 515×320 lazy) + .eco-card-content > h3.service-title + p;
-   * buttons below in .text-center > a.theme-btn.mt-5. Card image: "Image: slug | alt", else the
-   * title's slug. It has its own background and takes a turn like any section.
+   * Eco cards (the dark card slider the user pasted on 2026-12-01, "Our ESG Strategy &
+   * Sustainability Reporting services in Malaysia"; it replaces the grid version pasted
+   * earlier): section.padding-top-bottom.services-section > .col-md-10.mx-auto.mb-5.text-white
+   * .text-center (hN.text-white + intro) + .service-slider-container > .swiper.services-slider >
+   * .swiper-wrapper > .swiper-slide > .eco-card > .eco-card-img > img (515×320 lazy) +
+   * .eco-card-content > h3.service-title + p; .swiper-button-prev / -next; buttons below in
+   * .text-center > a.theme-btn.mt-4. Card image: "Image: slug | alt", else the title's slug.
+   * It has its own background and takes a turn like any section.
    */
   function ecoCardsSection(site, section, cards, after) {
-    const count = cards.length;
-    const column = (n) => {
-      const base = "col-lg-4 col-md-6";
-
-      if (n === count - 1) {
-        return base;
-      }
-
-      const lastLg = n >= count - (count % 3 || 3);
-      const lastMd = n >= count - (count % 2 || 2);
-
-      return `${base} mb-5${lastMd ? " mb-md-0" : ""}${lastLg && !lastMd ? " mb-lg-0" : ""}${lastMd && !lastLg ? " mb-lg-5" : ""}`;
-    };
     const buttons = after.filter(isButton);
+    const arrow = (side, label) => [
+      `${at(3)}<div class="swiper-button-${side}">`,
+      `${at(4)}<img src="/images/theme-icon/${side}-icon.svg" alt="${label} Icon" width="20" height="20" loading="lazy">`,
+      `${at(3)}</div>`,
+    ];
 
     return wrap("padding-top-bottom services-section", [
-      `${at(2)}<div class="col-lg-10 text-white mx-auto text-center mb-5">`,
+      `${at(2)}<div class="col-md-10 mx-auto mb-5 text-white text-center">`,
       `${at(3)}<${section.tag} class="text-white">${titleHtml(section)}</${section.tag}>`,
       ...renderBlocks(site, section.blocks, at(3)),
       `${at(2)}</div>`,
-      `${at(2)}<div class="row justify-content-center">`,
-      ...cards.flatMap((card, n) => {
+      `${at(2)}<div class="service-slider-container">`,
+      `${at(3)}<div class="swiper services-slider">`,
+      `${at(4)}<div class="swiper-wrapper">`,
+      ...cards.flatMap((card) => {
         const line = card.blocks.map((block) => block.type === "paragraph" && imageLine(block)).find(Boolean);
         const pasted = card.blocks.find((block) => block.type === "image");
         const slug = line && line.slug ? line.slug : createImageSlug(card.title);
         const src = pasted ? pasted.src : `${site.images.basePath}${slug}.webp`;
-        const srcset = pasted && pasted.srcset ? pasted.srcset : `${site.images.basePath}${slug}-thumb-sm.webp`;
         const alt = (pasted && pasted.alt) || (line && line.alt) || card.title;
+        const i = (n) => at(5 + n);
 
         return [
-          `${at(3)}<div class="${column(n)}">`,
-          `${at(4)}<div class="eco-card">`,
-          `${at(5)}<div class="eco-card-img">`,
-          `${at(6)}<picture>`,
-          `${at(7)}<source media="(max-width:440px)" srcset="${escapeAttr(srcset)}" />`,
-          `${at(7)}<img src="${escapeAttr(src)}" alt="${escapeAttr(alt)}" width="515" height="320" loading="lazy" />`,
-          `${at(6)}</picture>`,
-          `${at(5)}</div>`,
-          `${at(5)}<div class="eco-card-content">`,
-          `${at(6)}<${card.tag} class="service-title">${titleHtml(card)}</${card.tag}>`,
-          ...renderBlocks(site, card.blocks, at(6)),
-          `${at(5)}</div>`,
-          `${at(4)}</div>`,
-          `${at(3)}</div>`,
+          `${i(0)}<div class="swiper-slide">`,
+          `${i(1)}<div class="eco-card">`,
+          `${i(2)}<div class="eco-card-img">`,
+          `${i(3)}<img src="${escapeAttr(src)}" alt="${escapeAttr(alt)}" width="515" height="320" loading="lazy">`,
+          `${i(2)}</div>`,
+          `${i(2)}<div class="eco-card-content">`,
+          `${i(3)}<${card.tag} class="service-title">${titleHtml(card)}</${card.tag}>`,
+          ...renderBlocks(site, card.blocks, i(3)),
+          `${i(2)}</div>`,
+          `${i(1)}</div>`,
+          `${i(0)}</div>`,
         ];
       }),
+      `${at(4)}</div>`,
+      `${at(3)}</div>`,
+      ...arrow("prev", "Previous"),
+      ...arrow("next", "Next"),
       `${at(2)}</div>`,
       ...renderBlocks(site, after.filter((block) => !isButton(block)), at(2)),
-      ...(buttons.length ? [`${at(2)}<div class="text-center">`, ...buttons.map((block) => button(site, block, at(3), "theme-btn mt-5")), `${at(2)}</div>`] : []),
+      ...(buttons.length ? [`${at(2)}<div class="text-center">`, ...buttons.map((block) => button(site, block, at(3), "theme-btn mt-4")), `${at(2)}</div>`] : []),
     ]);
   }
 

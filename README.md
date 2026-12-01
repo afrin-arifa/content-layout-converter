@@ -194,7 +194,8 @@ own `target` / `rel`.
 | any other `tel:` (short codes such as `tel:16136`, other numbers) | kept, `rel="nofollow"` |
 | `/about-us/contact-us`, `/about-me/contact-us` | `rel="nofollow"` |
 
-A link glued to the words around it also gets a space on that side
+Spaces just inside a link move out of it (`<a …> Houston’s weather</a>` ->
+`<a …>Houston’s weather</a>`), and a link glued to the words around it gets a space on that side
 (`wider<a …>goals</a>some` -> `wider <a …>goals</a> some`); punctuation stays
 attached (`goals</a>.`, `(<a`).
 
