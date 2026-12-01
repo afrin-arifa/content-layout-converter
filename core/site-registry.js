@@ -45,13 +45,15 @@
   }
 
   /*
-   * entry: { id?, domain?, label?, folder?, status?, default? }
+   * entry: { id?, domain?, label?, folder?, sameAs?, status?, default? }
    *   id      – defaults to siteIdFromDomain(domain)
    *   label   – defaults to the domain (or the id)
    *   status  – "configured" (has sites/<folder>/config.js) or "pending"
    *             (listed only: no config, no templates). Defaults to
    *             "configured" when a folder is given, otherwise "pending".
    *   default – selected when the user has no remembered choice
+   *   sameAs  – the id of a configured website whose templates this one uses
+   *             (same design, its own domain and label); configured
    */
   function listSite(entry) {
     if (!entry || (!entry.id && !entry.domain)) {
@@ -77,7 +79,7 @@
       }
     }
 
-    const status = entry.status || (entry.folder ? "configured" : "pending");
+    const status = entry.status || (entry.folder || entry.sameAs ? "configured" : "pending");
 
     if (status !== "configured" && status !== "pending") {
       throw new Error(`Website "${id}" has an unknown status "${status}"`);
@@ -121,6 +123,24 @@
     }
 
     templates.get(siteId).set(modeId, render);
+  }
+
+  /*
+   * A website listed with `sameAs`: once the base website is loaded, it gets the
+   * base's config (with its own id, domain and label) and shares its templates
+   * and helpers.
+   */
+  function registerAlias(aliasId, baseId) {
+    const listing = manifest.get(aliasId) || {};
+    const base = sites.get(baseId);
+
+    if (!base) {
+      throw new Error(`Website "${aliasId}" uses "${baseId}", which is not loaded`);
+    }
+
+    sites.set(aliasId, { ...base, id: aliasId, domain: listing.domain || base.domain, label: listing.label || base.label, sameAs: baseId, default: undefined });
+    templates.set(aliasId, templates.get(baseId) || new Map());
+    helpers.set(aliasId, helpers.get(baseId) || {});
   }
 
   /* Website-specific shared pieces (partials) used by its templates. */
@@ -174,6 +194,7 @@
     siteIdFromDomain,
     getComponentStatus,
     registerSite,
+    registerAlias,
     defineTemplate,
     defineHelpers,
 

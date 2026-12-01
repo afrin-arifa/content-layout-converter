@@ -110,18 +110,18 @@
     assert.ok(q(".g-site-label"), "Website dropdown unchanged");
   });
 
-  test("Website dropdown lists Website A and all 45 domains", (assert) => {
+  test("Website dropdown lists Website A and all 47 domains", (assert) => {
     const options = [...q("#siteSelect").options];
     const labels = options.map((o) => o.textContent);
 
-    assert.equal(options.length, 47);
-    assert.equal(new Set(options.map((o) => o.value)).size, 47, "unique values");
+    assert.equal(options.length, 48);
+    assert.equal(new Set(options.map((o) => o.value)).size, 48, "unique values");
     assert.ok(labels.includes("Website A"));
     assert.ok(labels.includes("son.ac"));
     assert.ok(labels.includes("zihantech.com.bd"));
     assert.equal(
       [...q("#siteSelect").querySelectorAll("optgroup")].map((g) => `${g.label}:${g.children.length}`).join("|"),
-      "Configured:31|Templates pending:16",
+      "Configured:32|Templates pending:16",
     );
   });
 
@@ -414,7 +414,7 @@
     const visible = () => [...q(".g-site-list").querySelectorAll(".g-site-option")].map((o) => o.textContent.replace(/[✓\s]+$/, "").trim());
 
     await selectSite("ecosphereasia-com");
-    assert.equal(trigger.querySelector(".g-site-name").textContent, "ecosphereasia.com.my", "the button shows the site");
+    assert.equal(trigger.querySelector(".g-site-name").textContent, "ecosphereasia.com", "the button shows the site");
     assert.ok(trigger.querySelector(".g-site-dot").classList.contains("is-configured"));
     assert.ok(q("#siteSelect").classList.contains("g-sr-only"), "native select kept, visually hidden");
 
@@ -424,7 +424,7 @@
     assert.equal(win.document.activeElement, q(".g-site-search"), "search focused");
     assert.equal([...q(".g-site-list").querySelectorAll(".g-site-group")].map((g) => g.textContent).join(" | "),
       `Configured${win.CLC.registry.listSites().filter((x) => x.status === "configured").length} | Templates pending${win.CLC.registry.listSites().filter((x) => x.status === "pending").length}`);
-    assert.ok(q(".g-site-option.is-selected").textContent.includes("ecosphereasia.com.my"), "current one ticked");
+    assert.equal(q(".g-site-option.is-selected .g-site-option-name").textContent, "ecosphereasia.com", "current one ticked");
 
     const search = q(".g-site-search");
 
@@ -455,7 +455,7 @@
     assert.ok(!panel.classList.contains("show"), "Esc closes");
 
     await selectSite("ecosphereasia-com");
-    assert.equal(trigger.querySelector(".g-site-name").textContent, "ecosphereasia.com.my", "a change on the select updates the button");
+    assert.equal(trigger.querySelector(".g-site-name").textContent, "ecosphereasia.com", "a change on the select updates the button");
   });
 
   test("Section images: one checkbox per section (first locked, cards and FAQ not listed), SEO names, unticked -> no image", async (assert) => {

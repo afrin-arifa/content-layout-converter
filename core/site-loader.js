@@ -48,6 +48,15 @@
       return { site: null, pending: true, failed: [] };
     }
 
+    // Same templates as another website: load that one, then share them.
+    if (listing.sameAs) {
+      const base = await ensureSiteLoaded(listing.sameAs, baseUrl);
+
+      CLC.registry.registerAlias(siteId, listing.sameAs);
+
+      return { site: CLC.registry.getSite(siteId), pending: false, failed: base.failed };
+    }
+
     const folder = joinPath(baseUrl || ".", listing.folder || `sites/${siteId}`);
 
     await loadScript(joinPath(folder, "config.js"));

@@ -103,7 +103,7 @@ sites/
   pestcontrolbd-com/       pestcontrolbd.com: Inner Page, Inner Page FAQ, Service Card (docs/pestcontrolbd-dom.md)
   pestncontrol-com/        pestncontrol.com: Inner Page, Inner Page FAQ, Service Card (docs/pestncontrol-dom.md)
   abpowerbd-com/           abpowerbd.com: Inner Page, Blog Page, Inner Page FAQ, Blog Page FAQ, Service Card (docs/abpower-dom.md)
-  ecosphereasia-com/       ecosphereasia.com.my: Inner Page, Blog Page, Inner Page FAQ, Blog Page FAQ, Service Card, Step Card, Process Card, Common Card (docs/ecosphere-dom.md)
+  ecosphereasia-com/       ecosphereasia.com (and ecosphereasia.com.my, sameAs): Inner Page, Blog Page, Inner Page FAQ, Blog Page FAQ, Service Card, Step Card, Process Card, Common Card (docs/ecosphere-dom.md)
   rongininterior-com/      rongininterior.com: Inner Page, Inner Page FAQ, Service Card (docs/rongin-dom.md)
   hijazhajjnumrah-com/     hijazhajjnumrah.com: Blog Page, Blog Page FAQ (docs/hijaz-dom.md)
   hajjwithaysha-com/       hajjwithaysha.com: Inner Page, Inner Page FAQ, Service Card (docs/aysha-dom.md)
@@ -250,6 +250,11 @@ ctx = { site /* config.js */, mode, helpers /* partials */, utils /* core/utils.
   `keepListNumbering: false`. Other websites can opt out the same way.
 
 ## Adding a website
+
+**Same design, another address:** list it in `sites/registry.js` with
+`sameAs: "<id of the configured website>"` (e.g. `"ecosphereasia.com.my": { id:
+"ecosphereasia-com-my", sameAs: "ecosphereasia-com" }`). It loads that website's
+templates and uses them with its own domain and label (own-domain links follow it).
 
 **Card templates:** a card section inside a website's own Inner Page DOM is
 that website's card markup. Its Card output type reuses the Inner Page's card

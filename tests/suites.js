@@ -431,7 +431,7 @@
       }
     }
 
-    assert.equal(sites, 23, "websites with card tables");
+    assert.equal(sites, 24, "websites with card tables (ecosphereasia.com.my shares EcoSphere's)");
   });
 
   /* ---------- Section images: per-section choice + SEO names (core/section-images.js) ---------- */
@@ -574,7 +574,7 @@
     "hijazhajjnumrah.com", "barnomala.events", "sampanresort.com", "pestcontrolbd.com", "abpowerbd.com",
     "pearlhotelbd.com", "primehrestoration.com", "doyelproperties.com", "drsalahuddin.com", "deraresort.com",
     "swadeshproperties.com", "zihantech.com.bd", "drsikhan.com", "rongininterior.com", "saifhajjumrahtravels.com",
-    "rpclbd.com", "drsirajbd.com", "conceptexcellence.com", "ecosphereasia.com.my", "drtarafderent.com",
+    "rpclbd.com", "drsirajbd.com", "conceptexcellence.com", "ecosphereasia.com.my", "ecosphereasia.com", "drtarafderent.com",
     "kmslubricabd.com", "shivasglobal.com", "frhajjumrah.com", "trendyfurnitureltd.com", "conspert.com",
     "optimalinterior.com", "gtmconsultancybd.com", "hajjwithaysha.com", "ctbinfo.com", "csrm.com.bd",
     "propertychai.com",
@@ -583,10 +583,10 @@
   // Shipped listings only (other tests register test-* sites at runtime).
   const shipped = () => CLC.registry.listSites().filter((s) => !s.id.startsWith("test-"));
 
-  test("registry: all 46 domains are listed in order, plus Website A", (assert) => {
+  test("registry: all 47 domains are listed in order, plus Website A", (assert) => {
     const sites = shipped();
 
-    assert.equal(sites.length, 47);
+    assert.equal(sites.length, 48);
     assert.equal(sites[0].id, "website-a");
     assert.equal(JSON.stringify(sites.slice(1).map((s) => s.domain)), JSON.stringify(EXPECTED_DOMAINS));
     sites.slice(1).forEach((s) => assert.equal(s.label, s.domain, `${s.id} label is its domain`));
@@ -1229,9 +1229,9 @@
     assert.equal(`${review.getAttribute("target")} ${review.getAttribute("rel")}`, "_blank noopener noreferrer");
 
     // Every website gets the same rules, with its own domain: on Eco Sphere a drtarafderent.com
-    // link is external, an ecosphereasia.com.my link relative.
+    // link is external, an ecosphereasia.com link relative.
     await CLC.siteLoader.ensureSiteLoaded("ecosphereasia-com", "..");
-    const eco = parse(CLC.engine.generate({ site: "ecosphereasia-com", mode: "inner-page", html: '<h1>T</h1><p>x</p><h2>L</h2><p><a href="https://www.drtarafderent.com/x">a</a> <a href="https://ecosphereasia.com.my/services">s</a> <a href="tel:+8801823025305">b</a></p>', text: "" }).html);
+    const eco = parse(CLC.engine.generate({ site: "ecosphereasia-com", mode: "inner-page", html: '<h1>T</h1><p>x</p><h2>L</h2><p><a href="https://www.drtarafderent.com/x">a</a> <a href="https://ecosphereasia.com/services">s</a> <a href="tel:+8801823025305">b</a></p>', text: "" }).html);
 
     assert.equal([...eco.querySelectorAll("section p a")].map((a) => ["href", "target", "rel"].map((n) => a.getAttribute(n) || "-").join(" ")).join(" | "),
       "https://www.drtarafderent.com/x _blank nofollow | /services - - | tel:##phonecode## - nofollow");
@@ -7329,12 +7329,37 @@
 
     assert.equal(pending, false);
     assert.equal(failed.length, 0, `failed: ${failed.join(", ")}`);
-    assert.equal(CLC.registry.getListing(ES).domain, "ecosphereasia.com.my");
+    assert.equal(CLC.registry.getListing(ES).domain, "ecosphereasia.com");
     const ready = ["inner-page", "inner-faq", "blog-page", "blog-faq", "service-card", "step-card", "process-card", "common-card"];
 
     ready.forEach((mode) => assert.equal(CLC.registry.getComponentStatus(ES, mode), "ready", mode));
     CLC.modes.all().filter((m) => ![...ready, "dom-template"].includes(m.id)).forEach((mode) =>
       assert.equal(CLC.registry.getComponentStatus(ES, mode.id), "pending", mode.id));
+  });
+
+  test("ecosphereasia.com.my uses EcoSphere's templates with its own domain and label (sameAs)", async (assert) => {
+    const MY = "ecosphereasia-com-my";
+    const listing = CLC.registry.getListing(MY);
+
+    assert.equal(`${listing.domain} | ${listing.label} | ${listing.status} | ${listing.sameAs}`, "ecosphereasia.com.my | ecosphereasia.com.my | configured | ecosphereasia-com");
+
+    const { pending, failed } = await CLC.siteLoader.ensureSiteLoaded(MY, "..");
+
+    assert.equal(pending, false);
+    assert.equal(failed.length, 0);
+    assert.equal(CLC.registry.getSite(MY).domain, "ecosphereasia.com.my");
+    ["inner-page", "blog-page", "inner-faq", "blog-faq", "service-card", "step-card", "process-card", "common-card"].forEach((mode) =>
+      assert.equal(CLC.registry.getComponentStatus(MY, mode), "ready", mode));
+
+    const html = '<h1>T</h1><p>x</p><h2>L</h2><p><a href="https://ecosphereasia.com.my/services">my</a> <a href="https://ecosphereasia.com/services">com</a></p>';
+    const my = parse(CLC.engine.generate({ site: MY, mode: "inner-page", html, text: "" }).html);
+    const com = parse(CLC.engine.generate({ site: ES, mode: "inner-page", html, text: "" }).html);
+    const hrefs = (body) => [...body.querySelectorAll("section p a")].map((a) => a.getAttribute("href")).join(" ");
+
+    assert.equal(hrefs(my), "/services https://ecosphereasia.com/services", ".com.my: its own links relative");
+    assert.equal(hrefs(com), "https://ecosphereasia.com.my/services /services", ".com: its own links relative");
+    // Same design otherwise.
+    assert.equal(my.querySelector("article").outerHTML, com.querySelector("article").outerHTML);
   });
 
   test("Eco Sphere Inner Page vs source DOM: every part identical but trimmed srcset values (hero, image rows, cards, steps, lists, CTAs, FAQ)", async (assert) => {

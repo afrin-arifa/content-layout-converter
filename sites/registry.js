@@ -54,6 +54,7 @@
     "drsirajbd.com",
     "conceptexcellence.com",
     "ecosphereasia.com.my",
+    "ecosphereasia.com",
     "drtarafderent.com",
     "kmslubricabd.com",
     "shivasglobal.com",
@@ -92,8 +93,10 @@
     "pestcontrolbd.com": { folder: "sites/pestcontrolbd-com" },
     "pestncontrol.com": { folder: "sites/pestncontrol-com" },
     "abpowerbd.com": { folder: "sites/abpowerbd-com" },
-    // Renamed from ecosphereasia.com on 2026-12-01; the id / folder stay ecosphereasia-com.
-    "ecosphereasia.com.my": { id: "ecosphereasia-com", folder: "sites/ecosphereasia-com" },
+    // EcoSphere's two addresses share one design (asked on 2026-12-01): the templates are
+    // ecosphereasia-com's; ecosphereasia.com.my uses them with its own domain.
+    "ecosphereasia.com": { folder: "sites/ecosphereasia-com" },
+    "ecosphereasia.com.my": { id: "ecosphereasia-com-my", sameAs: "ecosphereasia-com" },
     "rongininterior.com": { folder: "sites/rongininterior-com" },
     "hijazhajjnumrah.com": { folder: "sites/hijazhajjnumrah-com" },
     "hajjwithaysha.com": { folder: "sites/hajjwithaysha-com" },

@@ -1,6 +1,6 @@
 /*
- * Eco Sphere – ecosphereasia.com.my (renamed from ecosphereasia.com on 2026-12-01; the id
- * and folder stay ecosphereasia-com).
+ * Eco Sphere – ecosphereasia.com. ecosphereasia.com.my uses the same templates
+ * (sites/registry.js `sameAs`), with its own domain.
  *
  * Built from the pages the user pasted on 2026-12-01 (see docs/ecosphere-dom.md):
  *   Inner Page + Inner Page FAQ: LCA, EPD & product sustainability advisory in Singapore
@@ -9,8 +9,8 @@
  */
 CLC.registry.registerSite({
   id: "ecosphereasia-com",
-  label: "ecosphereasia.com.my",
-  domain: "ecosphereasia.com.my",
+  label: "ecosphereasia.com",
+  domain: "ecosphereasia.com",
 
   images: {
     basePath: "/images/",
