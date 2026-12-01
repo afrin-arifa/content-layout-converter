@@ -157,6 +157,10 @@ own `target` / `rel`.
 | any other `tel:` (short codes such as `tel:16136`, other numbers) | kept, `rel="nofollow"` |
 | `/about-us/contact-us`, `/about-me/contact-us` | `rel="nofollow"` |
 
+A link glued to the words around it also gets a space on that side
+(`wider<a …>goals</a>some` -> `wider <a …>goals</a> some`); punctuation stays
+attached (`goals</a>.`, `(<a`).
+
 **Card tables.** A pasted table that is really a grid of cards – every filled cell,
 the first row too, a title (link or bold) followed by a sentence – is drawn as the
 website's own cards instead of a table (`core/card-tables.js`). Data tables (a header

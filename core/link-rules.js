@@ -92,6 +92,19 @@
   }
 
   /*
+   * A link glued to the words around it gets a space (every website, asked on 2026-12-01):
+   *   wider<a href="/x"> sustainability goals</a>some   ->   wider <a href="/x"> sustainability goals</a> some
+   * Before <a: after a letter, digit or . , ; : ! ? ) ]. After </a>: before a letter,
+   * digit or ( [. Punctuation stays attached ("goals</a>.", "(<a"), text inside the
+   * link is not changed, and a tag right before / after (">" / "<") is left alone.
+   */
+  function spaceAroundLinks(html) {
+    return String(html)
+      .replace(/([\p{L}\p{N}\p{M}.,;:!?)\]])(<a\b)/gu, "$1 $2")
+      .replace(/(<\/a\s*>)([\p{L}\p{N}([])/gu, "$1 $2");
+  }
+
+  /*
    * Every website's rules (asked on 2026-12-01: first for Dr. Tarafder, then all sites).
    * A website changes them with config `linkRules` (merged over these), or turns them
    * off with `linkRules: false`.
@@ -112,5 +125,5 @@
     return { ...DEFAULT_RULES, ...((site && site.linkRules) || {}) };
   }
 
-  CLC.links = { applyLinkRules, rulesFor, DEFAULT_RULES };
+  CLC.links = { applyLinkRules, spaceAroundLinks, rulesFor, DEFAULT_RULES };
 })((window.CLC = window.CLC || {}));

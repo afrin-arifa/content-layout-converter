@@ -182,7 +182,8 @@
       // Link rules for every website (core/link-rules.js; config `linkRules` changes them).
       const rules = CLC.links.rulesFor(site);
       const rendered = render({ site: siteId, mode: modeId, content });
-      const html = rules ? CLC.links.applyLinkRules(rendered, rules, site.domain) : rendered;
+      // A link glued to the words around it gets a space (every website).
+      const html = CLC.links.spaceAroundLinks(rules ? CLC.links.applyLinkRules(rendered, rules, site.domain) : rendered);
 
       // Page modes: the first section's picture without the .jpg version (core/picture-format.js).
       return result(true, mode.group === "page" ? CLC.pictures.webpOnly(html) : html, "Generated ✓");

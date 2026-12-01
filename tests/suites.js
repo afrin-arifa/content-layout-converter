@@ -1168,6 +1168,37 @@
     assert.equal(run('<a href="/about-us/contact-us"\n  ><span>Go</span></a\n>'), '<a href="/about-us/contact-us" rel="nofollow"\n  ><span>Go</span></a\n>');
   });
 
+  test("link spacing: a link glued to the words around it gets a space; punctuation stays attached", (assert) => {
+    const space = CLC.links.spaceAroundLinks;
+    const link = '<a href="/services/sustainability-reporting"> sustainability\n                        goals</a>';
+
+    assert.equal(space(`wider${link}some other word.`), `wider ${link} some other word.`);
+    assert.equal(space(`wider${link} some other word`), `wider ${link} some other word`);
+    assert.equal(space(`wider ${link} some`), `wider ${link} some`, "already spaced: unchanged");
+    assert.equal(space('see<a href="/x">this</a>.'), 'see <a href="/x">this</a>.');
+    assert.equal(space('(<a href="/x">this</a>), "<a href="/y">that</a>"'), '(<a href="/x">this</a>), "<a href="/y">that</a>"');
+    assert.equal(space('rate,<a href="/q">request a quotation</a>based'), 'rate, <a href="/q">request a quotation</a> based');
+    assert.equal(space('আপনি<a href="/x">যোগাযোগ</a>করুন।'), 'আপনি <a href="/x">যোগাযোগ</a> করুন।', "Bangla words");
+    assert.equal(space('<li><a href="/x">x</a></li><p>a</p>'), '<li><a href="/x">x</a></li><p>a</p>', "next to tags: unchanged");
+  });
+
+  test("link spacing on every site: pasted glued links come out spaced", async (assert) => {
+    const html = '<h1>Title here</h1><p>hero</p><h2>Goals</h2><p>Our wider<a href="/services/sustainability-reporting"> sustainability goals</a>some other word.</p>';
+
+    for (const listing of CLC.registry.listSites().filter((l) => l.status === "configured" && !l.id.startsWith("test-"))) {
+      const { pending } = await CLC.siteLoader.ensureSiteLoaded(listing.id, "..");
+
+      if (pending || CLC.registry.getComponentStatus(listing.id, "inner-page") !== "ready") {
+        continue;
+      }
+
+      const out = CLC.engine.generate({ site: listing.id, mode: "inner-page", html, text: "" }).html;
+
+      assert.includes(out, 'wider <a href="/services/sustainability-reporting"', listing.id);
+      assert.ok(/goals<\/a> some other word\./.test(out), listing.id);
+    }
+  });
+
   test("link rules (core/link-rules.js): only missing attributes are added; no rules, no change", (assert) => {
     const rules = { ownDomain: true, external: true, phone: { href: "tel:##phonecode##", text: "##phone##" }, nofollow: ["/contact"] };
     const run = (html) => CLC.links.applyLinkRules(html, rules, "example.com");
