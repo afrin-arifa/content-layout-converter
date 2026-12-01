@@ -3,7 +3,9 @@
  *
  *   section 1        -> hero <article> (heading, body, button, picture)
  *   later sections   -> alternate <section class="padding-top-bottom bg-blue">
- *                       and <section class="padding-top-bottom">
+ *                       and <section class="padding-top-bottom">; a section whose table
+ *                       is a grid of cards (core/card-tables.js) -> the treatment-card
+ *                       section (header, .row of .treatment-box, .text-center.mt-5)
  *   ##cta-sec##
  *   FAQ heading      -> <section class="padding-top-bottom bg-blue"> accordion
  *   ##related-widgets##
@@ -62,6 +64,14 @@ CLC.registry.defineTemplate("dr-tarafder", "inner-page", function (content, ctx)
   /* ---- Content sections: blue first, then alternating ---- */
   rest.forEach((section, index) => {
     const cls = index % 2 === 0 ? "padding-top-bottom bg-blue" : "padding-top-bottom";
+    // A table that is really a grid of cards (every cell a title + a sentence) -> the
+    // treatment-card section; a data table stays a table.
+    const cardTable = !section.children.length && h.cardTableParts(site, section.blocks);
+
+    if (cardTable) {
+      out.push(h.cardSection(site, { cls, section, ...cardTable, options: blockOptions }).join("\n"));
+      return;
+    }
 
     out.push(
       [

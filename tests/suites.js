@@ -879,11 +879,13 @@
 
     const html = dr("service-card", CARDS);
     const body = parse(html);
-    const cols = body.querySelectorAll(".row.justify-content-center > .col-xl-4.col-md-6.mb-5");
+    const cols = body.querySelectorAll(".row.justify-content-center > .col-xl-4.col-md-6");
 
     assert.equal(checkBalanced(html), null);
     assert.equal(body.children.length, 1);
     assert.equal(cols.length, 3);
+    // Margins as in the DOM: mb-5, the last xl row mb-xl-0, the last md row mb-md-0, the last card none.
+    assert.equal([...cols].map((c) => c.className).join(" | "), "col-xl-4 col-md-6 mb-5 mb-xl-0 | col-xl-4 col-md-6 mb-5 mb-xl-0 | col-xl-4 col-md-6");
 
     const first = cols[0].querySelector(":scope > .treatment-box");
 
@@ -897,14 +899,14 @@
     assert.equal(img.getAttribute("alt"), "Otology & Audiology");
     assert.equal(`${img.getAttribute("width")}x${img.getAttribute("height")} ${img.getAttribute("loading")}`, "515x355 lazy");
     assert.equal(first.querySelector(".title").textContent, "Otology & Audiology");
-    assert.equal(first.querySelector(".content").innerHTML, "<p>Care for <b>hearing</b>.</p>");
+    assert.equal(first.querySelector(".content").innerHTML.trim(), "<p>Care for <b>hearing</b>.</p>");
 
     const second = cols[1];
 
     assert.equal(second.querySelector("img").getAttribute("src"), "/images/nose-and-sinus-treatment.webp");
     assert.equal(second.querySelector("source").getAttribute("srcset"), "/images/nose-and-sinus-treatment-sm.webp");
     assert.equal(second.querySelector("img").getAttribute("alt"), "Nose & Facial Plastic thumb");
-    assert.equal(second.querySelector(".content").innerHTML, "<p>Nasal care.</p>");
+    assert.equal(second.querySelector(".content").innerHTML.trim(), "<p>Nasal care.</p>");
     assert.notIncludes(html, "<ul");
     assert.notIncludes(html, "<a ");
   });
@@ -957,6 +959,104 @@
     assert.equal(box.querySelector(".small-heading").textContent, "Step 1");
     assert.equal(box.querySelector("p").textContent, "Text 1");
     assert.ok(!CLC.registry.hasTemplate(DR, "step-card"));
+  });
+
+  /* Dr. Tarafder treatment cards: the card section the user pasted on 2026-12-01. */
+
+  const DRC_REF = parse(window.TARAFDER_CARDS_REFERENCE);
+
+  async function drGen(mode, html) {
+    await CLC.siteLoader.ensureSiteLoaded(DR, "..");
+    const out = CLC.engine.generate({ site: DR, mode, html, text: "" });
+
+    return { out, body: parse(out.html) };
+  }
+
+  test("Dr. Tarafder Service Card vs the card section DOM: identical (header, 12 cards, linked / unlinked, margins, button)", async (assert) => {
+    const text = (node) => node.textContent.replace(/\s+/g, " ").trim();
+    const head = DRC_REF.querySelector(".col-xl-10");
+    const cards = [...DRC_REF.querySelectorAll(".treatment-box")].map((box) => {
+      const link = box.querySelector(".title a");
+      const img = box.querySelector("img");
+      const slug = img.getAttribute("src").replace(/^\/images\//, "").replace(/\.webp$/, "");
+      const title = link ? `<a href="${link.getAttribute("href")}">${text(link)}</a>` : text(box.querySelector(".title"));
+
+      return `<h3>${title}</h3><p>Image: ${slug} | ${img.getAttribute("alt")}</p><p>${box.querySelector(".content p").innerHTML}</p>`;
+    });
+    const button = DRC_REF.querySelector(".text-center.mt-5 a");
+    const html = `<h2>${text(head.querySelector("h2"))}</h2><p>${head.querySelector("p").innerHTML}</p>${cards.join("")}<p>Button: <a href="${button.getAttribute("href")}">${text(button)}</a></p>`;
+    const { out, body } = await drGen("service-card", html);
+    const want = DRC_REF.cloneNode(true);
+
+    // One bottom icon in the source has alt "diagonal arrow thumb"; the rest (and the output) "diagonal arrow icon".
+    want.querySelectorAll('.bottom-icon img[alt="diagonal arrow thumb"]').forEach((img) => img.setAttribute("alt", "diagonal arrow icon"));
+    assert.equal(out.status, "Generated ✓");
+    assert.equal(checkBalanced(out.html), null);
+    assert.equal(canon(body.firstElementChild), canon(want.firstElementChild));
+  });
+
+  const DR_CARD_TABLE = '<table class="table table-bordered table-striped"><thead class="thead-color"><tr>' +
+    '<th><a href="https://www.drtarafderent.com/treatments/otology">Ear diseases</a> Care for ear pain, infection, discharge, tinnitus, and recurring ear problems.</th>' +
+    '<th><a href="https://www.drtarafderent.com/treatments/otology/deafness">Hearing loss</a> Assessment of reduced hearing, sound clarity, and other hearing-related concerns.</th>' +
+    '<th><a href="https://www.drtarafderent.com/treatments/nose-facial-plastic-surgery">Nose &amp; facial plastic surgery</a> Treatment for sinus disease, nasal blockage and structural nasal problems.</th>' +
+    '</tr></thead><tbody><tr>' +
+    '<td><a href="https://www.drtarafderent.com/treatments/pediatric-otolaryngology">Pediatric ENT</a> ENT care for children with ear, tonsil, adenoid and nasal conditions.</td>' +
+    '<td><a href="https://www.drtarafderent.com/treatments/larynx-voice-disorders">Voice disorders</a> Evaluation of persistent hoarseness, voice changes, and related throat problems.</td>' +
+    '<td><a href="https://www.drtarafderent.com/treatments/benign-malignant-tumors/thyroid">Thyroid</a><b> </b> Assessment of thyroid swelling, neck lumps and other related conditions.</td>' +
+    "</tr></tbody></table>";
+
+  test("Dr. Tarafder Inner Page: a table of cards (each cell a linked title + a sentence) becomes the treatment-card section", async (assert) => {
+    const html = "<h1>ENT specialist in Uttara</h1><p>Hero text.</p>" +
+      "<h2>ENT treatments available for Uttara patients</h2><p>The main treatment areas include:</p>" + CLC.pasteSanitizer.sanitizePastedHtml(DR_CARD_TABLE) +
+      "<p><b>When to seek urgent care:</b> Sudden hearing loss needs urgent medical attention.</p>" +
+      '<p>Button: <a href="tel:+8801823025305">Call for Treatment</a></p>';
+    const { out, body } = await drGen("inner-page", html);
+    const section = body.querySelector("section");
+    const boxes = section.querySelectorAll(".row.justify-content-center > div > .treatment-box");
+    const first = boxes[0];
+
+    assert.equal(out.status, "Generated ✓");
+    assert.equal(checkBalanced(out.html), null);
+    assert.equal(section.className, "padding-top-bottom bg-blue", "the section keeps its background turn");
+    assert.ok(!section.querySelector("table"), "no table");
+    assert.equal(norm(section.querySelector(".col-xl-10.mx-auto.text-center.mb-5")), norm('<div class="col-xl-10 mx-auto text-center mb-5"><h2 class="theme-heading">ENT treatments available for Uttara patients</h2><p>The main treatment areas include:</p></div>'));
+    assert.equal(boxes.length, 6, "one card per cell, the first row too");
+    assert.equal([...boxes].map((b) => b.querySelector(".title").textContent.trim()).join(" | "), "Ear diseases | Hearing loss | Nose & facial plastic surgery | Pediatric ENT | Voice disorders | Thyroid");
+    assert.equal(first.querySelector(".title a").getAttribute("href"), "/treatments/otology", "own-domain link made relative");
+    assert.equal(first.querySelector(".treatment-img > a").getAttribute("href"), "/treatments/otology");
+    assert.equal(first.querySelector("img").getAttribute("src"), "/images/ear-diseases.webp");
+    assert.equal(first.querySelector("img").getAttribute("alt"), "Ear diseases thumb");
+    assert.equal(first.querySelector(".content p").textContent, "Care for ear pain, infection, discharge, tinnitus, and recurring ear problems.");
+    assert.ok(first.querySelector("a.bottom-icon"), "linked card: bottom icon");
+    assert.equal(boxes[5].querySelector(".content p").textContent.trim(), "Assessment of thyroid swelling, neck lumps and other related conditions.");
+    assert.equal([...section.querySelectorAll(".row.justify-content-center > div")].map((c) => c.className).join(" | "),
+      "col-xl-4 col-md-6 mb-5 | col-xl-4 col-md-6 mb-5 | col-xl-4 col-md-6 mb-5 | col-xl-4 col-md-6 mb-5 mb-xl-0 | col-xl-4 col-md-6 mb-5 mb-md-0 | col-xl-4 col-md-6");
+    const below = section.querySelector(".container > .text-center.mt-5");
+
+    assert.includes(below.querySelector("p").textContent, "When to seek urgent care:");
+    assert.equal(below.querySelector("a").className, "theme-btn");
+    assert.equal(below.querySelector("a").getAttribute("href"), "tel:+8801823025305");
+  });
+
+  test("card tables: a data table stays a table; bold titles count; merged cells or a plain cell keep it a table", async (assert) => {
+    const block = (html) => {
+      const content = CLC.engine.buildContent(DR, "inner-page", `<h2>T</h2>${CLC.pasteSanitizer.sanitizePastedHtml(html)}`, "");
+
+      return content.sections[0].blocks.find((b) => b.type === "table");
+    };
+    const cards = (html) => CLC.cardTables.cardsFromTable(block(html), { domain: "drtarafderent.com" });
+
+    await CLC.siteLoader.ensureSiteLoaded(DR, "..");
+    assert.equal(cards("<table><tr><th>Treatment</th><th>Price</th></tr><tr><td>Ear cleaning</td><td>৳1,000</td></tr><tr><td>Tonsil surgery</td><td>৳45,000</td></tr></table>"), null, "price table");
+    assert.equal(cards("<table><tr><th><b>Group</b></th><th><b>Start</b></th></tr><tr><td><b>Group 1</b></td><td>1 January 2025</td></tr></table>"), null, "bold labels, short values");
+    assert.equal(cards('<table><tr><td colspan="2"><a href="/x">Ear</a> Care for ear pain and infections.</td></tr><tr><td><a href="/y">Nose</a> Care for nose blockage.</td><td><a href="/z">Throat</a> Care for throat pain.</td></tr></table>'), null, "merged cell");
+    assert.equal(cards('<table><tr><td><a href="/x">Ear</a> Care for ear pain and infections.</td><td>Just some text in a cell.</td></tr></table>'), null, "a cell without a title");
+
+    const bold = cards("<table><tr><td><b>Ear care</b>: Care for ear pain and infections.</td><td><strong>Nose care</strong> Care for nasal blockage and sinus.</td></tr></table>");
+
+    assert.equal(bold.map((c) => `${c.title}|${c.href}|${c.html}`).join(" / "), "Ear care||Care for ear pain and infections. / Nose care||Care for nasal blockage and sinus.");
+    assert.equal(cards(DR_CARD_TABLE).length, 6, "the pasted ENT table");
+    assert.equal(cards(DR_CARD_TABLE)[0].href, "/treatments/otology");
   });
 
   test("Dr. Tarafder templates escape titles and keep sanitized links", async (assert) => {

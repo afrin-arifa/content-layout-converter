@@ -8,7 +8,7 @@ that comes from the content.
 |---|---|---|
 | Inner Page | `inr.html` (hero, `bg-blue` / plain sections, `##cta-sec##`, FAQ, `##related-widgets##`) | `templates/inner-page.js` |
 | Blog Page | `blog/sore-throat-causes-treatment-bangla.html` (layout + sidebar) | `templates/blog-page.js` |
-| Service Card | `.treatment-box` DOM supplied in the task (no links or bottom icon) | `templates/service-card.js` |
+| Service Card | `.treatment-box` card section the user pasted on 2026-12-01 ("Ear, Nose, and Throat (ENT) treatments we provide"; linked and unlinked cards); fixture `tests/fixtures/tarafder-cards-reference.js` | `templates/service-card.js` |
 | Common Card | `.common-box` DOM supplied in the task (title, `<p>`, `ul.theme-list`) | `templates/common-card.js` |
 | Process Card | `.steps-box` from `inr.html` (mode `process-card`, not Step Card) | `templates/process-card.js` |
 
@@ -162,21 +162,39 @@ Notes on the sources:
 All cards in one generation share one row. There is one card per heading.
 
 ```html
-<!-- Service Card -->
-<div class="row justify-content-center">
-  <div class="col-xl-4 col-md-6 mb-5">
-    <div class="treatment-box">
-      <div class="treatment-img">
-        <picture>
-          <source media="(max-width:440px)" srcset="/images/{slug}-sm.webp" />
-          <img src="/images/{slug}.webp" alt="{alt}" width="515" height="355" loading="lazy" />
-        </picture>
+<!-- Service Card: with a section heading (deeper headings = cards) the whole section;
+     same-level headings only: the .row alone. A linked heading links the image, the
+     title and adds a.bottom-icon; an unlinked one has neither. -->
+<section class="padding-top-bottom">
+  <div class="container">
+    <div class="col-xl-10 mx-auto text-center mb-5">
+      <h2 class="theme-heading">{heading}</h2>
+      <p>{intro}</p>
+    </div>
+    <div class="row justify-content-center">
+      <div class="col-xl-4 col-md-6 mb-5">   <!-- last xl row mb-xl-0, last md row mb-md-0, last card none -->
+        <div class="treatment-box">
+          <div class="treatment-img">
+            <a href="{link}">
+              <picture>
+                <source media="(max-width:440px)" srcset="/images/{slug}-sm.webp">
+                <img src="/images/{slug}.webp" alt="{alt}" width="515" height="355" loading="lazy">
+              </picture>
+            </a>
+          </div>
+          <div class="title"><a href="{link}">{title}</a></div>
+          <div class="content"><p>{paragraph}</p></div>
+          <a href="{link}" class="bottom-icon">
+            <img src="/images/theme-icon/diagonal-arrow-icon-gray.svg" alt="diagonal arrow icon" width="20" height="20">
+          </a>
+        </div>
       </div>
-      <div class="title">{title}</div>
-      <div class="content"><p>{paragraph}</p></div>
+    </div>
+    <div class="text-center mt-5">   <!-- a button in the last card, and what follows -->
+      <a href="…" class="theme-btn" rel="nofollow">{label} <img … alt="Diagonal arrow icon" /></a>
     </div>
   </div>
-</div>
+</section>
 
 <!-- Common Card -->
 <div class="row justify-content-center">
@@ -204,3 +222,22 @@ All cards in one generation share one row. There is one card per heading.
 The Service Card and Process Card have no place for lists or tables, so these
 are left out. A card with no paragraphs gets no empty `<p>`, and a Common Card
 with no list items gets no empty `<ul>`.
+
+## Card tables in the Inner Page
+
+A pasted table that is really a grid of cards becomes the treatment-card section
+above (inside the section's own background turn), instead of a table. It counts as
+cards (`core/card-tables.js`) when every non-empty cell, the first row too, starts
+with a title – a link or bold text – followed by a sentence, and no cell is merged:
+
+| Table cell | Card |
+|---|---|
+| `[Ear diseases](https://www.drtarafderent.com/treatments/otology) Care for ear pain…` | title "Ear diseases", link `/treatments/otology` (own domain made relative), text "Care for ear pain…", image `/images/ear-diseases.webp` ("Ear diseases thumb") |
+
+The section heading and the text before the table go in the
+`.col-xl-10.mx-auto.text-center.mb-5` header; the text and buttons after it go in
+`.text-center.mt-5` (buttons `a.theme-btn`). A data table (a header row of labels,
+short values such as prices or dates) stays a table.
+
+Differences from the pasted card section: one bottom icon there has
+`alt="diagonal arrow thumb"`; the output always writes "diagonal arrow icon".

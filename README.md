@@ -75,6 +75,7 @@ core/                      shared by every website, contains no website markup
   faq-sections.js          finds FAQ heading + questions in sections (no markup)
   card-sections.js         splits a card section: heading + intro, cards, what follows (no markup)
   picture-format.js        Page modes: the first section's picture without the .jpg version
+  card-tables.js           tells a table of cards (each cell: title + sentence) from a data table
   faq-renderer.js          shared FAQ accordion renderer (.faq-box / .faq-title / .faq-body), classes from website config
   site-registry.js         website / template / partials registry
   site-loader.js           loads a website's files on demand

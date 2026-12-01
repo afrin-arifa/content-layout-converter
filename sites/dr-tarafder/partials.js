@@ -107,6 +107,113 @@
     return lines;
   }
 
+  /* ---------- Treatment cards (the card section the user pasted on 2026-12-01) ---------- */
+
+  /* Columns (3 per xl row, 2 per md row): mb-5; mb-md-0 / mb-xl-0 on the last rows; the last none. */
+  function cardColumn(n, count) {
+    const base = "col-xl-4 col-md-6";
+
+    if (n === count - 1) {
+      return base;
+    }
+
+    const lastXl = n >= count - (count % 3 || 3);
+    const lastMd = n >= count - (count % 2 || 2);
+
+    return `${base} mb-5${lastMd ? " mb-md-0" : ""}${lastXl && !lastMd ? " mb-xl-0" : ""}`;
+  }
+
+  /*
+   * .treatment-box: .treatment-img (picture 515×355 lazy, wrapped in the link when the
+   * card has one) + div.title (linked title) + div.content > p + a.bottom-icon (linked only).
+   * card: { title, titleHtml, href, image: { slug, alt }, paragraphs: [html] }
+   */
+  function treatmentCard(site, card, column, indent) {
+    const base = site.images.basePath;
+    const i = (n) => `${indent}${"  ".repeat(n)}`;
+    const link = card.href ? escapeAttr(card.href) : "";
+    const pictureLines = [
+      "<picture>",
+      `  <source media="(max-width:440px)" srcset="${base}${card.image.slug}-sm.webp">`,
+      `  <img src="${base}${card.image.slug}.webp" alt="${escapeAttr(card.image.alt)}" width="515" height="355" loading="lazy">`,
+      "</picture>",
+    ];
+
+    return [
+      `${indent}<div class="${column}">`,
+      `${i(1)}<div class="treatment-box">`,
+      `${i(2)}<div class="treatment-img">`,
+      ...(link
+        ? [`${i(3)}<a href="${link}">`, ...pictureLines.map((line) => `${i(4)}${line}`), `${i(3)}</a>`]
+        : pictureLines.map((line) => `${i(3)}${line}`)),
+      `${i(2)}</div>`,
+      `${i(2)}<div class="title">${link ? `<a href="${link}">${card.titleHtml}</a>` : card.titleHtml}</div>`,
+      `${i(2)}<div class="content">`,
+      ...card.paragraphs.map((html) => `${i(3)}<p>${html}</p>`),
+      `${i(2)}</div>`,
+      ...(link
+        ? [`${i(2)}<a href="${link}" class="bottom-icon">`, `${i(3)}<img src="/images/theme-icon/diagonal-arrow-icon-gray.svg" alt="diagonal arrow icon" width="20" height="20">`, `${i(2)}</a>`]
+        : []),
+      `${i(1)}</div>`,
+      `${indent}</div>`,
+    ];
+  }
+
+  /*
+   * The card section: section > .container > .col-xl-10.mx-auto.text-center.mb-5 (heading +
+   * intro) + .row.justify-content-center (cards) + .text-center.mt-5 (what follows: text and
+   * buttons, buttons without a top margin). section: the heading (null: no header).
+   */
+  function cardSection(site, { cls, section, intro, cards, after, options }) {
+    const afterOptions = {
+      ...options,
+      button: (block, indent) => linkButton({ ...site.buttons.book, className: "theme-btn", arrowAlt: site.buttons.phone.arrowAlt }, block, indent),
+    };
+
+    return [
+      `<section class="${cls}">`,
+      "  <div class=\"container\">",
+      ...(section
+        ? ['    <div class="col-xl-10 mx-auto text-center mb-5">', renderTitle(section, "      "), ...renderBlocks(intro, "      ", options), "    </div>"]
+        : []),
+      '    <div class="row justify-content-center">',
+      ...cards.flatMap((card, n) => treatmentCard(site, card, cardColumn(n, cards.length), "      ")),
+      "    </div>",
+      ...(after.length ? ['    <div class="text-center mt-5">', ...renderBlocks(after, "      ", afterOptions), "    </div>"] : []),
+      "  </div>",
+      "</section>",
+    ];
+  }
+
+  /*
+   * A section whose table is a card table (core/card-tables.js) -> { intro, cards, after },
+   * else null. Each table cell becomes a card: its title (link kept), its text, and the
+   * image /images/{title slug}.webp ("{title} thumb").
+   */
+  function cardTableParts(site, blocks) {
+    const at = blocks.findIndex((block) => block.type === "table");
+
+    if (at < 0 || blocks.filter((block) => block.type === "table").length > 1) {
+      return null;
+    }
+
+    const cells = CLC.cardTables.cardsFromTable(blocks[at], { domain: site.domain });
+
+    if (!cells) {
+      return null;
+    }
+
+    return {
+      intro: blocks.slice(0, at),
+      after: blocks.slice(at + 1),
+      cards: cells.map((cell) => ({
+        ...cell,
+        image: { slug: createImageSlug(cell.title), alt: `${cell.title} thumb` },
+        paragraphs: [cell.html],
+      })),
+    };
+  }
+
   /* A section's own blocks, then its nested sub-sections (hierarchical modes). */
   function renderSectionBody(section, indent, options) {
     const lines = renderBlocks(section.blocks, indent, options);
@@ -177,6 +284,10 @@
     renderBlocks,
     renderSectionBody,
     renderAccordion,
+    treatmentCard,
+    cardColumn,
+    cardSection,
+    cardTableParts,
     findFaq,
     withoutFaq,
     faqFromSections,
