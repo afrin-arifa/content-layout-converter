@@ -122,7 +122,7 @@
   }
 
   /*
-   * What the app shows in "Section layout": { sections, layouts, firstOnly } for a Page
+   * What the app shows in "Section layout": { sections, layouts, firstOnly, sides } for a Page
    * mode, else null. layouts: the card layouts ([{ id, label }]).
    */
   function sectionOptionsFor(siteId, modeId, html, text) {
@@ -140,6 +140,8 @@
       sections: firstOnly ? sections.filter((item) => item.kind === "first") : sections,
       layouts: firstOnly ? [] : cardLayouts(site, modeId).map(({ id, label, open }) => ({ id, label, open })),
       firstOnly,
+      // Left / Right image only where a section has an image side (not the Blog Page).
+      sides: modeId !== "blog-page",
     };
   }
 

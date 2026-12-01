@@ -265,7 +265,7 @@
       const select = document.createElement("select");
       const choices = item.kind === "group" ? sectionOptions.layouts.map((layout) => [layout.id, layout.label]) : [
         ...(item.kind === "first" ? [] : [["none", "No image"]]),
-        ...IMAGE_CHOICES,
+        ...IMAGE_CHOICES.filter(([id]) => sectionOptions.sides || id === "image"),
         ...(item.kind === "first" || !(item.children.length || item.listItems) ? [] : sectionOptions.layouts.map((layout) => [layout.id, layout.label])),
       ];
 

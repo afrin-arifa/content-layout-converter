@@ -523,6 +523,14 @@
     await wait(100);
     assert.includes(output(), '<div class="eco-card">', "switched design generated");
 
+    // Blog Page: no Left / Right image.
+    await choose("page", "blog-page");
+    q("#editor").dispatchEvent(new win.Event("input"));
+    await wait(400);
+    assert.equal([...rows()[0].querySelector("select").options].map((o) => o.textContent).join(","), "Image", "blog: first section");
+    assert.ok(rows().filter((row) => row.querySelector("select")).slice(1).every((row) => ![...row.querySelector("select").options].some((o) => /Left|Right/.test(o.textContent))), "blog: no Left / Right image");
+    await choose("page", "inner-page");
+
     await choose("dom-template");
     assert.ok(panel.hidden, "DOM Template: no panel");
     await choose("page", "inner-page");
