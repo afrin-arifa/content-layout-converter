@@ -32,6 +32,8 @@
   const isEndCards = isLine("end cards");
   const isSteps = isLine("steps");
   const isEndSteps = isLine("end steps");
+  const isProcess = isLine("process");
+  const isEndProcess = isLine("end process");
 
   /* "CTA" / "CTA: line | highlight" -> { line, highlight }, else null. */
   function ctaLine(block) {
@@ -66,7 +68,7 @@
     return right ? { slug: createImageSlug(right[0] || ""), alt: right.slice(1).join(" | ") || right[0], left: false, right: true } : null;
   }
 
-  const isControlLine = (block) => block.type === "paragraph" && Boolean(isCards(block) || isEndCards(block) || isSteps(block) || isEndSteps(block) || ctaLine(block) || columnsClass(block) || sideImageLine(block));
+  const isControlLine = (block) => block.type === "paragraph" && Boolean(isCards(block) || isEndCards(block) || isSteps(block) || isEndSteps(block) || isProcess(block) || isEndProcess(block) || ctaLine(block) || columnsClass(block) || sideImageLine(block));
 
   /* ---------- Pieces ---------- */
 
@@ -254,6 +256,55 @@
     ]);
   }
 
+  /*
+   * Process (the process section the user pasted on 2026-12-01, "Our ESG Consulting approach in
+   * Malaysia"): section.padding-top-bottom.process-sec > .col-lg-11.mx-auto.mb-5 > .text-center
+   * (heading + intro) + .row.justify-content-center > .col-lg-4.col-md-6 (mb-5; the last lg row
+   * mb-lg-0, the last md row mb-md-0, the last none) > .process-card > .step-no (01, 02 …) +
+   * .content > div.process-title + text; what follows (buttons a.theme-btn.mt-5) in .text-center.
+   * It has its own background (process-sec) and takes a turn like any section.
+   */
+  function processSection(site, section, steps, after) {
+    const column = (n) => {
+      const base = "col-lg-4 col-md-6";
+      const count = steps.length;
+
+      if (n === count - 1) {
+        return base;
+      }
+
+      const lastLg = n >= count - (count % 3 || 3);
+      const lastMd = n >= count - (count % 2 || 2);
+
+      return `${base} mb-5${lastMd ? " mb-md-0" : ""}${lastLg && !lastMd ? " mb-lg-0" : ""}${lastMd && !lastLg ? " mb-lg-5" : ""}`;
+    };
+    const buttons = after.filter(isButton);
+
+    return wrap("padding-top-bottom process-sec", [
+      `${at(2)}<div class="col-lg-11 mx-auto mb-5">`,
+      `${at(3)}<div class="text-center">`,
+      heading(section, at(4)),
+      ...renderBlocks(site, section.blocks, at(4)),
+      `${at(3)}</div>`,
+      `${at(2)}</div>`,
+      `${at(2)}<div class="row justify-content-center">`,
+      ...steps.flatMap((step, n) => [
+        `${at(3)}<div class="${column(n)}">`,
+        `${at(4)}<div class="process-card">`,
+        `${at(5)}<div class="step-no">${String(n + 1).padStart(2, "0")}</div>`,
+        `${at(5)}<div class="content">`,
+        `${at(6)}<div class="process-title">${titleHtml(step)}</div>`,
+        ...renderBlocks(site, step.blocks, at(6)),
+        `${at(5)}</div>`,
+        `${at(4)}</div>`,
+        `${at(3)}</div>`,
+      ]),
+      `${at(2)}</div>`,
+      ...renderBlocks(site, after.filter((block) => !isButton(block)), at(2)),
+      ...(buttons.length ? [`${at(2)}<div class="text-center">`, ...buttons.map((block) => button(site, block, at(3), "theme-btn mt-5")), `${at(2)}</div>`] : []),
+    ]);
+  }
+
   /* div.cta-sec: .cta-heading + text | .cta-box ("Get Your <br> <span.color-green>…", contact button, "Or", phone). */
   function ctaSection(site, section) {
     const c = site.innerPage.cta;
@@ -316,12 +367,15 @@
     isEndCards,
     isSteps,
     isEndSteps,
+    isProcess,
+    isEndProcess,
     ctaLine,
     hasImage: (site, blocks) => Boolean(findImage(site, blocks)),
     hero,
     contentSection,
     cardsSection,
     stepsSection,
+    processSection,
     ctaSection,
     faqSection,
   });

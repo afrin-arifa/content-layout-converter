@@ -54,6 +54,17 @@
     q("#editor").innerHTML = html;
   }
 
+  /* The Section images list for the editor's content (as after typing), then every section ticked. */
+  async function tickAllImages() {
+    q("#editor").dispatchEvent(new win.Event("input"));
+    await wait(400);
+    q("#imageList").querySelectorAll("input:not(:checked):not(:disabled)").forEach((box) => {
+      box.checked = true;
+      box.dispatchEvent(new win.Event("change"));
+    });
+    await wait(30);
+  }
+
   async function selectSite(siteId) {
     q("#siteSelect").value = siteId;
     q("#siteSelect").dispatchEvent(new win.Event("change"));
@@ -397,6 +408,42 @@
     await choose("page", "inner-page");
   });
 
+  test("Section images: one checkbox per section (first locked, cards and FAQ not listed), SEO names, unticked -> no image", async (assert) => {
+    await selectSite("ecosphereasia-com");
+    await until(() => win.CLC.registry.isLoaded("ecosphereasia-com"), "ecosphereasia-com to load");
+    await choose("page", "inner-page");
+    setContent("<h1>Best roofing sheet for poultry farms in Bangladesh</h1><p>hero text</p><h2>Why choose our team for the project?</h2><p>second text</p>" +
+      "<h2>Our services</h2><p>intro</p><p>Cards:</p><h3>Alpha</h3><p>a</p><h3>Beta</h3><p>b</p><p>End cards</p><h2>FAQs about roofing</h2><h3>Is it good?</h3><p>Yes.</p>");
+    q("#editor").dispatchEvent(new win.Event("input"));
+    await wait(400);
+
+    const rows = [...q("#imageList").querySelectorAll("label")];
+
+    assert.ok(!q("#imagePanel").hidden, "panel shown");
+    assert.equal(rows.map((row) => row.textContent.replace(/\s+/g, " ").trim()).join(" | "),
+      "h1Best roofing sheet for poultry farms in Bangladeshbest-roofing-sheet-poultry-farms-bangladesh.webp | h2Why choose our team for the project?choose-team-project.webp");
+    assert.ok(rows[0].querySelector("input").checked && rows[0].querySelector("input").disabled, "first: always on");
+    assert.ok(!rows[1].querySelector("input").checked, "others: off by default");
+
+    await generate();
+    assert.notIncludes(output(), "choose-team-project", "unticked: no image");
+    assert.includes(output(), "/images/best-roofing-sheet-poultry-farms-bangladesh.webp", "first section: SEO name");
+
+    const box = rows[1].querySelector("input");
+
+    box.checked = true;
+    box.dispatchEvent(new win.Event("change"));
+    await wait(100);
+    assert.includes(output(), "/images/choose-team-project.webp", "ticked: regenerated with the SEO-named image");
+
+    await choose("dom-template");
+    assert.ok(q("#imagePanel").hidden, "DOM Template: no panel");
+    await choose("page", "inner-page");
+    q("#clearBtn").click();
+    await wait(30);
+    assert.ok(q("#imagePanel").hidden, "cleared: no panel");
+  });
+
   test("Concept Excellence workflow: configured; Inner Page generates its own DOM; unsupported modes pending", async (assert) => {
     const option = q('#siteSelect option[value="conceptexcellence-com"]');
 
@@ -624,6 +671,7 @@
       "<h3>Our kitchen interior design process</h3><p>Steps.</p><p>Process:</p><h4>Consultation</h4><p>We ask.</p><h4>Site visit</h4><p>We measure.</p><p>End process</p>" +
       "<h2>FAQs about kitchen interior design</h2><p>Answers.</p><h3>Which layout is best?</h3><p>L-shaped.</p><h3>বাংলাদেশে খরচ কত?</h3><p>নির্ভর করে।</p>");
     await choose("page", "inner-page");
+    await tickAllImages(); // an image in every section: each one ticked in Section images
     await generate();
 
     const html = output();
@@ -795,6 +843,7 @@
       "<h3>Start your Hajj journey with proper guidance</h3><p>CTA:</p><p>Contact ##siteName## today.</p>" +
       "<h2>FAQs about Hajj consultancy</h2><h3>What does a Hajj consultancy service offer?</h3><p>A guide.</p><h3>হজ্জ প্যাকেজ নেওয়ার আগে কী জানা উচিত?</h3><p>হোটেলের দূরত্ব।</p>");
     await choose("page", "inner-page");
+    await tickAllImages(); // an image in every content section: each one ticked in Section images
     await generate();
 
     const html = output();

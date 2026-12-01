@@ -85,6 +85,37 @@
     return content;
   }
 
+  /*
+   * How a website takes per-section image choices in a mode: "all" (a checkbox per
+   * section), "first" (only the first section has an image: config
+   * `sectionImageChoice: { mode: "first" }`), or null (not a Page mode, or
+   * `sectionImageChoice: false`).
+   */
+  function imageChoice(site, modeId) {
+    const mode = CLC.modes.get(modeId);
+    const setting = site && site.sectionImageChoice;
+
+    if (!mode || mode.group !== "page" || setting === false) {
+      return null;
+    }
+
+    return (setting && setting[modeId]) || "all";
+  }
+
+  /* The sections the app lists for image choices (core/section-images.js), or null when the website / mode takes none. */
+  function imageSectionsFor(siteId, modeId, html, text) {
+    const site = CLC.registry.getSite(siteId);
+    const choice = site && imageChoice(site, modeId);
+
+    if (!choice || !CLC.registry.hasTemplate(siteId, modeId)) {
+      return null;
+    }
+
+    const list = CLC.sectionImages.listSections(buildContent(siteId, modeId, html, text).sections);
+
+    return choice === "first" ? list.filter((item) => item.kind === "first") : list;
+  }
+
   function generateDomTemplate(site, templateHtml, html) {
     const template = String(templateHtml || "").trim();
 
@@ -107,7 +138,7 @@
     }
   }
 
-  function generate({ site: siteId, mode: modeId, html, text, domTemplate }) {
+  function generate({ site: siteId, mode: modeId, html, text, domTemplate, imageSections }) {
     const mode = CLC.modes.get(modeId);
 
     if (!mode) {
@@ -168,6 +199,18 @@
 
     try {
       content = buildContent(siteId, modeId, html, text);
+
+      // The app's per-section image choices (core/section-images.js): Page modes only, and
+      // only when given.
+      const choice = imageChoice(site, modeId);
+
+      if (Array.isArray(imageSections) && choice) {
+        content.sections = CLC.sectionImages.applyChoices(content.sections, imageSections, {
+          off: (site.sectionImageOff || {})[modeId],
+          firstOnly: choice === "first",
+          keepSiteImages: site.sectionImageNames === "site",
+        });
+      }
     } catch (error) {
       console.error(error);
 
@@ -198,5 +241,6 @@
     render,
     generate,
     buildContent,
+    imageSectionsFor,
   };
 })((window.CLC = window.CLC || {}));

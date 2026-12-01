@@ -15,6 +15,10 @@ CLC.registry.registerSite({
   label: "drtarafderent.com",
   domain: "drtarafderent.com",
 
+  // Its Inner Page DOM has no section-with-image layout: only the first section has an image
+  // (the app offers no per-section choice there).
+  sectionImageChoice: { "inner-page": "first" },
+
   images: {
     basePath: "/images/",
   },

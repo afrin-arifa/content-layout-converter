@@ -62,6 +62,10 @@ CLC.registry.registerSite({
   cardTables: ["inner-page"],
   cardTableLines: { open: "Treatments:", close: "End treatments" },
 
+  // A section left without an image in the app (core/section-images.js) gets this line,
+  // this site's no-image layout.
+  sectionImageOff: { "inner-page": "Full width" },
+
   parsing: {
     "inner-page": { keepRepeatedText: true, keepImages: true },
     "inner-faq": { keepRepeatedText: true },

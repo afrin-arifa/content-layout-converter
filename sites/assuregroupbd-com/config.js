@@ -76,6 +76,11 @@ CLC.registry.registerSite({
   // with this site's own card markup, as if written with the card lines (core/card-tables.js).
   cardTables: ["inner-page"],
 
+  // A section left without an image in the app (core/section-images.js): heading + text.
+  // Its images are real files listed per heading: a ticked section keeps the image this site picks.
+  sectionImageNames: "site",
+  sectionImageOff: { "inner-page": "Full width" },
+
   parsing: {
     "inner-page": { keepRepeatedText: true, keepImages: true },
     // Product Card: each card's pasted <picture> stays with that card.

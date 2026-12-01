@@ -134,6 +134,11 @@
    * `page` records the images already used on the page.
    */
   function findImages(site, section, page) {
+    // A section left without an image in the app (core/section-images.js).
+    if (section.blocks.some(CLC.conventions.isNoImageLine)) {
+      return { images: [], blocks: section.blocks.filter((block) => !CLC.conventions.isNoImageLine(block)) };
+    }
+
     const pasted = section.blocks.filter((b) => blockImage(site, b));
     const use = (images) => {
       images.forEach((image) => page.used.add(image.src));

@@ -12,6 +12,8 @@ CLC.registry.registerSite({
   // merged) and <ol> numbering attributes are not written.
   mergeAdjacentLists: false,
   keepListNumbering: false,
+  // The demo website keeps its own image modes (Left / Right / No Image): no per-section choice.
+  sectionImageChoice: false,
 
   // Used when a "Button:" paragraph has no link/label, and for the
   // automatic first-section button in Inner / Left / Right Image layouts.

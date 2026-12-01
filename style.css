@@ -296,3 +296,51 @@ body {
     display: none;
   }
 }
+
+/* Section images: one checkbox per section (the first is always on). */
+.g-image-panel {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border: 1px solid #ddd;
+  border-radius: 10px;
+  background: #fafafa;
+}
+
+.g-image-panel h4 {
+  margin: 0 0 4px;
+  font-size: 14px;
+}
+
+.g-image-hint {
+  margin: 0 0 8px;
+  color: #666;
+  font-size: 12px;
+}
+
+.g-image-list label {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 3px 0;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.g-image-list label.is-locked {
+  color: #666;
+  cursor: default;
+}
+
+.g-image-list .g-image-tag {
+  min-width: 22px;
+  color: #888;
+  font-size: 11px;
+  text-transform: uppercase;
+}
+
+.g-image-list .g-image-name {
+  margin-left: auto;
+  color: #999;
+  font-family: monospace;
+  font-size: 11px;
+}

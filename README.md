@@ -76,6 +76,7 @@ core/                      shared by every website, contains no website markup
   card-sections.js         splits a card section: heading + intro, cards, what follows (no markup)
   picture-format.js        Page modes: the first section's picture without the .jpg version
   card-tables.js           tells a table of cards (each cell: title + sentence) from a data table
+  section-images.js        per-section image choice (the app's checkboxes) and SEO image names
   link-rules.js            link rules for every site's output (config linkRules changes / turns off)
   faq-renderer.js          shared FAQ accordion renderer (.faq-box / .faq-title / .faq-body), classes from website config
   site-registry.js         website / template / partials registry
@@ -102,7 +103,7 @@ sites/
   pestcontrolbd-com/       pestcontrolbd.com: Inner Page, Inner Page FAQ, Service Card (docs/pestcontrolbd-dom.md)
   pestncontrol-com/        pestncontrol.com: Inner Page, Inner Page FAQ, Service Card (docs/pestncontrol-dom.md)
   abpowerbd-com/           abpowerbd.com: Inner Page, Blog Page, Inner Page FAQ, Blog Page FAQ, Service Card (docs/abpower-dom.md)
-  ecosphereasia-com/       ecosphereasia.com: Inner Page, Blog Page, Inner Page FAQ, Blog Page FAQ, Service Card, Step Card (docs/ecosphere-dom.md)
+  ecosphereasia-com/       ecosphereasia.com: Inner Page, Blog Page, Inner Page FAQ, Blog Page FAQ, Service Card, Step Card, Process Card (docs/ecosphere-dom.md)
   rongininterior-com/      rongininterior.com: Inner Page, Inner Page FAQ, Service Card (docs/rongin-dom.md)
   hijazhajjnumrah-com/     hijazhajjnumrah.com: Blog Page, Blog Page FAQ (docs/hijaz-dom.md)
   hajjwithaysha-com/       hajjwithaysha.com: Inner Page, Inner Page FAQ, Service Card (docs/aysha-dom.md)
@@ -143,6 +144,28 @@ tests/                     automated tests (see below)
 editor HTML ──parser──▶ raw sections ──grouper (mode decides)──▶ sections
           ──normalizer──▶ content ──engine──▶ sites/<site>/templates/<mode>.js ──▶ HTML
 ```
+
+**Section images (the app's choice).** After pasting, the app lists the page's
+sections under the editor ("Section images", Page modes only; `core/section-images.js`):
+
+- The first section always has an image (locked on). Card sections (a `Cards:` /
+  `Steps:` / `Process:` … group, its heading and cards), CTA boxes and the FAQ are not
+  listed. Every other section has a checkbox: off by default, already ticked when the
+  content gives it an image (a pasted picture or an `Image:` line).
+- Ticked, without an image of its own: the section gets `Image: {SEO name} | {heading}`.
+  Unticked: its images are removed; websites that otherwise give every section an image
+  get their no-image line (config `sectionImageOff`, e.g. `{ "inner-page": "Full width" }`).
+- SEO name: the heading's meaningful words, no prepositions, articles, conjunctions,
+  question words or auxiliaries, at most 6 words – "Why do LCA and product
+  sustainability matter in Singapore?" -> `lca-product-sustainability-singapore.webp`.
+  A Bangla heading keeps the website's own naming.
+- Websites whose images are a list of real files per heading (assuregroupbd, frhajjumrah,
+  kmslubricabd, propertychai, saifhajjumrahtravels, trendyfurnitureltd, zihantech;
+  config `sectionImageNames: "site"`) keep their own image for a ticked section.
+- Dr. Tarafder and ctbinfo Inner Pages have no section-with-image layout in their DOM:
+  only the first section (`sectionImageChoice: { "inner-page": "first" }`). Website A
+  keeps its own image modes (`sectionImageChoice: false`).
+- Without choices (the engine called directly, the tests) every website works as before.
 
 **Links (every site).** The engine also applies these to every website's output
 (`core/link-rules.js`; a website's config `linkRules` changes them, `false` turns them

@@ -104,6 +104,11 @@
    * `imageAfter[kind]`-th paragraph (or the last there is).
    */
   function withImage(site, item, kind) {
+    // A section left without an image in the app (core/section-images.js).
+    if (item.blocks.some(CLC.conventions.isNoImageLine)) {
+      return item.blocks.filter((block) => !CLC.conventions.isNoImageLine(block));
+    }
+
     const b = site.blogPage;
 
     if (item.blocks.some(S.isImage)) {

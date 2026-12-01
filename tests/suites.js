@@ -434,6 +434,84 @@
     assert.equal(sites, 23, "websites with card tables");
   });
 
+  /* ---------- Section images: per-section choice + SEO names (core/section-images.js) ---------- */
+
+  test("section images: SEO image names keep the meaningful words only (no prepositions, articles, question words)", (assert) => {
+    const seo = CLC.sectionImages.seoSlug;
+
+    assert.equal(seo("Why do LCA and product sustainability matter in Singapore?"), "lca-product-sustainability-singapore");
+    assert.equal(seo("Benefits of solar panels in Dhaka"), "benefits-solar-panels-dhaka");
+    assert.equal(seo("How to choose the best roofing sheet for your poultry farm in Bangladesh"), "choose-best-roofing-sheet-poultry-farm", "at most 6 words");
+    assert.equal(seo("Why choose ##siteName## for ENT care?"), "choose-ent-care", "placeholders left out");
+    assert.equal(seo("Ear, Nose & Throat (ENT) treatments"), "ear-nose-throat-ent-treatments");
+    assert.equal(seo("বাংলাদেশে ব্যাগের পাইকারি দাম"), "", "Bangla: no name (the site's own naming stays)");
+  });
+
+  const SI_PAGE = "<h1>Best roofing sheet for poultry farms in Bangladesh</h1><p>hero text</p>" +
+    "<h2>Why choose our team for the project?</h2><p>second text</p>" +
+    "<h2>Our services</h2><p>intro</p><p>Cards:</p><h3>Alpha</h3><p>a</p><h3>Beta</h3><p>b</p><p>End cards</p>" +
+    '<h2>Benefits of solar panels in Dhaka</h2><p>third text</p><p>Image: my-own-picture | Mine</p>' +
+    "<h3>Talk to us today</h3><p>CTA</p><p>cta text</p>" +
+    "<h2>FAQs about roofing</h2><h3>Is it good?</h3><p>Yes.</p>";
+
+  test("section images: the sections offered (first locked; card groups, CTA and FAQ never), pasted images start ticked", async (assert) => {
+    await CLC.siteLoader.ensureSiteLoaded("ecosphereasia-com", "..");
+    const list = CLC.engine.imageSectionsFor("ecosphereasia-com", "inner-page", SI_PAGE, "");
+
+    assert.equal(list.map((x) => `${x.kind}:${x.title}:${x.hasImage}`).join(" | "),
+      "first:Best roofing sheet for poultry farms in Bangladesh:false | normal:Why choose our team for the project?:false | normal:Benefits of solar panels in Dhaka:true");
+    assert.equal(CLC.engine.imageSectionsFor("ecosphereasia-com", "service-card", SI_PAGE, ""), null, "Card modes: no choice");
+    assert.equal(CLC.engine.imageSectionsFor("website-a", "inner-page", SI_PAGE, ""), null, "Website A keeps its image modes");
+    await CLC.siteLoader.ensureSiteLoaded(DR, "..");
+    assert.equal(CLC.engine.imageSectionsFor(DR, "inner-page", SI_PAGE, "").map((x) => x.kind).join(","), "first", "Dr. Tarafder Inner Page: the first section only");
+  });
+
+  test("section images: unticked sections lose their image, ticked ones get an SEO-named image (image-when-asked, always-image and listed-image sites)", async (assert) => {
+    const pics = (body) => [...body.querySelectorAll("picture img, section img, article img")].map((img) => img.getAttribute("src")).filter((src) => !/icon|arrow|\.svg$|logo|star/.test(src));
+    const run = async (site, ticked) => {
+      await CLC.siteLoader.ensureSiteLoaded(site, "..");
+      const list = CLC.engine.imageSectionsFor(site, "inner-page", SI_PAGE, "");
+      const keys = list.filter((x) => x.kind === "first" || ticked.includes(x.title)).map((x) => x.key);
+      const out = CLC.engine.generate({ site, mode: "inner-page", html: SI_PAGE, text: "", imageSections: keys }).html;
+
+      return { out, body: parse(out) };
+    };
+
+    // An image-when-asked site (Eco Sphere): the hero gets the SEO name; nothing else unless ticked.
+    let r = await run("ecosphereasia-com", []);
+
+    // Card images are the card section's own and stay.
+    assert.equal(pics(r.body).filter((src) => !/alpha|beta/.test(src)).join(" "), "/images/best-roofing-sheet-poultry-farms-bangladesh.webp", "eco: hero only, SEO name (pasted image in an unticked section removed)");
+    assert.notIncludes(r.out, "Image:");
+    r = await run("ecosphereasia-com", ["Why choose our team for the project?", "Benefits of solar panels in Dhaka"]);
+    assert.ok(pics(r.body).includes("/images/choose-team-project.webp"), "eco: ticked -> SEO name");
+    assert.ok(pics(r.body).includes("/images/my-own-picture.webp"), "eco: a ticked section keeps its own Image: line");
+
+    // An always-image site with a no-image layout (N Biswas, "Full width").
+    r = await run("nbiswasgroup-com", []);
+    const plain = (body) => [...body.querySelectorAll("section")].filter((sec) => /second text|third text/.test(sec.textContent));
+
+    assert.equal(plain(r.body).map((sec) => sec.querySelectorAll("picture").length).join(","), "0,0", "nbiswas: unticked sections without picture");
+    assert.notIncludes(r.body.textContent, "Full width", "the no-image line is not shown");
+    r = await run("nbiswasgroup-com", ["Why choose our team for the project?"]);
+    assert.ok(pics(r.body).includes("/images/choose-team-project.webp"), "nbiswas: ticked -> SEO name");
+
+    // A site with a list of real image files (FR Hajj): unticked none, ticked keeps the site's image.
+    r = await run("frhajjumrah-com", []);
+    const sections = (body) => [...body.querySelectorAll("section")].filter((sec) => /second text|third text/.test(sec.textContent));
+
+    assert.equal(sections(r.body).map((sec) => sec.querySelectorAll("picture").length).join(","), "0,0", "frhajj: unticked sections without picture");
+    r = await run("frhajjumrah-com", ["Why choose our team for the project?"]);
+    assert.equal(sections(r.body)[0].querySelectorAll("picture").length, 1, "frhajj: ticked -> the site's own image");
+    assert.ok(!pics(sections(r.body)[0]).some((src) => /choose-team-project/.test(src)), "frhajj: not renamed");
+
+    // Without choices (API / tests) every website works as before.
+    await CLC.siteLoader.ensureSiteLoaded("nbiswasgroup-com", "..");
+    const before = parse(CLC.engine.generate({ site: "nbiswasgroup-com", mode: "inner-page", html: SI_PAGE, text: "" }).html);
+
+    assert.ok(pics(before).includes("/images/why-choose-our-team-for-the-project.webp"), "no choices: the site's own default");
+  });
+
   /* ---------- First-section picture: .webp only (core/picture-format.js) ---------- */
 
   test("picture format: the first picture drops its .jpg version (webp source, type), later pictures and other markup unchanged", (assert) => {
@@ -7246,13 +7324,13 @@
     return { out, body: parse(out.html) };
   }
 
-  test("Eco Sphere: configured from its own folder; Inner Page, Blog Page and their FAQs, Service Card and Step Card ready, every other component pending", async (assert) => {
+  test("Eco Sphere: configured from its own folder; Inner Page, Blog Page and their FAQs, Service Card, Step Card and Process Card ready, every other component pending", async (assert) => {
     const { pending, failed } = await CLC.siteLoader.ensureSiteLoaded(ES, "..");
 
     assert.equal(pending, false);
     assert.equal(failed.length, 0, `failed: ${failed.join(", ")}`);
     assert.equal(CLC.registry.getListing(ES).domain, "ecosphereasia.com");
-    const ready = ["inner-page", "inner-faq", "blog-page", "blog-faq", "service-card", "step-card"];
+    const ready = ["inner-page", "inner-faq", "blog-page", "blog-faq", "service-card", "step-card", "process-card"];
 
     ready.forEach((mode) => assert.equal(CLC.registry.getComponentStatus(ES, mode), "ready", mode));
     CLC.modes.all().filter((m) => ![...ready, "dom-template"].includes(m.id)).forEach((mode) =>
@@ -7296,6 +7374,37 @@
   });
 
   const ESB_REF = parseRef(window.ECOSPHERE_BLOG_REFERENCE);
+
+  const ESP_REF = parseRef(window.ECOSPHERE_PROCESS_REFERENCE);
+
+  /* The process section pasted as content: heading + intro, "Process:", one H3 per step, "End process", the Call line. */
+  function ecoProcessInput(ref) {
+    const text = (node) => node.textContent.replace(/\s+/g, " ").trim();
+    const head = ref.querySelector(".text-center");
+    const steps = [...ref.querySelectorAll(".process-card")].map((card) => `<h3>${text(card.querySelector(".process-title"))}</h3><p>${card.querySelector(".content > p").innerHTML.trim()}</p>`);
+    const call = text(ref.querySelector(".container > .text-center a")).replace(/\s*:?\s*##phone##$/, "");
+
+    return `<h2>${text(head.querySelector("h2"))}</h2><p>${head.querySelector("p").innerHTML.trim()}</p><p>Process:</p>${steps.join("")}<p>End process</p><p>Call: ${call}</p>`;
+  }
+
+  test("Eco Sphere Process Card vs the process section DOM: identical (header, 5 steps 01–05, margins, link, phone button)", async (assert) => {
+    const { out, body } = await eco(ecoProcessInput(ESP_REF), "process-card");
+
+    assert.equal(out.status, "Generated ✓");
+    assert.equal(checkBalanced(out.html), null);
+    assert.equal(canon(body.firstElementChild), canon(ESP_REF.firstElementChild));
+  });
+
+  test("Eco Sphere Inner Page: \"Process:\" … \"End process\" gives the same process section", async (assert) => {
+    const { out, body } = await eco(`<h1>ESG consulting in Malaysia</h1><p>Hero.</p>${ecoProcessInput(ESP_REF)}<h2>Next part</h2><p>More.</p>`, "inner-page");
+    const section = body.querySelector("section.process-sec");
+
+    assert.equal(out.status, "Generated ✓");
+    assert.ok(section, "process section");
+    assert.equal(canon(section), canon(ESP_REF.firstElementChild));
+    assert.notIncludes(body.textContent, "Process:");
+  });
+
 
   test("Eco Sphere Blog Page vs source DOM: identical but for bold inside links (article, pictures, table, notes, subsections, small heading, CTA, FAQ, sidebar)", async (assert) => {
     const { out, body } = await eco(window.ecosphereBlogInput(ESB_REF), "blog-page");

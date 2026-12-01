@@ -44,6 +44,11 @@
    * after the first paragraph (at the top when there is none).
    */
   function withImage(site, item, page) {
+    // A section left without an image in the app (core/section-images.js).
+    if (item.blocks.some(CLC.conventions.isNoImageLine)) {
+      return item.blocks.filter((block) => !CLC.conventions.isNoImageLine(block));
+    }
+
     if (item.blocks.some(C.isImage)) {
       return item.blocks;
     }

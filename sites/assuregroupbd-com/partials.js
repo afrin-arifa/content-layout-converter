@@ -56,10 +56,12 @@
   const isEndCards = (block) => /^end cards\s*:?$/.test(lower(block));
   const isProcessMarker = (block) => /^process\s*:?$/.test(lower(block));
   const isEndProcess = (block) => /^end process\s*:?$/.test(lower(block));
+  // "Full width": a section without an image (the app's per-section image choice).
+  const isFullWidth = (block) => /^full width$/.test(lower(block));
   const spacingLine = (block) => (lower(block).match(/^spacing\s*:\s*(mt-[0-5])$/) || [])[1] || null;
 
   function isControlLine(block) {
-    return Boolean(imageLine(block) || cardsMarker(block) || isEndCards(block) || isProcessMarker(block) || isEndProcess(block) || isColumnsLine(block) || spacingLine(block));
+    return Boolean(imageLine(block) || cardsMarker(block) || isEndCards(block) || isProcessMarker(block) || isEndProcess(block) || isColumnsLine(block) || spacingLine(block) || isFullWidth(block));
   }
 
   /* ---------- Pieces ---------- */
@@ -227,7 +229,7 @@
 
   /* A content section: the image row; the first table and everything after it go below the row. */
   function contentSection(site, section) {
-    const found = sectionImage(site, section);
+    const found = section.blocks.some(isFullWidth) ? null : sectionImage(site, section);
 
     if (!found) {
       return wrap("section", [heading(section, i("", 2)), ...renderBlocks(site, section.blocks, i("", 2))]);

@@ -58,6 +58,10 @@ CLC.registry.registerSite({
   // with this site's own card markup, as if written with the card lines (core/card-tables.js).
   cardTables: ["inner-page"],
 
+  // A section left without an image in the app (core/section-images.js) gets this line,
+  // this site's no-image layout.
+  sectionImageOff: { "inner-page": "Full width" },
+
   parsing: {
     "inner-page": { keepRepeatedText: true, keepImages: true },
     "inner-faq": { keepRepeatedText: true },

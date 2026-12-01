@@ -22,6 +22,7 @@ turns it back into pasted content and the test compares the whole blog.
 | Blog Page FAQ | ready: the Blog Page's FAQ `<section>` |
 | Service Card | ready (`templates/service-card.js`): the Inner Page's `.single-service-box` cards section (bg-color); written like that section, without the `Cards:` / `Steps:` / `Process:` line needed (headings without a section heading are all cards) |
 | Step Card | ready (`templates/step-card.js`): the Inner Page's steps section (`.steps-box`, bg-color); written like that section, without the `Cards:` / `Steps:` / `Process:` line needed (headings without a section heading are all cards) |
+| Process Card | ready (`templates/process-card.js`): the process section the user pasted on 2026-12-01 ("Our ESG Consulting approach in Malaysia"); fixture `tests/fixtures/ecosphere-process-reference.js` |
 | Everything else | pending: no source yet |
 
 ## Inner Page
@@ -34,6 +35,7 @@ turns it back into pasted content and the test compares the whole blog.
 | Plain | heading + text, `ul.theme-list[.count-lg-2]`, `ol.theme-list`, button | a section without an image; `Columns: lg-2` / `Columns: 2` |
 | Cards | `.text-center.mb-5` (heading + intro) + `.row > .col-md-6.col-xl-4[.mb-5[.mb-xl-0 / .mb-md-0]] > .single-service-box > .service-thumb > picture` (515×320 lazy) `+ .service-content > h3 + p`; a button after: `.text-center > a.theme-btn.mt-4` | `Cards:` … `End cards`; image default `/images/{slug}.webp` |
 | Steps | `.col-10.mx-auto.text-center.mb-5` (heading + intro) + `.row > .col-md-6.col-lg-4[.mb-5[.mb-lg-0 / .mb-md-0]] > .steps-box > .steps-number` (01, 02 …) `+ div.small-heading + p` | `Steps:` … `End steps`; each deeper heading is a step |
+| Process | `section.padding-top-bottom.process-sec` (its own background; takes a turn) > `.col-lg-11.mx-auto.mb-5 > .text-center` (heading + intro) + `.row.justify-content-center > .col-lg-4.col-md-6[.mb-5[.mb-lg-0 / .mb-md-0]] > .process-card > .step-no` (01, 02 …) `+ .content > div.process-title + p`; buttons below in `.text-center > a.theme-btn.mt-5` | `Process:` … `End process`; each deeper heading is a step |
 | CTA | `div.cta-sec > .container > .row` > `.col-xl-6.col-md-6.mb-5.mb-lg-0` (`div.cta-heading` + p) + `.col-xl-6.col-md-6 > .cta-box` ("Get Your <br> span.color-green Free Consultation", `a.theme-btn.mr-3` Contact Us Now, "Or", `a.cta-call-us.ml-3[tel:##phonecode##]` with phone icon and "Call us <br> ##phone##") | a heading with `CTA` / `CTA: line \| highlight`, text, `Button:` |
 | FAQ | `.mb-5` (h2 + intro) + `.accordion > .faq-box > h3.faq-title[.open] + .faq-body[.active]` | FAQ heading + question headings |
 

@@ -188,6 +188,11 @@ CLC.registry.registerSite({
     ],
   },
 
+  // A section left without an image in the app (core/section-images.js): heading + text.
+  // Its images are real files listed per heading: a ticked section keeps the image this site picks.
+  sectionImageNames: "site",
+  sectionImageOff: { "inner-page": "Full width", "blog-page": "Full width" },
+
   parsing: {
     "inner-page": { keepRepeatedText: true, keepImages: true },
     "process-card": { keepRepeatedText: true, keepImages: true },

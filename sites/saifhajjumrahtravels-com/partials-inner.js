@@ -130,6 +130,13 @@
 
   /* A section's images (pasted, else sectionImages[key], else the next fallback) and its blocks without them. */
   function findImages(site, section, page) {
+    // "Full width": no image (the app's per-section image choice, core/section-images.js).
+    const fullWidth = (block) => block.type === "paragraph" && /^full width$/i.test(CLC.conventions.blockText(block));
+
+    if (section.blocks.some(fullWidth)) {
+      return { images: [], blocks: section.blocks.filter((block) => !fullWidth(block)) };
+    }
+
     const pasted = section.blocks.filter(isImage);
     const use = (images) => {
       images.forEach((image) => page.used.add(image.src));

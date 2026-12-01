@@ -102,6 +102,13 @@
   /* A pasted image or an "Image:" line. */
   const isImage = (block) => block.type === "image" || (block.type === "paragraph" && Boolean(imageFromBlock(block)));
 
+  /*
+   * "Full width" / "No image": a section without an image (the line the app adds for a
+   * section left unticked, core/section-images.js; websites that otherwise give every
+   * section an image read it).
+   */
+  const isNoImageLine = (block) => /^(?:full width|no image)$/.test(lowerText(block));
+
   /* A "Columns: 2" line. */
   const isColumnsLine = (block) => /^columns\s*:\s*2$/.test(lowerText(block));
 
@@ -162,6 +169,7 @@
     isNote,
     isImage,
     isColumnsLine,
+    isNoImageLine,
     isLine,
     imageLine,
   };

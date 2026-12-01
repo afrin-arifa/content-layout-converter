@@ -186,6 +186,11 @@
    * adds none.
    */
   function withImage(site, item) {
+    // A section left without an image in the app (core/section-images.js).
+    if (item.blocks.some(CLC.conventions.isNoImageLine)) {
+      return item.blocks.filter((block) => !CLC.conventions.isNoImageLine(block));
+    }
+
     const hasImage = item.blocks.some((block) => block.type === "image" || (block.type === "paragraph" && imageFromBlock(block)));
     // A Bangla heading gives no usable file name (only stray Latin words such as "CSRM").
     // Placeholders such as ##siteName## are left out of the file name.

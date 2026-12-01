@@ -162,6 +162,11 @@
    * Returns { blocks, subs } with the images in place.
    */
   function withImages(site, item, subs, page, after = 1) {
+    // A section left without an image in the app (core/section-images.js).
+    if (item.blocks.some(CLC.conventions.isNoImageLine)) {
+      return { blocks: item.blocks.filter((block) => !CLC.conventions.isNoImageLine(block)), subs };
+    }
+
     const b = site.blogPage;
     const configured = (title) => (b.sectionImages || {})[imageKey(title)];
     const outSubs = subs.map((sub) => {

@@ -21,6 +21,8 @@
     generateBtn: $("generateBtn"),
     copyBtn: $("copyBtn"),
     clearBtn: $("clearBtn"),
+    imagePanel: $("imagePanel"),
+    imageList: $("imageList"),
   };
 
   const sites = CLC.registry.listSites();
@@ -137,9 +139,86 @@
       await ensureCurrentSite();
     }
 
+    refreshImageList();
+
     if (hasGenerated) {
       generate();
     }
+  });
+
+  /* ---------- Section images ---------- */
+
+  // The user's per-section image choices (core/section-images.js), by section key.
+  // Every section starts without an image; the first one always has one.
+  const imageChoices = new Map();
+  let imageSections = null;
+  let imageTimer = null;
+
+  function editorText() {
+    return els.editor.innerText || els.editor.textContent || "";
+  }
+
+  /* The ticked sections' keys for generate (null: the website / mode takes no choices). */
+  function chosenImageKeys() {
+    const ticked = (item) => item.kind === "first" || (imageChoices.has(item.key) ? imageChoices.get(item.key) : item.hasImage);
+
+    return imageSections ? imageSections.filter(ticked).map((item) => item.key) : null;
+  }
+
+  function refreshImageList() {
+    const { siteId } = state.get();
+    const mode = CLC.modes.get(state.activeMode);
+    let list = null;
+
+    if (!CLC.registry.isPending(siteId) && mode && mode.kind !== "dom-template" && els.editor.textContent.trim()) {
+      try {
+        list = CLC.engine.imageSectionsFor(siteId, state.activeMode, els.editor.innerHTML, editorText());
+      } catch (error) {
+        console.error(error);
+      }
+    }
+
+    imageSections = list && list.length ? list : null;
+    els.imagePanel.hidden = !imageSections;
+    els.imageList.textContent = "";
+
+    (imageSections || []).forEach((item) => {
+      const label = document.createElement("label");
+      const box = document.createElement("input");
+      const tag = document.createElement("span");
+      const title = document.createElement("span");
+      const name = document.createElement("span");
+      const locked = item.kind === "first";
+
+      box.type = "checkbox";
+      // Unchosen: ticked when the content already gives the section an image (pasted / Image: line).
+      box.checked = locked || (imageChoices.has(item.key) ? imageChoices.get(item.key) : item.hasImage);
+      box.disabled = locked;
+      box.dataset.key = item.key;
+      box.addEventListener("change", () => {
+        imageChoices.set(item.key, box.checked);
+        name.hidden = !box.checked;
+
+        if (hasGenerated) {
+          generate();
+        }
+      });
+      tag.className = "g-image-tag";
+      tag.textContent = `h${item.level}`;
+      title.textContent = item.title;
+      name.className = "g-image-name";
+      name.textContent = CLC.sectionImages.seoSlug(item.title) ? `${CLC.sectionImages.seoSlug(item.title)}.webp` : "";
+      name.hidden = !box.checked;
+      label.classList.toggle("is-locked", locked);
+      label.title = locked ? "The first section always has an image" : "";
+      label.append(box, tag, title, name);
+      els.imageList.appendChild(label);
+    });
+  }
+
+  els.editor.addEventListener("input", () => {
+    clearTimeout(imageTimer);
+    imageTimer = setTimeout(refreshImageList, 300);
   });
 
   /* ---------- Paste ---------- */
@@ -150,6 +229,7 @@
     const raw = event.clipboardData.getData("text/html") || event.clipboardData.getData("text/plain");
 
     document.execCommand("insertHTML", false, CLC.pasteSanitizer.sanitizePastedHtml(raw));
+    refreshImageList();
   });
 
   /* ---------- Generate / Copy / Clear ---------- */
@@ -157,12 +237,15 @@
   async function generate() {
     await ensureCurrentSite();
 
+    refreshImageList();
+
     const result = CLC.engine.generate({
       site: state.get().siteId,
       mode: state.activeMode,
       html: els.editor.innerHTML,
-      text: els.editor.innerText || els.editor.textContent || "",
+      text: editorText(),
       domTemplate: els.domTemplate.value,
+      imageSections: chosenImageKeys(),
     });
 
     els.output.textContent = result.html;
@@ -198,6 +281,8 @@
     els.domTemplate.value = "";
     els.output.textContent = "";
     hasGenerated = false;
+    imageChoices.clear();
+    refreshImageList();
     els.editor.focus();
     showStatus("Cleared");
   }

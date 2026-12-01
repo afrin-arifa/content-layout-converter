@@ -222,6 +222,13 @@
    * line gives the centred block, otherwise the section is plain.
    */
   function contentSection(site, section, index) {
+    // A section left without an image in the app (core/section-images.js): the plain section.
+    if (section.blocks.some(CLC.conventions.isNoImageLine)) {
+      const blocks = section.blocks.filter((block) => !CLC.conventions.isNoImageLine(block));
+
+      return wrap("section", sectionClass(site, index), [heading(section, i("", 2)), ...renderBlocks(site, blocks, i("", 2))]);
+    }
+
     // A Bangla heading gives no usable file name (only stray Latin words such as "CSRM").
     // Placeholders such as ##siteName## are left out of the file name.
     const slug = BENGALI.test(section.title) ? "" : createImageSlug(section.title.replace(/##[^#\s]+##/g, " "));
