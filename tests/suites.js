@@ -512,6 +512,94 @@
     assert.ok(pics(before).includes("/images/why-choose-our-team-for-the-project.webp"), "no choices: the site's own default");
   });
 
+  test("card tables: a cell titled with a heading (<h3>Title</h3> text) counts; the table becomes the site's service cards", async (assert) => {
+    const SITE = "ecosphereasia-com-my";
+    const cell = (tag, title, text) => `<${tag}><h3>${title}</h3>${text}</${tag}>`;
+    const table = "<table><thead><tr>" +
+      cell("th", "Energy audit and performance review", "We review electricity and fuel consumption.") +
+      cell("th", "Industrial and power plant energy assessment", "We examine boilers and steam systems.") +
+      cell("th", "Building energy efficiency assessment", "We assess HVAC systems and chiller plants.") +
+      "</tr></thead><tbody><tr>" +
+      cell("td", "<b>ISO 50001 energy management support</b>", "We help businesses establish energy baselines.") +
+      cell("td", "<b>Renewable energy and electrification assessment</b>", "We evaluate rooftop solar PV feasibility.") +
+      cell("td", "<b>EECA compliance and energy audit advisory</b>", "We help Malaysian businesses prepare for EECA.") +
+      "</tr></tbody></table>";
+    const html = '<h1>Energy efficiency assessment services in Malaysia</h1><p>Call us at <a href="tel:+601167685759">##phone##</a>.</p>' +
+      "<h2>Our energy efficiency assessment and audit advisory services</h2><p>The assessment starts with electricity bills.</p>" +
+      CLC.pasteSanitizer.sanitizePastedHtml(table) +
+      "<h3>Energy audit and performance review</h3><p>An energy audit helps businesses.</p>";
+
+    await CLC.siteLoader.ensureSiteLoaded(SITE, "..");
+    const body = parse(CLC.engine.generate({ site: SITE, mode: "inner-page", html, text: "" }).html);
+    const boxes = [...body.querySelectorAll(".single-service-box")];
+
+    assert.ok(!body.querySelector("table"), "no table");
+    assert.equal(boxes.map((b) => b.querySelector(".service-content h3").textContent).join(" | "),
+      "Energy audit and performance review | Industrial and power plant energy assessment | Building energy efficiency assessment | ISO 50001 energy management support | Renewable energy and electrification assessment | EECA compliance and energy audit advisory");
+    assert.equal(boxes[0].querySelector(".service-content p").textContent, "We review electricity and fuel consumption.");
+    assert.ok(!body.querySelector(".text-center.mb-5 h3"), "no card title in the section header");
+    assert.ok([...body.querySelectorAll("section > .container > h3, .col-lg-6 > h3")].some((h) => h.textContent === "Energy audit and performance review"), "the H3 after the table stays its own section");
+    assert.equal(body.querySelector('article a[href^="tel:"]').getAttribute("href"), "tel:##phonecode##", "a Malaysian mobile number -> the placeholder");
+  });
+
+  test("section layout: a card section (here a card table) is listed with its design and can switch to another (Service cards -> Eco cards)", async (assert) => {
+    const SITE = "ecosphereasia-com-my";
+    const cell = (tag, title, text) => `<${tag}><h3>${title}</h3>${text}</${tag}>`;
+    const titles = ["Energy audit and performance review", "Industrial and power plant energy assessment", "Building energy efficiency assessment",
+      "ISO 50001 energy management support", "Renewable energy and electrification assessment", "Energy-saving opportunities and improvement planning"];
+    const table = `<table><tr>${titles.slice(0, 3).map((t) => cell("td", t, `${t} text here.`)).join("")}</tr><tr>${titles.slice(3).map((t) => cell("td", t, `${t} text here.`)).join("")}</tr></table>`;
+    const html = "<h1>Energy efficiency assessment services in Malaysia</h1><p>Hero.</p>" +
+      "<h2>Our energy efficiency assessment and audit advisory services</h2><p>The assessment starts with electricity bills.</p>" +
+      CLC.pasteSanitizer.sanitizePastedHtml(table) + "<p>Call: Discuss Your Energy Needs</p><h2>How our process works</h2><p>Steps.</p>";
+
+    await CLC.siteLoader.ensureSiteLoaded(SITE, "..");
+    const options = CLC.engine.sectionOptionsFor(SITE, "inner-page", html, "");
+    const group = options.sections.find((item) => item.title.startsWith("Our energy efficiency"));
+
+    assert.equal(`${group.kind} | ${group.group} | ${group.items.length}`, "group | cards | 6", "the card section is listed with its cards");
+
+    const plain = parse(CLC.engine.generate({ site: SITE, mode: "inner-page", html, text: "", sectionLayouts: {} }).html);
+
+    assert.equal(plain.querySelectorAll(".single-service-box").length, 6, "as written: Service cards");
+
+    const eco = parse(CLC.engine.generate({ site: SITE, mode: "inner-page", html, text: "", sectionLayouts: { [group.key]: "eco-cards" } }).html);
+    const section = eco.querySelector("section.services-section");
+
+    assert.equal(section.querySelectorAll(".eco-card").length, 6, "switched: Eco cards");
+    assert.equal([...section.querySelectorAll(".eco-card .service-title")].map((h) => h.textContent).join(" | "), titles.join(" | "));
+    assert.equal(section.querySelector(".container > .text-center a").textContent.trim(), "Discuss Your Energy Needs: ##phone##");
+    assert.ok(!eco.querySelector(".single-service-box") && !/Cards:|End cards|Eco cards:|End eco cards/.test(eco.textContent), "no other cards, no card lines");
+  });
+
+  test("section layout: a card design takes the section's list (one card per item), not the next heading", async (assert) => {
+    const SITE = "ecosphereasia-com-my";
+    const html = "<h1>Energy efficiency assessment services in Malaysia</h1><p>Hero.</p>" +
+      "<h2>How our energy efficiency assessment process works</h2><p>We follow six main steps.</p>" +
+      "<ol><li><b>Review energy data:</b> We collect electricity bills.</li><li>Inspect facility systems: We examine major equipment.</li><li>Analyse energy performance – We review load patterns.</li></ol>" +
+      "<p>Button: <a href=\"/about-us/contact-us\">Schedule a Meeting</a></p>" +
+      "<h3>Industries we support in Malaysia</h3><p>Our services are relevant to:</p><ul><li>Oil and Gas</li><li>Maritime and Shipping</li></ul>" +
+      "<h2>EECA compliance in Malaysia</h2><p>Text.</p>";
+
+    await CLC.siteLoader.ensureSiteLoaded(SITE, "..");
+    const options = CLC.engine.sectionOptionsFor(SITE, "inner-page", html, "");
+    const process = options.sections.find((item) => item.title.startsWith("How our"));
+    const industries = options.sections.find((item) => item.title.startsWith("Industries"));
+
+    assert.equal(`${process.listItems} ${process.children.length}`, "3 0", "the process list, not the next H3");
+    assert.equal(`${industries.listItems} ${industries.kind}`, "2 normal", "the industries H3 stays its own section");
+
+    const body = parse(CLC.engine.generate({ site: SITE, mode: "inner-page", html, text: "", sectionLayouts: { [process.key]: "process", [industries.key]: "industries" } }).html);
+    const steps = [...body.querySelectorAll(".process-card")];
+
+    assert.equal(steps.map((c) => `${c.querySelector(".step-no").textContent}. ${c.querySelector(".process-title").textContent} | ${c.querySelector(".content p").textContent}`).join(" / "),
+      "01. Review energy data | We collect electricity bills. / 02. Inspect facility systems | We examine major equipment. / 03. Analyse energy performance | We review load patterns.");
+    assert.equal(body.querySelector("section.process-sec .text-center a").textContent.trim(), "Schedule a Meeting", "the text after the list goes below the cards");
+    assert.equal([...body.querySelectorAll(".industry-card .card-title")].map((t) => t.textContent).join(" | "), "Oil and Gas | Maritime and Shipping");
+    assert.equal(body.querySelector(".industry-card img").getAttribute("src"), "/images/oil-and-gas-icon.svg");
+    assert.ok(!body.querySelector("section.process-sec .industry-card"), "industries not inside the process section");
+    assert.ok(!/Process:|End process|Industries:|End industries/.test(body.textContent), "no card lines shown");
+  });
+
   test("section layout: every card design a site offers turns a section's sub-headings into its cards (no card line shown)", async (assert) => {
     const html = "<h1>Main title here</h1><p>x</p><h2>Group head</h2><p>intro</p><h3>Alpha item</h3><p>alpha text</p><h3>Beta item</h3><p>beta text</p><h2>After part</h2><p>y</p>";
     let designs = 0;
@@ -7410,6 +7498,37 @@
     assert.equal(sig(body), sig(expected), "same parts, backgrounds in turn");
     [...expected.children].forEach((part, n) => assert.equal(canon(body.children[n] || "-"), canon(part), `part ${n + 1}: ${sig({ children: [part] })}`));
     assert.ok(out.html.endsWith("</section>\n##related-widgets##"));
+  });
+
+  test("Eco Sphere Inner Page: \"Eco cards:\" … \"End eco cards\" vs the eco-card section DOM: identical (dark section, 6 cards, margins, phone button)", async (assert) => {
+    const ref = parseRef(window.ECOSPHERE_ECOCARDS_REFERENCE);
+    const text = (node) => node.textContent.replace(/\s+/g, " ").trim();
+    const head = ref.querySelector(".text-center.mb-5");
+    const cards = [...ref.querySelectorAll(".eco-card")].map((card) => {
+      const img = card.querySelector("img");
+      const slug = img.getAttribute("src").replace(/^\/images\//, "").replace(/\.webp$/, "");
+
+      return `<h3>${text(card.querySelector(".service-title"))}</h3><p>Image: ${slug} | ${img.getAttribute("alt")}</p><p>${card.querySelector(".eco-card-content p").innerHTML.trim()}</p>`;
+    });
+    const call = text(ref.querySelector(".container > .text-center a")).replace(/\s*:?\s*##phone##$/, "");
+    const html = `<h1>Environmental impact assessment in Malaysia</h1><p>Hero.</p><h2>${text(head.querySelector("h2"))}</h2><p>${head.querySelector("p").innerHTML.trim()}</p>` +
+      `<p>Eco cards:</p>${cards.join("")}<p>End eco cards</p><p>Call: ${call}</p>`;
+    const { out, body } = await eco(html);
+    const section = body.querySelector("section.services-section");
+
+    assert.equal(out.status, "Generated ✓");
+    assert.equal(checkBalanced(out.html), null);
+    assert.equal(canon(section), canon(ref.firstElementChild));
+
+    // From Section layout: the H3s under the H2 become eco cards; default image from the title.
+    const plain = `<h1>Environmental impact assessment in Malaysia</h1><p>Hero.</p><h2>Our EIA services</h2><p>Intro.</p><h3>Environmental baseline studies</h3><p>Baseline text.</p><h3>EIA reporting</h3><p>Report text.</p>`;
+    const options = CLC.engine.sectionOptionsFor(ES, "inner-page", plain, "");
+    const key = options.sections.find((item) => item.title === "Our EIA services").key;
+    const chosen = parse(CLC.engine.generate({ site: ES, mode: "inner-page", html: plain, text: "", sectionLayouts: { [key]: "eco-cards" } }).html);
+    const first = chosen.querySelector(".eco-card");
+
+    assert.equal(chosen.querySelectorAll(".eco-card").length, 2);
+    assert.equal(`${first.querySelector("source").getAttribute("srcset")} | ${first.querySelector("img").getAttribute("src")}`, "/images/environmental-baseline-studies-thumb-sm.webp | /images/environmental-baseline-studies.webp");
   });
 
   test("Eco Sphere Inner Page vs the energy efficiency page DOM: every part identical (plain / image sections in turn, table, process, industries, CTA, FAQ)", async (assert) => {

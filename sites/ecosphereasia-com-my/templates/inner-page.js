@@ -13,6 +13,8 @@
  *     "Steps:" … "End steps"           deeper headings -> .steps-box (01, 02 …; 3 per lg row)
  *     "Process:" … "End process"       deeper headings -> section.process-sec > .process-card
  *                                      (01, 02 …; 3 per lg row), buttons below a.theme-btn.mt-5
+ *     "Eco cards:" … "End eco cards"   deeper headings -> section.services-section (dark) >
+ *                                      .eco-card (picture + h3.service-title + p; 3 per lg row)
  *     "Industries:" … "End industries" deeper headings -> .industry-card (icon + title | thumb;
  *                                      4 per xl row), "Icon:" / "Image:" lines per card
  *     "CTA" / "CTA: line | highlight"  div.cta-sec
@@ -40,11 +42,12 @@ CLC.registry.defineTemplate("ecosphereasia-com-my", "inner-page", function (cont
 
     if (section.blocks.some(h.ctaLine)) {
       out.push(...h.ctaSection(site, section));
-    } else if ([h.isCards, h.isSteps, h.isProcess, h.isIndustries].some((test) => section.blocks.some(test))) {
+    } else if ([h.isCards, h.isSteps, h.isProcess, h.isIndustries, h.isEcoCards].some((test) => section.blocks.some(test))) {
       const steps = section.blocks.some(h.isSteps);
       const process = !steps && section.blocks.some(h.isProcess);
       const industries = !steps && !process && section.blocks.some(h.isIndustries);
-      const isEnd = steps ? h.isEndSteps : process ? h.isEndProcess : industries ? h.isEndIndustries : h.isEndCards;
+      const eco = !steps && !process && !industries && section.blocks.some(h.isEcoCards);
+      const isEnd = steps ? h.isEndSteps : process ? h.isEndProcess : industries ? h.isEndIndustries : eco ? h.isEndEcoCards : h.isEndCards;
       const items = [];
       let after = [];
 
@@ -62,7 +65,7 @@ CLC.registry.defineTemplate("ecosphereasia-com-my", "inner-page", function (cont
         items.push(item);
       }
 
-      out.push(...(steps ? h.stepsSection : process ? h.processSection : industries ? h.industriesSection : h.cardsSection)(site, section, items, after, turn));
+      out.push(...(steps ? h.stepsSection : process ? h.processSection : industries ? h.industriesSection : eco ? h.ecoCardsSection : h.cardsSection)(site, section, items, after, turn));
     } else {
       out.push(...h.contentSection(site, section, turn, rows % 2 === 0));
 

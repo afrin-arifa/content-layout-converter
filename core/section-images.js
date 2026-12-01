@@ -70,9 +70,12 @@
 
   /*
    * One kind per section: "intro" (text before the first heading), "first", "normal",
-   * "card" (a group heading and its items), "sub" (a "Subsections:" item), "faq", "cta".
+   * "group" (the heading of a card group: "Cards:" … "End cards", a card table), "card"
+   * (its items), "sub" (a "Subsections:" item), "faq", "cta". `kinds.groups` (set on the
+   * result): group heading index -> { word, end } (its line word, the index of its last card).
    */
   function kinds(sections) {
+    const groups = new Map();
     const out = sections.map((section) => (section.isIntro ? "intro" : null));
     const faq = CLC.faqSections.findFaq(sections);
 
@@ -105,7 +108,8 @@
         }
 
         if (word !== "subsections") {
-          out[index] = "card";
+          out[index] = "group";
+          groups.set(index, { word, end: Math.min(end, sections.length - 1) });
         }
 
         for (let n = index + 1; n <= end && n < sections.length; n += 1) {
@@ -115,8 +119,11 @@
     }
 
     const first = out.findIndex((kind) => kind === null);
+    const result = out.map((kind, index) => kind || (index === first ? "first" : "normal"));
 
-    return out.map((kind, index) => kind || (index === first ? "first" : "normal"));
+    result.groups = groups;
+
+    return result;
   }
 
   const keyOf = (section, index) => `${index}|${section.title}`;
@@ -132,6 +139,36 @@
     return out;
   }
 
+  const firstList = (section) => section.blocks.findIndex((block) => block.type === "list" && block.items && block.items.length);
+  const listCount = (section) => {
+    const at = firstList(section);
+
+    return at < 0 ? 0 : section.blocks[at].items.length;
+  };
+
+  /*
+   * One list item -> { title, html }: a leading bold part ("<b>Title:</b> text"), else
+   * "Title: text" / "Title – text" (a short title before the separator), else the whole
+   * item as a title-only card ("Oil and Gas").
+   */
+  function itemCard(item) {
+    const temp = createInertContainer(item);
+    const first = [...temp.childNodes].find((node) => cleanText(node.textContent || "") !== "");
+
+    if (first && first.nodeType === 1 && /^(B|STRONG)$/.test(first.tagName)) {
+      const title = cleanText(first.textContent).replace(/[:–—-]\s*$/, "").trim();
+
+      first.remove();
+
+      return { title, html: temp.innerHTML.replace(/^(?:\s|[:–—-])+/, "").trim() };
+    }
+
+    const plain = cleanText(temp.textContent);
+    const split = plain.match(/^(.{2,80}?)\s*(?::|\s[–—-])\s+(.+)$/);
+
+    return split ? { title: split[1].trim(), html: escapeText(split[2].trim()) } : { title: plain, html: "" };
+  }
+
   function listSections(sections) {
     const all = kinds(sections);
 
@@ -143,9 +180,20 @@
         level: section.level,
         kind: all[index],
         hasImage: section.blocks.some(isImageBlock),
-        children: all[index] === "normal" ? childIndexes(sections, all, index).map((n) => keyOf(sections[n], n)) : [],
+        // A card design takes the section's first list (one card per item) when it has one,
+        // else its sub-headings (`children`).
+        listItems: listCount(section),
+        children: all[index] === "normal" && !listCount(section) ? childIndexes(sections, all, index).map((n) => keyOf(sections[n], n)) : [],
+        // A card group: its line word ("cards", "eco cards" …) and its cards' keys.
+        ...(all[index] === "group"
+          ? (() => {
+              const g = all.groups.get(index);
+
+              return { group: g.word, items: sections.slice(index + 1, g.end + 1).map((s, n) => keyOf(s, index + 1 + n)) };
+            })()
+          : {}),
       }))
-      .filter((item) => item.kind === "first" || item.kind === "normal");
+      .filter((item) => ["first", "normal", "group", "card"].includes(item.kind));
   }
 
   const isPlainText = (block) => block.type === "paragraph" && !block.button && text(block) !== "" && !/^[a-z][a-z ]{0,30}:/i.test(text(block)) && !lineWord(block);
@@ -204,8 +252,33 @@
     const out = sections.map((section) => ({ ...section, blocks: [...section.blocks] }));
     const inGroup = new Set();
 
+    const fromLists = new Map(); // index -> [card sections made from its list]
+
     out.forEach((section, index) => {
       const group = all[index] === "normal" && !inGroup.has(index) && groups.get(layouts[keyOf(sections[index], index)]);
+
+      if (group && listCount(section)) {
+        const at = firstList(section);
+        const level = Math.min(section.level + 1, 6);
+        const after = section.blocks.slice(at + 1);
+        const cards = section.blocks[at].items.map(itemCard).filter((card) => card.title).map((card, n, list) => ({
+          tag: `h${level}`,
+          level,
+          title: card.title,
+          titleHtml: escapeText(card.title),
+          titleBoldHtml: escapeText(card.title),
+          slug: CLC.utils.createImageSlug(card.title),
+          isIntro: false,
+          children: [],
+          blocks: [...(card.html ? [paragraph(card.html)] : []), ...(n === list.length - 1 ? [paragraph(escapeText(group.close)), ...after] : [])],
+        }));
+
+        section.blocks = [...section.blocks.slice(0, at), paragraph(escapeText(group.open))];
+        fromLists.set(index, cards);
+        inGroup.add(index);
+        return;
+      }
+
       const children = group ? childIndexes(sections, all, index) : [];
 
       if (!children.length) {
@@ -218,7 +291,25 @@
       children.forEach((n) => inGroup.add(n));
     });
 
-    return out.map((section, index) => {
+    // A card group switched to another design: its open / close lines are replaced.
+    all.groups.forEach(({ word, end }, index) => {
+      const target = groups.get(layouts[keyOf(sections[index], index)]);
+
+      if (!target) {
+        return;
+      }
+
+      const openWord = target.open.replace(/\s*:\s*$/, "").toLowerCase();
+
+      if (openWord === word) {
+        return;
+      }
+
+      out[index].blocks = out[index].blocks.map((block) => (lineWord(block) === word ? paragraph(escapeText(target.open)) : block));
+      out[end].blocks = out[end].blocks.map((block) => (lineWord(block) === `end ${word}` ? paragraph(escapeText(target.close)) : block));
+    });
+
+    const placed = out.map((section, index) => {
       const value = layouts[keyOf(sections[index], index)];
 
       if (all[index] === "first") {
@@ -231,6 +322,8 @@
 
       return value in SIDES ? withImage(section, options.keepSiteImages, SIDES[value]) : withoutImage(section, options.off);
     });
+
+    return placed.flatMap((section, index) => [section, ...(fromLists.get(index) || [])]);
   }
 
   /* The ticked sections' keys -> applyLayouts (a ticked section: "image"; the rest: no image). */

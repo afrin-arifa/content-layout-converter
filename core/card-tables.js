@@ -11,8 +11,8 @@
  *
  * cardsFromTable(block) says which one a TableBlock is. It is a card table when
  * it has at least two non-empty cells, no merged cells, and every non-empty
- * cell (the first row too) starts with a title – a link or bold text of at
- * most 12 words – followed by a sentence. Then it returns one card per
+ * cell (the first row too) starts with a title – a link, bold text or a heading,
+ * of at most 12 words – followed by a sentence. Then it returns one card per
  * non-empty cell, in reading order:
  *
  *   { title, titleHtml, href, html }
@@ -33,7 +33,8 @@
 
   const { cleanText, createInertContainer, escapeText } = CLC.utils;
 
-  const TITLE_TAGS = new Set(["A", "B", "STRONG"]);
+  // A cell's title: a link, bold text, or a heading (<h3>Title</h3> / <h3><b>Title</b></h3>).
+  const TITLE_TAGS = new Set(["A", "B", "STRONG", "H1", "H2", "H3", "H4", "H5", "H6"]);
 
   /* First node with content (skips whitespace and empty elements such as "<b> </b>"). */
   function firstContent(container) {

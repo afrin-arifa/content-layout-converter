@@ -228,7 +228,7 @@ with no list items gets no empty `<ul>`.
 A pasted table that is really a grid of cards becomes the treatment-card section
 above (inside the section's own background turn), instead of a table. It counts as
 cards (`core/card-tables.js`) when every non-empty cell, the first row too, starts
-with a title – a link or bold text – followed by a sentence, and no cell is merged:
+with a title – a link, bold text or a heading – followed by a sentence, and no cell is merged:
 
 | Table cell | Card |
 |---|---|

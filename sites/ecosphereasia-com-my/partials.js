@@ -34,6 +34,8 @@
   const isEndSteps = isLine("end steps");
   const isProcess = isLine("process");
   const isEndProcess = isLine("end process");
+  const isEcoCards = isLine("eco cards");
+  const isEndEcoCards = isLine("end eco cards");
   const isIndustries = isLine("industries");
   const isEndIndustries = isLine("end industries");
 
@@ -77,7 +79,7 @@
     return right ? { slug: createImageSlug(right[0] || ""), alt: right.slice(1).join(" | ") || right[0], left: false, right: true } : null;
   }
 
-  const isControlLine = (block) => block.type === "paragraph" && Boolean(isCards(block) || isEndCards(block) || isSteps(block) || isEndSteps(block) || isProcess(block) || isEndProcess(block) || isIndustries(block) || isEndIndustries(block) || iconLine(block) || ctaLine(block) || columnsClass(block) || sideImageLine(block));
+  const isControlLine = (block) => block.type === "paragraph" && Boolean(isCards(block) || isEndCards(block) || isSteps(block) || isEndSteps(block) || isProcess(block) || isEndProcess(block) || isIndustries(block) || isEndIndustries(block) || isEcoCards(block) || isEndEcoCards(block) || iconLine(block) || ctaLine(block) || columnsClass(block) || sideImageLine(block));
 
   /* ---------- Pieces ---------- */
 
@@ -379,6 +381,69 @@
     ]);
   }
 
+  /*
+   * Eco cards (the dark card section the user pasted on 2026-12-01, "Our Environmental Impact
+   * Assessment (EIA) services in Malaysia"): section.padding-top-bottom.services-section >
+   * .col-lg-10.text-white.mx-auto.text-center.mb-5 (hN.text-white + intro) +
+   * .row.justify-content-center > .col-lg-4.col-md-6 (mb-5; the last lg row mb-lg-0, the last
+   * md row mb-md-0, the last none) > .eco-card > .eco-card-img > picture (mobile source
+   * {slug}-thumb-sm.webp, img {slug}.webp 515×320 lazy) + .eco-card-content > h3.service-title + p;
+   * buttons below in .text-center > a.theme-btn.mt-5. Card image: "Image: slug | alt", else the
+   * title's slug. It has its own background and takes a turn like any section.
+   */
+  function ecoCardsSection(site, section, cards, after) {
+    const count = cards.length;
+    const column = (n) => {
+      const base = "col-lg-4 col-md-6";
+
+      if (n === count - 1) {
+        return base;
+      }
+
+      const lastLg = n >= count - (count % 3 || 3);
+      const lastMd = n >= count - (count % 2 || 2);
+
+      return `${base} mb-5${lastMd ? " mb-md-0" : ""}${lastLg && !lastMd ? " mb-lg-0" : ""}${lastMd && !lastLg ? " mb-lg-5" : ""}`;
+    };
+    const buttons = after.filter(isButton);
+
+    return wrap("padding-top-bottom services-section", [
+      `${at(2)}<div class="col-lg-10 text-white mx-auto text-center mb-5">`,
+      `${at(3)}<${section.tag} class="text-white">${titleHtml(section)}</${section.tag}>`,
+      ...renderBlocks(site, section.blocks, at(3)),
+      `${at(2)}</div>`,
+      `${at(2)}<div class="row justify-content-center">`,
+      ...cards.flatMap((card, n) => {
+        const line = card.blocks.map((block) => block.type === "paragraph" && imageLine(block)).find(Boolean);
+        const pasted = card.blocks.find((block) => block.type === "image");
+        const slug = line && line.slug ? line.slug : createImageSlug(card.title);
+        const src = pasted ? pasted.src : `${site.images.basePath}${slug}.webp`;
+        const srcset = pasted && pasted.srcset ? pasted.srcset : `${site.images.basePath}${slug}-thumb-sm.webp`;
+        const alt = (pasted && pasted.alt) || (line && line.alt) || card.title;
+
+        return [
+          `${at(3)}<div class="${column(n)}">`,
+          `${at(4)}<div class="eco-card">`,
+          `${at(5)}<div class="eco-card-img">`,
+          `${at(6)}<picture>`,
+          `${at(7)}<source media="(max-width:440px)" srcset="${escapeAttr(srcset)}" />`,
+          `${at(7)}<img src="${escapeAttr(src)}" alt="${escapeAttr(alt)}" width="515" height="320" loading="lazy" />`,
+          `${at(6)}</picture>`,
+          `${at(5)}</div>`,
+          `${at(5)}<div class="eco-card-content">`,
+          `${at(6)}<${card.tag} class="service-title">${titleHtml(card)}</${card.tag}>`,
+          ...renderBlocks(site, card.blocks, at(6)),
+          `${at(5)}</div>`,
+          `${at(4)}</div>`,
+          `${at(3)}</div>`,
+        ];
+      }),
+      `${at(2)}</div>`,
+      ...renderBlocks(site, after.filter((block) => !isButton(block)), at(2)),
+      ...(buttons.length ? [`${at(2)}<div class="text-center">`, ...buttons.map((block) => button(site, block, at(3), "theme-btn mt-5")), `${at(2)}</div>`] : []),
+    ]);
+  }
+
   /* div.cta-sec: .cta-heading + text | .cta-box ("Get Your <br> <span.color-green>…", contact button, "Or", phone). */
   function ctaSection(site, section) {
     const c = site.innerPage.cta;
@@ -445,6 +510,8 @@
     isEndProcess,
     isIndustries,
     isEndIndustries,
+    isEcoCards,
+    isEndEcoCards,
     ctaLine,
     hasImage: (site, blocks) => Boolean(findImage(site, blocks)),
     hero,
@@ -453,6 +520,7 @@
     stepsSection,
     processSection,
     industriesSection,
+    ecoCardsSection,
     ctaSection,
     faqSection,
   });

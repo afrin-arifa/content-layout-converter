@@ -486,7 +486,7 @@
       "Best roofing sheet for poultry farms in Bangladesh | Why choose our team for the project? | Our services | Alpha | Beta", "FAQ not listed");
     assert.equal([...select("Best roofing").options].map((o) => o.textContent).join(","), "Image,Left image,Right image", "first: always an image");
     assert.equal([...select("Our services").options].map((o) => o.textContent).join(","),
-      "No image,Image,Left image,Right image,Service cards,Step cards,Process cards,Industries cards", "a section with sub-headings: the card designs too");
+      "No image,Image,Left image,Right image,Service cards,Eco cards (dark),Step cards,Process cards,Industries cards", "a section with sub-headings: the card designs too");
     assert.equal([...select("Why choose").options].map((o) => o.textContent).join(","), "No image,Image,Left image,Right image", "no sub-headings: no card designs");
     assert.equal(select("Why choose").value, "none", "others: no image by default");
 
@@ -507,6 +507,21 @@
       "h3Alphacard · Process cards | h3Betacard · Process cards", "its sub-headings shown as its cards");
     assert.includes(output(), '<div class="process-card">', "process cards generated");
     assert.notIncludes(output(), "Process:", "the card lines are not shown");
+
+    // A card section (a card table) is listed with its design; switching it regenerates.
+    setContent("<h1>Energy efficiency assessment services in Malaysia</h1><p>Hero.</p><h2>Our advisory services</h2><p>Intro.</p>" +
+      "<table><tr><td><h3>Energy audit</h3>We review electricity use.</td><td><h3>ISO 50001 support</h3>We set energy baselines.</td></tr></table>");
+    q("#editor").dispatchEvent(new win.Event("input"));
+    await wait(400);
+    const groupSelect = select("Our advisory services");
+
+    assert.equal(groupSelect.value, "cards", "the card section shows its design");
+    assert.equal([...groupSelect.options].map((o) => o.textContent).join(","), "Service cards,Eco cards (dark),Step cards,Process cards,Industries cards");
+    assert.equal(rows().filter((row) => row.classList.contains("is-card")).length, 2, "its cards indented");
+    groupSelect.value = "eco-cards";
+    groupSelect.dispatchEvent(new win.Event("change"));
+    await wait(100);
+    assert.includes(output(), '<div class="eco-card">', "switched design generated");
 
     await choose("dom-template");
     assert.ok(panel.hidden, "DOM Template: no panel");

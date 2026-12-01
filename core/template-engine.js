@@ -138,7 +138,7 @@
 
     return {
       sections: firstOnly ? sections.filter((item) => item.kind === "first") : sections,
-      layouts: firstOnly ? [] : cardLayouts(site, modeId).map(({ id, label }) => ({ id, label })),
+      layouts: firstOnly ? [] : cardLayouts(site, modeId).map(({ id, label, open }) => ({ id, label, open })),
       firstOnly,
     };
   }
@@ -152,7 +152,7 @@
       return null;
     }
 
-    const list = CLC.sectionImages.listSections(buildContent(siteId, modeId, html, text).sections);
+    const list = CLC.sectionImages.listSections(buildContent(siteId, modeId, html, text).sections).filter((item) => item.kind !== "group" && item.kind !== "card");
 
     return choice === "first" ? list.filter((item) => item.kind === "first") : list;
   }

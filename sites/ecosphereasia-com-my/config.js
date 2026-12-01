@@ -58,6 +58,7 @@ CLC.registry.registerSite({
   sectionLayouts: {
     "inner-page": [
       { id: "cards", label: "Service cards", open: "Cards:", close: "End cards" },
+        { id: "eco-cards", label: "Eco cards (dark)", open: "Eco cards:", close: "End eco cards" },
       { id: "steps", label: "Step cards", open: "Steps:", close: "End steps" },
       { id: "process", label: "Process cards", open: "Process:", close: "End process" },
       { id: "industries", label: "Industries cards", open: "Industries:", close: "End industries" },

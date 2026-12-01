@@ -24,9 +24,14 @@
   const escapeRe = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   // A raw phone number in text: +8801823025305, 01823-025304, (+880) 1823 025304 …
   const RAW_NUMBER = /\(?\+?\d[\d\s().-]{6,}\d/g;
-  // Only a Bangladeshi mobile number is the website's own phone (01X XXXX XXXX, +880 1X…):
-  // short codes and other numbers (tel:16136, tel:+8809602…) belong to someone else and stay.
-  const isOwnNumber = (raw) => /^(?:88)?01[3-9]\d{8}$/.test(String(raw).replace(/\D/g, ""));
+  // Only a mobile number is the website's own phone – Bangladeshi (01X XXXX XXXX, +880 1X…)
+  // or Malaysian (01X-XXX XXXX(X), +60 1X…): short codes and other numbers (tel:16136,
+  // tel:+8809602…) belong to someone else and stay.
+  const isOwnNumber = (raw) => {
+    const digits = String(raw).replace(/\D/g, "");
+
+    return /^(?:88)?01[3-9]\d{8}$/.test(digits) || /^(?:60|0)1\d{8,9}$/.test(digits);
+  };
 
   function getAttr(attrs, name) {
     const match = attrs.match(new RegExp(`\\s${name}\\s*=\\s*("([^"]*)"|'([^']*)')`, "i"));

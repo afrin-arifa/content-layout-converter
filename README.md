@@ -151,12 +151,16 @@ in a full-width "Section layout" box above the editor (Page modes only;
 `core/section-images.js`), each with a design: No image, Image, Left image, Right image,
 or – for a section with sub-headings – every card design that website's Inner Page has
 (config `sectionLayouts: { mode: [{ id, label, open, close }] }`), named for what it
-draws: e.g. ecosphereasia.com.my Service / Step / Process / Industries cards, ctbinfo
+draws: e.g. ecosphereasia.com.my Service / Eco (dark) / Step / Process / Industries cards, ctbinfo
 Product cards / Process cards / Grid, sangenbd Common / Step / Destination / Story cards /
 Subject list, drsirajbd Treatment / Step cards. A test checks every listed design. Sites
 whose Inner Page has no card section (Dr. Tarafder, frhajjumrah, kmslubricabd) offer
 none. A card design writes the website's card lines (`Cards:` … `End cards`) around
-the section's sub-headings, which the box then shows as its cards. Images:
+the section's cards: its first list when it has one (one card per item: a bold part or
+"Title: text" / "Title – text" gives title + text, a plain item a title-only card), else
+its sub-headings, which the box then shows as its cards. A section that is already
+cards (written with card lines, or a card table) is listed too, showing its design and
+its cards; picking another design swaps its lines (e.g. a card table as Eco cards). Images:
 
 - The first section always has an image (locked on). Card sections (a `Cards:` /
   `Steps:` / `Process:` … group, its heading and cards), CTA boxes and the FAQ are not
@@ -186,7 +190,7 @@ own `target` / `rel`.
 |---|---|
 | the website's own domain, e.g. `https://www.drtarafderent.com/treatments/otology` | relative: `/treatments/otology` |
 | any other `http(s)://…` | `target="_blank" rel="nofollow"` |
-| `tel:` with the website's raw number (a Bangladeshi mobile number: `tel:+8801823025305`) | `tel:##phonecode##` `rel="nofollow"`; that number in the link text -> `##phone##` |
+| `tel:` with the website's raw number (a Bangladeshi or Malaysian mobile number: `tel:+8801823025305`, `tel:+601167685759`) | `tel:##phonecode##` `rel="nofollow"`; that number in the link text -> `##phone##` |
 | any other `tel:` (short codes such as `tel:16136`, other numbers) | kept, `rel="nofollow"` |
 | `/about-us/contact-us`, `/about-me/contact-us` | `rel="nofollow"` |
 
@@ -195,7 +199,7 @@ A link glued to the words around it also gets a space on that side
 attached (`goals</a>.`, `(<a`).
 
 **Card tables.** A pasted table that is really a grid of cards – every filled cell,
-the first row too, a title (link or bold) followed by a sentence – is drawn as the
+the first row too, a title (link, bold or a heading) followed by a sentence – is drawn as the
 website's own cards instead of a table (`core/card-tables.js`). Data tables (a header
 row of labels, short values such as prices or dates, merged cells) stay tables.
 

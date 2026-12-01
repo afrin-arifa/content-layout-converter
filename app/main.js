@@ -183,7 +183,7 @@
 
   /* Every listed section's layout, for generate (null: the website / mode takes none). */
   function chosenLayouts() {
-    return sectionOptions ? Object.fromEntries(sectionOptions.sections.map((item) => [item.key, layoutOf(item)])) : null;
+    return sectionOptions ? Object.fromEntries(sectionOptions.sections.filter((item) => item.kind !== "card").map((item) => [item.key, layoutOf(item)])) : null;
   }
 
   function refreshImageList() {
@@ -210,7 +210,22 @@
     const layoutIds = new Set(sectionOptions.layouts.map((layout) => layout.id));
     const cardOf = new Map(); // child key -> the card layout's label
 
+    // A card group's current design: the one whose line it uses ("Cards:" -> "cards").
+    const designOf = (item) => {
+      const own = sectionOptions.layouts.find((layout) => layout.open && layout.open.replace(/\s*:\s*$/, "").toLowerCase() === item.group);
+
+      return layoutChoices.has(item.key) ? layoutChoices.get(item.key) : own ? own.id : "";
+    };
+
     sectionOptions.sections.forEach((item) => {
+      if (item.kind === "group") {
+        const id = designOf(item);
+        const layout = sectionOptions.layouts.find((l) => l.id === id);
+
+        item.items.forEach((key) => cardOf.set(key, layout ? layout.label : "cards"));
+        return;
+      }
+
       const value = layoutOf(item);
 
       if (layoutIds.has(value) && !cardOf.has(item.key)) {
@@ -248,10 +263,10 @@
       }
 
       const select = document.createElement("select");
-      const choices = [
+      const choices = item.kind === "group" ? sectionOptions.layouts.map((layout) => [layout.id, layout.label]) : [
         ...(item.kind === "first" ? [] : [["none", "No image"]]),
         ...IMAGE_CHOICES,
-        ...(item.kind === "first" || !item.children.length ? [] : sectionOptions.layouts.map((layout) => [layout.id, layout.label])),
+        ...(item.kind === "first" || !(item.children.length || item.listItems) ? [] : sectionOptions.layouts.map((layout) => [layout.id, layout.label])),
       ];
 
       choices.forEach(([id, label]) => {
@@ -263,7 +278,18 @@
       });
       select.className = "g-image-select";
       select.dataset.key = item.key;
-      select.value = choices.some(([id]) => id === value) ? value : choices[0][0];
+      const current = item.kind === "group" ? designOf(item) : value;
+
+      if (item.kind === "group" && !choices.some(([id]) => id === current)) {
+        choices.unshift([current || "", item.group]);
+        const option = document.createElement("option");
+
+        option.value = current || "";
+        option.textContent = `${item.group} (as written)`;
+        select.prepend(option);
+      }
+
+      select.value = choices.some(([id]) => id === current) ? current : choices[0][0];
       select.setAttribute("aria-label", `Layout for "${item.title}"`);
       select.addEventListener("change", () => {
         layoutChoices.set(item.key, select.value);
@@ -276,7 +302,11 @@
 
       const slug = CLC.sectionImages.seoSlug(item.title);
 
-      name.textContent = slug && select.value.startsWith("image") ? `${slug}.webp` : "";
+      name.textContent = slug && select.value.startsWith("image") ? `${slug}.webp` : item.kind === "group" ? `${item.items.length} cards` : "";
+      if (layoutIds.has(select.value) && item.listItems) {
+        name.textContent = `${item.listItems} list items → cards`;
+      }
+
       row.append(name, select);
       els.imageList.appendChild(row);
     });
