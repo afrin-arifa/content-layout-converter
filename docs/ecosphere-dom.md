@@ -1,8 +1,7 @@
-# Eco Sphere (ecosphereasia.com and ecosphereasia.com.my) – DOM reference
+# Eco Sphere Malaysia (ecosphereasia.com.my) – DOM reference
 
-Both addresses use these templates: `sites/ecosphereasia-com` is ecosphereasia.com, and
-ecosphereasia.com.my is listed with `sameAs: "ecosphereasia-com"` (sites/registry.js), so it
-shares them with its own domain (own-domain links are relative on each).
+These templates are ecosphereasia.com.my's (`sites/ecosphereasia-com-my`). ecosphereasia.com has
+different HTML and its own templates (`sites/ecosphereasia-com`, docs/ecosphereasia-com-dom.md).
 
 ## Source
 

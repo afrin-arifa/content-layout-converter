@@ -413,8 +413,8 @@
     const panel = q(".g-site-panel");
     const visible = () => [...q(".g-site-list").querySelectorAll(".g-site-option")].map((o) => o.textContent.replace(/[✓\s]+$/, "").trim());
 
-    await selectSite("ecosphereasia-com");
-    assert.equal(trigger.querySelector(".g-site-name").textContent, "ecosphereasia.com", "the button shows the site");
+    await selectSite("ecosphereasia-com-my");
+    assert.equal(trigger.querySelector(".g-site-name").textContent, "ecosphereasia.com.my", "the button shows the site");
     assert.ok(trigger.querySelector(".g-site-dot").classList.contains("is-configured"));
     assert.ok(q("#siteSelect").classList.contains("g-sr-only"), "native select kept, visually hidden");
 
@@ -424,7 +424,7 @@
     assert.equal(win.document.activeElement, q(".g-site-search"), "search focused");
     assert.equal([...q(".g-site-list").querySelectorAll(".g-site-group")].map((g) => g.textContent).join(" | "),
       `Configured${win.CLC.registry.listSites().filter((x) => x.status === "configured").length} | Templates pending${win.CLC.registry.listSites().filter((x) => x.status === "pending").length}`);
-    assert.equal(q(".g-site-option.is-selected .g-site-option-name").textContent, "ecosphereasia.com", "current one ticked");
+    assert.equal(q(".g-site-option.is-selected .g-site-option-name").textContent, "ecosphereasia.com.my", "current one ticked");
 
     const search = q(".g-site-search");
 
@@ -454,13 +454,13 @@
     search.dispatchEvent(new win.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
     assert.ok(!panel.classList.contains("show"), "Esc closes");
 
-    await selectSite("ecosphereasia-com");
-    assert.equal(trigger.querySelector(".g-site-name").textContent, "ecosphereasia.com", "a change on the select updates the button");
+    await selectSite("ecosphereasia-com-my");
+    assert.equal(trigger.querySelector(".g-site-name").textContent, "ecosphereasia.com.my", "a change on the select updates the button");
   });
 
   test("Section images: one checkbox per section (first locked, cards and FAQ not listed), SEO names, unticked -> no image", async (assert) => {
-    await selectSite("ecosphereasia-com");
-    await until(() => win.CLC.registry.isLoaded("ecosphereasia-com"), "ecosphereasia-com to load");
+    await selectSite("ecosphereasia-com-my");
+    await until(() => win.CLC.registry.isLoaded("ecosphereasia-com-my"), "ecosphereasia-com to load");
     await choose("page", "inner-page");
     setContent("<h1>Best roofing sheet for poultry farms in Bangladesh</h1><p>hero text</p><h2>Why choose our team for the project?</h2><p>second text</p>" +
       "<h2>Our services</h2><p>intro</p><p>Cards:</p><h3>Alpha</h3><p>a</p><h3>Beta</h3><p>b</p><p>End cards</p><h2>FAQs about roofing</h2><h3>Is it good?</h3><p>Yes.</p>");

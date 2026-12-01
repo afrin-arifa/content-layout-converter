@@ -247,7 +247,7 @@
     ];
   }
 
-  CLC.registry.defineHelpers("ecosphereasia-com", {
+  CLC.registry.defineHelpers("ecosphereasia-com-my", {
     blog: { isSubsections, isEndSubsections, isCta, sidebarLine, externalLinks, article, section, cta, faqSection, sidebar },
   });
 })(window.CLC);

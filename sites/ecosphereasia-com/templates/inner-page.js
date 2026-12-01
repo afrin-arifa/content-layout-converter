@@ -1,22 +1,18 @@
 /*
- * Eco Sphere – Inner Page, from the Inner Page the user pasted on 2026-12-01
- * (docs/ecosphere-dom.md).
+ * Eco Sphere (ecosphereasia.com) – Inner Page, from the Inner Page the user pasted on 2026-12-01
+ * (docs/ecosphereasia-com-dom.md).
  *
- *   first heading  -> article.padding-top-bottom hero: h1, text, a.theme-btn.mt-4
- *                     (default "Contact for Consultation") | picture (.jpg, image right)
- *   later headings -> section.padding-top-bottom each (every H1–H6 independent);
- *                     backgrounds in turn: bg-color, plain, … (the CTA and the FAQ take a turn)
- *     a pasted image / "Image:" line   the image row; image left, right, left … in turn
- *                                      ("Image left:" / "Image right:" choose the side)
- *     no image                         heading + text, lists ("Columns: lg-2"), button
- *     "Cards:" … "End cards"           deeper headings -> .single-service-box (3 per xl row)
- *     "Steps:" … "End steps"           deeper headings -> .steps-box (01, 02 …; 3 per lg row)
- *     "Process:" … "End process"       deeper headings -> section.process-sec > .process-card
- *                                      (01, 02 …; 3 per lg row), buttons below a.theme-btn.mt-5
- *     "Industries:" … "End industries" deeper headings -> .industry-card (icon + title | thumb;
- *                                      4 per xl row), "Icon:" / "Image:" lines per card
- *     "CTA" / "CTA: line | highlight"  div.cta-sec
- *   FAQ heading + deeper question headings -> FAQ section
+ *   first heading  -> article hero: h1 above the row; text, a.theme-btn.mt-4 (default: the
+ *                     phone "Request ESG Consultation") | picture (.jpg, image right)
+ *   later headings -> one section each (every H1–H6 independent):
+ *     a pasted image / "Image:" line   the image row on bg-color; image left, right … in turn
+ *                                      ("Image left:" / "Image right:" choose)
+ *     no image                         plain: heading + text, lists ("Columns: 2"), button
+ *     "Cards:" … "End cards"           deeper headings -> the services slider (.swiper-slide >
+ *                                      .single-service-box; "Image:" / "Icon:" per card)
+ *     "CTA" / "Wide CTA"               div.cta-sec / section.cta-sec; the next section mt-4
+ *                                      after a div.cta-sec
+ *   FAQ heading + deeper question headings -> FAQ section (bg-color)
  *   ##related-widgets##
  */
 CLC.registry.defineTemplate("ecosphereasia-com", "inner-page", function (content, ctx) {
@@ -32,25 +28,26 @@ CLC.registry.defineTemplate("ecosphereasia-com", "inner-page", function (content
   }
 
   const out = [...h.hero(site, hasIntro ? { ...first, blocks: [...all[0].blocks, ...first.blocks] } : first)];
-  let turn = 0;
   let rows = 0;
+  let afterCta = false;
 
   for (let index = 0; index < rest.length; index += 1) {
     const section = rest[index];
+    const cta = section.blocks.map(h.ctaLine).find(Boolean);
 
-    if (section.blocks.some(h.ctaLine)) {
+    if (cta) {
       out.push(...h.ctaSection(site, section));
-    } else if ([h.isCards, h.isSteps, h.isProcess, h.isIndustries].some((test) => section.blocks.some(test))) {
-      const steps = section.blocks.some(h.isSteps);
-      const process = !steps && section.blocks.some(h.isProcess);
-      const industries = !steps && !process && section.blocks.some(h.isIndustries);
-      const isEnd = steps ? h.isEndSteps : process ? h.isEndProcess : industries ? h.isEndIndustries : h.isEndCards;
+      afterCta = !cta.wide;
+      continue;
+    }
+
+    if (section.blocks.some(h.isCards)) {
       const items = [];
       let after = [];
 
       while (index + 1 < rest.length && rest[index + 1].level > section.level) {
         const item = { ...rest[(index += 1)] };
-        const end = item.blocks.findIndex(isEnd);
+        const end = item.blocks.findIndex(h.isEndCards);
 
         if (end >= 0) {
           after = item.blocks.slice(end + 1);
@@ -62,20 +59,20 @@ CLC.registry.defineTemplate("ecosphereasia-com", "inner-page", function (content
         items.push(item);
       }
 
-      out.push(...(steps ? h.stepsSection : process ? h.processSection : industries ? h.industriesSection : h.cardsSection)(site, section, items, after, turn));
+      out.push(...h.servicesSection(site, section, items, after));
     } else {
-      out.push(...h.contentSection(site, section, turn, rows % 2 === 0));
+      out.push(...h.contentSection(site, section, { left: rows % 2 === 0, afterCta }));
 
       if (h.hasImage(site, section.blocks)) {
         rows += 1;
       }
     }
 
-    turn += 1;
+    afterCta = false;
   }
 
   if (faq) {
-    out.push(...h.faqSection(site, faq, turn));
+    out.push(...h.faqSection(site, faq));
   }
 
   out.push(site.placeholders.relatedWidgets);

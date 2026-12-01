@@ -103,7 +103,8 @@ sites/
   pestcontrolbd-com/       pestcontrolbd.com: Inner Page, Inner Page FAQ, Service Card (docs/pestcontrolbd-dom.md)
   pestncontrol-com/        pestncontrol.com: Inner Page, Inner Page FAQ, Service Card (docs/pestncontrol-dom.md)
   abpowerbd-com/           abpowerbd.com: Inner Page, Blog Page, Inner Page FAQ, Blog Page FAQ, Service Card (docs/abpower-dom.md)
-  ecosphereasia-com/       ecosphereasia.com (and ecosphereasia.com.my, sameAs): Inner Page, Blog Page, Inner Page FAQ, Blog Page FAQ, Service Card, Step Card, Process Card, Common Card (docs/ecosphere-dom.md)
+  ecosphereasia-com-my/    ecosphereasia.com.my: Inner Page, Blog Page, Inner Page FAQ, Blog Page FAQ, Service Card, Step Card, Process Card, Common Card (docs/ecosphere-dom.md)
+  ecosphereasia-com/       ecosphereasia.com: Inner Page, Inner Page FAQ, Service Card (docs/ecosphereasia-com-dom.md)
   rongininterior-com/      rongininterior.com: Inner Page, Inner Page FAQ, Service Card (docs/rongin-dom.md)
   hijazhajjnumrah-com/     hijazhajjnumrah.com: Blog Page, Blog Page FAQ (docs/hijaz-dom.md)
   hajjwithaysha-com/       hajjwithaysha.com: Inner Page, Inner Page FAQ, Service Card (docs/aysha-dom.md)
@@ -134,7 +135,7 @@ docs/                      one markup reference per website (the DOM its templat
   trendy-furniture-dom.md, propertychai-dom.md, drtariq-dom.md, drsiraj-dom.md, shivas-dom.md, gtm-dom.md, salahuddin-dom.md,
   nbiswas-dom.md, conspert-dom.md, pestcontrolbd-dom.md, pestncontrol-dom.md, abpower-dom.md,
   ecosphere-dom.md, rongin-dom.md, hijaz-dom.md, aysha-dom.md, sampan-dom.md,
-  placetolive-dom.md, ctbinfo-dom.md
+  placetolive-dom.md, ctbinfo-dom.md, ecosphereasia-com-dom.md
 tests/                     automated tests (see below)
 ```
 
@@ -252,8 +253,8 @@ ctx = { site /* config.js */, mode, helpers /* partials */, utils /* core/utils.
 ## Adding a website
 
 **Same design, another address:** list it in `sites/registry.js` with
-`sameAs: "<id of the configured website>"` (e.g. `"ecosphereasia.com.my": { id:
-"ecosphereasia-com-my", sameAs: "ecosphereasia-com" }`). It loads that website's
+`sameAs: "<id of the configured website>"` (e.g. `"example.com.my": { id:
+"example-com-my", sameAs: "example-com" }`). It loads that website's
 templates and uses them with its own domain and label (own-domain links follow it).
 
 **Card templates:** a card section inside a website's own Inner Page DOM is

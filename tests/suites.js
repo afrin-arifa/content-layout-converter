@@ -455,12 +455,12 @@
     "<h2>FAQs about roofing</h2><h3>Is it good?</h3><p>Yes.</p>";
 
   test("section images: the sections offered (first locked; card groups, CTA and FAQ never), pasted images start ticked", async (assert) => {
-    await CLC.siteLoader.ensureSiteLoaded("ecosphereasia-com", "..");
-    const list = CLC.engine.imageSectionsFor("ecosphereasia-com", "inner-page", SI_PAGE, "");
+    await CLC.siteLoader.ensureSiteLoaded("ecosphereasia-com-my", "..");
+    const list = CLC.engine.imageSectionsFor("ecosphereasia-com-my", "inner-page", SI_PAGE, "");
 
     assert.equal(list.map((x) => `${x.kind}:${x.title}:${x.hasImage}`).join(" | "),
       "first:Best roofing sheet for poultry farms in Bangladesh:false | normal:Why choose our team for the project?:false | normal:Benefits of solar panels in Dhaka:true");
-    assert.equal(CLC.engine.imageSectionsFor("ecosphereasia-com", "service-card", SI_PAGE, ""), null, "Card modes: no choice");
+    assert.equal(CLC.engine.imageSectionsFor("ecosphereasia-com-my", "service-card", SI_PAGE, ""), null, "Card modes: no choice");
     assert.equal(CLC.engine.imageSectionsFor("website-a", "inner-page", SI_PAGE, ""), null, "Website A keeps its image modes");
     await CLC.siteLoader.ensureSiteLoaded(DR, "..");
     assert.equal(CLC.engine.imageSectionsFor(DR, "inner-page", SI_PAGE, "").map((x) => x.kind).join(","), "first", "Dr. Tarafder Inner Page: the first section only");
@@ -478,12 +478,12 @@
     };
 
     // An image-when-asked site (Eco Sphere): the hero gets the SEO name; nothing else unless ticked.
-    let r = await run("ecosphereasia-com", []);
+    let r = await run("ecosphereasia-com-my", []);
 
     // Card images are the card section's own and stay.
     assert.equal(pics(r.body).filter((src) => !/alpha|beta/.test(src)).join(" "), "/images/best-roofing-sheet-poultry-farms-bangladesh.webp", "eco: hero only, SEO name (pasted image in an unticked section removed)");
     assert.notIncludes(r.out, "Image:");
-    r = await run("ecosphereasia-com", ["Why choose our team for the project?", "Benefits of solar panels in Dhaka"]);
+    r = await run("ecosphereasia-com-my", ["Why choose our team for the project?", "Benefits of solar panels in Dhaka"]);
     assert.ok(pics(r.body).includes("/images/choose-team-project.webp"), "eco: ticked -> SEO name");
     assert.ok(pics(r.body).includes("/images/my-own-picture.webp"), "eco: a ticked section keeps its own Image: line");
 
@@ -529,11 +529,11 @@
   });
 
   test("picture format: a pasted .jpg hero picture comes out .webp only (Inner Page and Blog Page); Card output types untouched", async (assert) => {
-    await CLC.siteLoader.ensureSiteLoaded("ecosphereasia-com", "..");
+    await CLC.siteLoader.ensureSiteLoaded("ecosphereasia-com-my", "..");
     const pic = '<picture><source media="(max-width: 440px)" srcset="/images/x-sm.webp" type="image/webp"><source srcset="/images/x.webp" type="image/webp"><img src="/images/x.jpg" alt="X" width="690" height="450"></picture>';
 
     for (const mode of ["inner-page", "blog-page"]) {
-      const out = CLC.engine.generate({ site: "ecosphereasia-com", mode, html: `<h1>Title</h1><p>a</p>${pic}<h2>Two</h2><p>b</p>`, text: "" });
+      const out = CLC.engine.generate({ site: "ecosphereasia-com-my", mode, html: `<h1>Title</h1><p>a</p>${pic}<h2>Two</h2><p>b</p>`, text: "" });
       const first = parse(out.html).querySelector("picture");
 
       assert.equal(first.querySelector("img").getAttribute("src"), "/images/x.webp", mode);
@@ -1229,9 +1229,9 @@
     assert.equal(`${review.getAttribute("target")} ${review.getAttribute("rel")}`, "_blank noopener noreferrer");
 
     // Every website gets the same rules, with its own domain: on Eco Sphere a drtarafderent.com
-    // link is external, an ecosphereasia.com link relative.
-    await CLC.siteLoader.ensureSiteLoaded("ecosphereasia-com", "..");
-    const eco = parse(CLC.engine.generate({ site: "ecosphereasia-com", mode: "inner-page", html: '<h1>T</h1><p>x</p><h2>L</h2><p><a href="https://www.drtarafderent.com/x">a</a> <a href="https://ecosphereasia.com/services">s</a> <a href="tel:+8801823025305">b</a></p>', text: "" }).html);
+    // link is external, an ecosphereasia.com.my link relative.
+    await CLC.siteLoader.ensureSiteLoaded("ecosphereasia-com-my", "..");
+    const eco = parse(CLC.engine.generate({ site: "ecosphereasia-com-my", mode: "inner-page", html: '<h1>T</h1><p>x</p><h2>L</h2><p><a href="https://www.drtarafderent.com/x">a</a> <a href="https://ecosphereasia.com.my/services">s</a> <a href="tel:+8801823025305">b</a></p>', text: "" }).html);
 
     assert.equal([...eco.querySelectorAll("section p a")].map((a) => ["href", "target", "rel"].map((n) => a.getAttribute(n) || "-").join(" ")).join(" | "),
       "https://www.drtarafderent.com/x _blank nofollow | /services - - | tel:##phonecode## - nofollow");
@@ -7314,7 +7314,7 @@
 
   /* ---------- Eco Sphere Inner Page + Blog Page (pasted by the user on 2026-12-01) ---------- */
 
-  const ES = "ecosphereasia-com";
+  const ES = "ecosphereasia-com-my";
   const ESI_REF = parseRef(window.ECOSPHERE_INNER_REFERENCE);
 
   async function eco(html = window.ecosphereInnerInput(ESI_REF), mode = "inner-page") {
@@ -7329,7 +7329,7 @@
 
     assert.equal(pending, false);
     assert.equal(failed.length, 0, `failed: ${failed.join(", ")}`);
-    assert.equal(CLC.registry.getListing(ES).domain, "ecosphereasia.com");
+    assert.equal(CLC.registry.getListing(ES).domain, "ecosphereasia.com.my");
     const ready = ["inner-page", "inner-faq", "blog-page", "blog-faq", "service-card", "step-card", "process-card", "common-card"];
 
     ready.forEach((mode) => assert.equal(CLC.registry.getComponentStatus(ES, mode), "ready", mode));
@@ -7337,29 +7337,28 @@
       assert.equal(CLC.registry.getComponentStatus(ES, mode.id), "pending", mode.id));
   });
 
-  test("ecosphereasia.com.my uses EcoSphere's templates with its own domain and label (sameAs)", async (assert) => {
-    const MY = "ecosphereasia-com-my";
-    const listing = CLC.registry.getListing(MY);
+  test("sameAs: a website listed with sameAs uses another website's templates with its own domain and label", async (assert) => {
+    CLC.registry.listSite({ id: "test-same-as", domain: "copy.example.com", sameAs: "ecosphereasia-com-my" });
 
-    assert.equal(`${listing.domain} | ${listing.label} | ${listing.status} | ${listing.sameAs}`, "ecosphereasia.com.my | ecosphereasia.com.my | configured | ecosphereasia-com");
+    const listing = CLC.registry.getListing("test-same-as");
 
-    const { pending, failed } = await CLC.siteLoader.ensureSiteLoaded(MY, "..");
+    assert.equal(`${listing.status} | ${listing.label}`, "configured | copy.example.com");
+
+    const { pending, failed } = await CLC.siteLoader.ensureSiteLoaded("test-same-as", "..");
 
     assert.equal(pending, false);
     assert.equal(failed.length, 0);
-    assert.equal(CLC.registry.getSite(MY).domain, "ecosphereasia.com.my");
-    ["inner-page", "blog-page", "inner-faq", "blog-faq", "service-card", "step-card", "process-card", "common-card"].forEach((mode) =>
-      assert.equal(CLC.registry.getComponentStatus(MY, mode), "ready", mode));
+    assert.equal(CLC.registry.getSite("test-same-as").domain, "copy.example.com");
+    assert.equal(CLC.registry.getComponentStatus("test-same-as", "common-card"), "ready");
 
-    const html = '<h1>T</h1><p>x</p><h2>L</h2><p><a href="https://ecosphereasia.com.my/services">my</a> <a href="https://ecosphereasia.com/services">com</a></p>';
-    const my = parse(CLC.engine.generate({ site: MY, mode: "inner-page", html, text: "" }).html);
-    const com = parse(CLC.engine.generate({ site: ES, mode: "inner-page", html, text: "" }).html);
+    const html = '<h1>T</h1><p>x</p><h2>L</h2><p><a href="https://copy.example.com/a">copy</a> <a href="https://ecosphereasia.com.my/b">base</a></p>';
+    const copy = parse(CLC.engine.generate({ site: "test-same-as", mode: "inner-page", html, text: "" }).html);
+    const base = parse(CLC.engine.generate({ site: "ecosphereasia-com-my", mode: "inner-page", html, text: "" }).html);
     const hrefs = (body) => [...body.querySelectorAll("section p a")].map((a) => a.getAttribute("href")).join(" ");
 
-    assert.equal(hrefs(my), "/services https://ecosphereasia.com/services", ".com.my: its own links relative");
-    assert.equal(hrefs(com), "https://ecosphereasia.com.my/services /services", ".com: its own links relative");
-    // Same design otherwise.
-    assert.equal(my.querySelector("article").outerHTML, com.querySelector("article").outerHTML);
+    assert.equal(hrefs(copy), "/a https://ecosphereasia.com.my/b", "its own domain relative");
+    assert.equal(hrefs(base), "https://copy.example.com/a /b");
+    assert.equal(copy.querySelector("article").outerHTML, base.querySelector("article").outerHTML, "same design");
   });
 
   test("Eco Sphere Inner Page vs source DOM: every part identical but trimmed srcset values (hero, image rows, cards, steps, lists, CTAs, FAQ)", async (assert) => {
@@ -7939,6 +7938,79 @@
     assert.equal(canon(body.firstElementChild), canon(faq));
   });
 
+  /* ---------- ecosphereasia.com Inner Page (pasted by the user on 2026-12-01) ---------- */
+
+  const EC = "ecosphereasia-com";
+  const ECI_REF = parseRef(window.ECOCOM_INNER_REFERENCE);
+
+  async function ecocom(html = window.ecocomInnerInput(ECI_REF), mode = "inner-page") {
+    await CLC.siteLoader.ensureSiteLoaded(EC, "..");
+    const out = CLC.engine.generate({ site: EC, mode, html, text: "" });
+
+    return { out, body: parse(out.html) };
+  }
+
+  test("ecosphereasia.com: configured from its own folder; Inner Page, its FAQ and Service Card ready, every other component pending", async (assert) => {
+    const { pending, failed } = await CLC.siteLoader.ensureSiteLoaded(EC, "..");
+
+    assert.equal(pending, false);
+    assert.equal(failed.length, 0, `failed: ${failed.join(", ")}`);
+    assert.equal(CLC.registry.getListing(EC).domain, "ecosphereasia.com");
+    const ready = ["inner-page", "inner-faq", "service-card"];
+
+    ready.forEach((mode) => assert.equal(CLC.registry.getComponentStatus(EC, mode), "ready", mode));
+    CLC.modes.all().filter((m) => ![...ready, "dom-template"].includes(m.id)).forEach((mode) =>
+      assert.equal(CLC.registry.getComponentStatus(EC, mode.id), "pending", mode.id));
+  });
+
+  test("ecosphereasia.com Inner Page vs source DOM: every part identical (hero, services slider, plain, CTA + mt-4, image row, wide CTA, FAQ)", async (assert) => {
+    const { out, body } = await ecocom();
+    const expected = window.ecocomInnerExpected(ECI_REF);
+
+    assert.equal(out.status, "Generated ✓");
+    assert.equal(checkBalanced(out.html), null);
+    [...expected.children].forEach((part, n) =>
+      assert.equal(canon(body.children[n] || "-"), canon(part), `part ${n + 1}: ${(part.querySelector("h1,h2,h3,.cta-heading") || part).textContent.replace(/\s+/g, " ").trim().slice(0, 40)}`));
+    assert.equal(body.children.length, expected.children.length, "part count");
+    assert.ok(out.html.endsWith("</section>\n##related-widgets##"));
+  });
+
+  test("ecosphereasia.com Service Card vs the services slider DOM: identical", async (assert) => {
+    const slider = [...ECI_REF.children].find((part) => part.classList.contains("services-section"));
+    const { out, body } = await ecocom(window.ecocomInnerInput(parse(slider.outerHTML)), "service-card");
+
+    assert.equal(out.status, "Generated ✓");
+    assert.equal(canon(body.firstElementChild), canon(window.ecocomInnerExpected(parse(slider.outerHTML)).firstElementChild));
+  });
+
+  test("ecosphereasia.com Inner Page FAQ mode: the DOM's FAQ section", async (assert) => {
+    const faq = [...ECI_REF.children].find((part) => part.querySelector(".accordion"));
+    const { out, body } = await ecocom(window.ecocomInnerInput(parse(faq.outerHTML)), "inner-faq");
+
+    assert.equal(out.status, "Generated ✓");
+    assert.equal(canon(body.firstElementChild), canon(faq));
+  });
+
+  test("ecosphereasia.com Inner Page: defaults (hero phone button, .webp hero, plain / image sections, card image and icon from the title), unsafe input", async (assert) => {
+    const { out, body } = await ecocom("<h1>ESG reporting in Singapore</h1><p>a</p><h2>Our services</h2><p>intro</p><p>Cards:</p><h3>Carbon audit</h3><p>text</p><p>End cards</p>" +
+      '<h2>Plain part</h2><p>b</p><h2>Image part</h2><p>Image: part-picture | Part</p><p>c</p><h2>Bad</h2><p><a href="javascript:alert(1)" onclick="x()">bad</a></p>');
+    const hero = body.querySelector("article");
+    const slide = body.querySelector(".swiper-slide");
+    const [, plain, image] = body.querySelectorAll("section");
+
+    assert.equal(hero.querySelector(":scope > .container > h1").textContent, "ESG reporting in Singapore", "h1 above the row");
+    assert.equal(norm(hero.querySelector("a.theme-btn")), norm('<a class="theme-btn mt-4" href="tel:##phonecode##" rel="nofollow"><span>Request ESG Consultation: ##phone##</span></a>'));
+    assert.equal(hero.querySelector("img").getAttribute("src"), "/images/esg-reporting-in-singapore.webp");
+    assert.equal([...slide.querySelectorAll("img")].map((img) => `${img.getAttribute("src")} ${img.getAttribute("alt")}`).join(" | "),
+      "/images/carbon-audit.webp Carbon audit | /images/carbon-audit-icon.svg Carbon audit Icon");
+    assert.ok(!slide.querySelector("a"), "unlinked title: no links");
+    assert.equal(plain.className, "padding-top-bottom");
+    assert.equal(image.className, "padding-top-bottom bg-color");
+    assert.ok(image.querySelector(".col-lg-6.order-lg-last > h2"), "first image row: image left");
+    assert.notIncludes(out.html, "javascript:");
+    assert.notIncludes(out.html, "onclick");
+  });
+
   /* ---------- Card output types built from a website's Inner Page DOM ---------- */
 
   /*
@@ -8027,14 +8099,14 @@
 
   test("Eco Sphere Service Card vs Inner Page DOM: the services section identical", async (assert) => {
     sameCardSection(assert, await cardFromInner({
-      site: "ecosphereasia-com", mode: "service-card", ref: parseRef(window.ECOSPHERE_INNER_REFERENCE),
+      site: "ecosphereasia-com-my", mode: "service-card", ref: parseRef(window.ECOSPHERE_INNER_REFERENCE),
       input: (r) => window.ecosphereInnerInput(r), expected: (r) => window.ecosphereInnerExpected(r), pick: sectionWith(".single-service-box", 0),
     }), "services");
   });
 
   test("Eco Sphere Step Card vs Inner Page DOM: the steps section identical", async (assert) => {
     sameCardSection(assert, await cardFromInner({
-      site: "ecosphereasia-com", mode: "step-card", ref: parseRef(window.ECOSPHERE_INNER_REFERENCE),
+      site: "ecosphereasia-com-my", mode: "step-card", ref: parseRef(window.ECOSPHERE_INNER_REFERENCE),
       input: (r) => window.ecosphereInnerInput(r), expected: (r) => window.ecosphereInnerExpected(r), pick: sectionWith(".steps-box", 0),
     }), "steps");
   });
@@ -8068,7 +8140,7 @@
   });
 
   test("Card types from an Inner Page: without a section heading, the cards only (no empty heading)", async (assert) => {
-    for (const [site, mode, card] of [["ctbinfo-com", "product-card", ".bag-card"], ["ecosphereasia-com", "service-card", ".single-service-box"], ["ecosphereasia-com", "step-card", ".steps-box"], ["conspert-com", "service-card", ".service-card"]]) {
+    for (const [site, mode, card] of [["ctbinfo-com", "product-card", ".bag-card"], ["ecosphereasia-com-my", "service-card", ".single-service-box"], ["ecosphereasia-com-my", "step-card", ".steps-box"], ["conspert-com", "service-card", ".service-card"]]) {
       await CLC.siteLoader.ensureSiteLoaded(site, "..");
       const out = CLC.engine.generate({ site, mode, html: "<h3>One</h3><p>a</p><h3>Two</h3><p>b</p>", text: "" });
       const body = parse(out.html);

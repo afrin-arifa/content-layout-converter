@@ -14,7 +14,7 @@
  *     .col-lg-4.col-md-10 > .sticky-sidebar ("Sidebar: title | text")
  *   ##related-widgets##
  */
-CLC.registry.defineTemplate("ecosphereasia-com", "blog-page", function (content, ctx) {
+CLC.registry.defineTemplate("ecosphereasia-com-my", "blog-page", function (content, ctx) {
   const { site, helpers } = ctx;
   const h = helpers.blog;
   const { findFaq, withoutFaq } = CLC.faqSections;

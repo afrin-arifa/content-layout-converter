@@ -8,7 +8,7 @@
  *   "End process" or a button in the last card -> below the cards (buttons a.theme-btn.mt-5)
  *   a pasted "Process:" line is ignored, so the Inner Page's section works unchanged
  */
-CLC.registry.defineTemplate("ecosphereasia-com", "process-card", (content, { site, helpers }) =>
+CLC.registry.defineTemplate("ecosphereasia-com-my", "process-card", (content, { site, helpers }) =>
   CLC.cardSections.renderFromInner(content.sections, {
     isMarker: helpers.isProcess,
     isEnd: helpers.isEndProcess,

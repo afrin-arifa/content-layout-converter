@@ -93,10 +93,9 @@
     "pestcontrolbd.com": { folder: "sites/pestcontrolbd-com" },
     "pestncontrol.com": { folder: "sites/pestncontrol-com" },
     "abpowerbd.com": { folder: "sites/abpowerbd-com" },
-    // EcoSphere's two addresses share one design (asked on 2026-12-01): the templates are
-    // ecosphereasia-com's; ecosphereasia.com.my uses them with its own domain.
+    // EcoSphere: two addresses with different HTML, each from its own DOM (2026-12-01).
     "ecosphereasia.com": { folder: "sites/ecosphereasia-com" },
-    "ecosphereasia.com.my": { id: "ecosphereasia-com-my", sameAs: "ecosphereasia-com" },
+    "ecosphereasia.com.my": { folder: "sites/ecosphereasia-com-my" },
     "rongininterior.com": { folder: "sites/rongininterior-com" },
     "hijazhajjnumrah.com": { folder: "sites/hijazhajjnumrah-com" },
     "hajjwithaysha.com": { folder: "sites/hajjwithaysha-com" },

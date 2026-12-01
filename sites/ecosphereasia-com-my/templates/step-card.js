@@ -7,7 +7,7 @@
  *   "End steps" or a button in the last card    -> below the cards
  *   a pasted "Steps:" line is ignored, so the Inner Page's section works unchanged
  */
-CLC.registry.defineTemplate("ecosphereasia-com", "step-card", (content, { site, helpers }) =>
+CLC.registry.defineTemplate("ecosphereasia-com-my", "step-card", (content, { site, helpers }) =>
   CLC.cardSections.renderFromInner(content.sections, {
     isMarker: helpers.isSteps,
     isEnd: helpers.isEndSteps,
