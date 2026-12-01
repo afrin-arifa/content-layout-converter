@@ -90,7 +90,9 @@
     const copy = ref.cloneNode(true);
     const columns = copy.querySelectorAll(".service-card");
 
-    columns[7].parentElement.classList.remove("mb-md-0");
+    if (columns[7]) {
+      columns[7].parentElement.classList.remove("mb-md-0");
+    }
 
     return copy;
   };

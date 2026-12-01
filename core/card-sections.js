@@ -55,5 +55,38 @@
     return { section, cards, after };
   }
 
-  CLC.cardSections = { splitCards };
+  const MARK = "⁣card-section-heading⁣";
+
+  /*
+   * A Card output type rendered with the website's Inner Page card markup.
+   * render(section, cards, after) -> lines (the Inner Page's card section).
+   * Without a section heading the section is rendered with a stand-in heading
+   * whose line is then dropped, with its wrapper when the wrapper held only it.
+   * options: as splitCards, plus render. Returns "" without cards.
+   */
+  function renderFromInner(sections, options) {
+    const { section, cards, after } = splitCards(sections, options);
+
+    if (!cards.length) {
+      return "";
+    }
+
+    if (section) {
+      return options.render(section, cards, after).join("\n");
+    }
+
+    const stand = { tag: "h2", level: Math.max(1, cards[0].level - 1), title: MARK, titleHtml: MARK, slug: "", blocks: [] };
+    const lines = options.render(stand, cards, after);
+    const at = lines.findIndex((line) => line.includes(MARK));
+
+    if (at >= 0) {
+      const open = /^\s*<div\b[^>]*>\s*$/.test(lines[at - 1] || "") && /^\s*<\/div>\s*$/.test(lines[at + 1] || "");
+
+      lines.splice(open ? at - 1 : at, open ? 3 : 1);
+    }
+
+    return lines.join("\n");
+  }
+
+  CLC.cardSections = { splitCards, renderFromInner };
 })((window.CLC = window.CLC || {}));

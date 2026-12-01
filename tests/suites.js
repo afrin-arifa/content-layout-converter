@@ -6484,13 +6484,13 @@
     return { out, body: parse(out.html) };
   }
 
-  test("N Biswas Group: configured from its own folder; Inner / Blog Page and their FAQs ready, every other component pending", async (assert) => {
+  test("N Biswas Group: configured from its own folder; Inner / Blog Page and their FAQs, Product Card ready, every other component pending", async (assert) => {
     const { pending, failed } = await CLC.siteLoader.ensureSiteLoaded(NB, "..");
 
     assert.equal(pending, false);
     assert.equal(failed.length, 0, `failed: ${failed.join(", ")}`);
     assert.equal(CLC.registry.getListing(NB).domain, "nbiswasgroup.com");
-    const ready = ["inner-page", "inner-faq", "blog-page", "blog-faq"];
+    const ready = ["inner-page", "inner-faq", "blog-page", "blog-faq", "product-card"];
 
     ready.forEach((mode) => assert.equal(CLC.registry.getComponentStatus(NB, mode), "ready", mode));
     CLC.modes.all().filter((m) => ![...ready, "dom-template"].includes(m.id)).forEach((mode) =>
@@ -6588,13 +6588,13 @@
     return { out, body: parse(out.html) };
   }
 
-  test("Conspert: configured from its own folder; Inner Page and its FAQ ready, every other component pending", async (assert) => {
+  test("Conspert: configured from its own folder; Inner Page and its FAQ, Service Card and Process Card ready, every other component pending", async (assert) => {
     const { pending, failed } = await CLC.siteLoader.ensureSiteLoaded(CP, "..");
 
     assert.equal(pending, false);
     assert.equal(failed.length, 0, `failed: ${failed.join(", ")}`);
     assert.equal(CLC.registry.getListing(CP).domain, "conspert.com");
-    const ready = ["inner-page", "inner-faq"];
+    const ready = ["inner-page", "inner-faq", "service-card", "process-card"];
 
     ready.forEach((mode) => assert.equal(CLC.registry.getComponentStatus(CP, mode), "ready", mode));
     CLC.modes.all().filter((m) => ![...ready, "dom-template"].includes(m.id)).forEach((mode) =>
@@ -6654,13 +6654,13 @@
     return { out, body: parse(out.html) };
   }
 
-  test("pestcontrolbd.com: configured from its own folder; Inner Page and its FAQ ready, every other component pending", async (assert) => {
+  test("pestcontrolbd.com: configured from its own folder; Inner Page and its FAQ, Service Card ready, every other component pending", async (assert) => {
     const { pending, failed } = await CLC.siteLoader.ensureSiteLoaded(PB, "..");
 
     assert.equal(pending, false);
     assert.equal(failed.length, 0, `failed: ${failed.join(", ")}`);
     assert.equal(CLC.registry.getListing(PB).domain, "pestcontrolbd.com");
-    const ready = ["inner-page", "inner-faq"];
+    const ready = ["inner-page", "inner-faq", "service-card"];
 
     ready.forEach((mode) => assert.equal(CLC.registry.getComponentStatus(PB, mode), "ready", mode));
     CLC.modes.all().filter((m) => ![...ready, "dom-template"].includes(m.id)).forEach((mode) =>
@@ -6718,13 +6718,13 @@
     return { out, body: parse(out.html) };
   }
 
-  test("pestncontrol.com: configured from its own folder; Inner Page and its FAQ ready, every other component pending", async (assert) => {
+  test("pestncontrol.com: configured from its own folder; Inner Page and its FAQ, Service Card ready, every other component pending", async (assert) => {
     const { pending, failed } = await CLC.siteLoader.ensureSiteLoaded(PN, "..");
 
     assert.equal(pending, false);
     assert.equal(failed.length, 0, `failed: ${failed.join(", ")}`);
     assert.equal(CLC.registry.getListing(PN).domain, "pestncontrol.com");
-    const ready = ["inner-page", "inner-faq"];
+    const ready = ["inner-page", "inner-faq", "service-card"];
 
     ready.forEach((mode) => assert.equal(CLC.registry.getComponentStatus(PN, mode), "ready", mode));
     CLC.modes.all().filter((m) => ![...ready, "dom-template"].includes(m.id)).forEach((mode) =>
@@ -6780,13 +6780,13 @@
     return { out, body: parse(out.html) };
   }
 
-  test("AB Power: configured from its own folder; Inner / Blog Page and their FAQs ready, every other component pending", async (assert) => {
+  test("AB Power: configured from its own folder; Inner / Blog Page and their FAQs, Service Card ready, every other component pending", async (assert) => {
     const { pending, failed } = await CLC.siteLoader.ensureSiteLoaded(AB, "..");
 
     assert.equal(pending, false);
     assert.equal(failed.length, 0, `failed: ${failed.join(", ")}`);
     assert.equal(CLC.registry.getListing(AB).domain, "abpowerbd.com");
-    const ready = ["inner-page", "inner-faq", "blog-page", "blog-faq"];
+    const ready = ["inner-page", "inner-faq", "blog-page", "blog-faq", "service-card"];
 
     ready.forEach((mode) => assert.equal(CLC.registry.getComponentStatus(AB, mode), "ready", mode));
     CLC.modes.all().filter((m) => ![...ready, "dom-template"].includes(m.id)).forEach((mode) =>
@@ -6887,13 +6887,13 @@
     return { out, body: parse(out.html) };
   }
 
-  test("Eco Sphere: configured from its own folder; Inner Page, Blog Page and their FAQs ready, every other component pending", async (assert) => {
+  test("Eco Sphere: configured from its own folder; Inner Page, Blog Page and their FAQs, Service Card and Step Card ready, every other component pending", async (assert) => {
     const { pending, failed } = await CLC.siteLoader.ensureSiteLoaded(ES, "..");
 
     assert.equal(pending, false);
     assert.equal(failed.length, 0, `failed: ${failed.join(", ")}`);
     assert.equal(CLC.registry.getListing(ES).domain, "ecosphereasia.com");
-    const ready = ["inner-page", "inner-faq", "blog-page", "blog-faq"];
+    const ready = ["inner-page", "inner-faq", "blog-page", "blog-faq", "service-card", "step-card"];
 
     ready.forEach((mode) => assert.equal(CLC.registry.getComponentStatus(ES, mode), "ready", mode));
     CLC.modes.all().filter((m) => ![...ready, "dom-template"].includes(m.id)).forEach((mode) =>
@@ -6989,13 +6989,13 @@
     return { out, body: parse(out.html) };
   }
 
-  test("Rongin Interior: configured from its own folder; Inner Page and its FAQ ready, every other component pending", async (assert) => {
+  test("Rongin Interior: configured from its own folder; Inner Page and its FAQ, Service Card ready, every other component pending", async (assert) => {
     const { pending, failed } = await CLC.siteLoader.ensureSiteLoaded(RG, "..");
 
     assert.equal(pending, false);
     assert.equal(failed.length, 0, `failed: ${failed.join(", ")}`);
     assert.equal(CLC.registry.getListing(RG).domain, "rongininterior.com");
-    const ready = ["inner-page", "inner-faq"];
+    const ready = ["inner-page", "inner-faq", "service-card"];
 
     ready.forEach((mode) => assert.equal(CLC.registry.getComponentStatus(RG, mode), "ready", mode));
     CLC.modes.all().filter((m) => ![...ready, "dom-template"].includes(m.id)).forEach((mode) =>
@@ -7114,13 +7114,13 @@
     return { out, body: parse(out.html) };
   }
 
-  test("Hajj with Aysha: configured from its own folder; Inner Page and its FAQ ready, every other component pending", async (assert) => {
+  test("Hajj with Aysha: configured from its own folder; Inner Page and its FAQ, Service Card ready, every other component pending", async (assert) => {
     const { pending, failed } = await CLC.siteLoader.ensureSiteLoaded(HA, "..");
 
     assert.equal(pending, false);
     assert.equal(failed.length, 0, `failed: ${failed.join(", ")}`);
     assert.equal(CLC.registry.getListing(HA).domain, "hajjwithaysha.com");
-    const ready = ["inner-page", "inner-faq"];
+    const ready = ["inner-page", "inner-faq", "service-card"];
 
     ready.forEach((mode) => assert.equal(CLC.registry.getComponentStatus(HA, mode), "ready", mode));
     CLC.modes.all().filter((m) => ![...ready, "dom-template"].includes(m.id)).forEach((mode) =>
@@ -7306,13 +7306,13 @@
     return { out, body: parse(out.html) };
   }
 
-  test("CTB Fashion: configured from its own folder; Inner Page, Blog Page and their FAQs ready, every other component pending", async (assert) => {
+  test("CTB Fashion: configured from its own folder; Inner Page, Blog Page and their FAQs, Product Card and Process Card ready, every other component pending", async (assert) => {
     const { pending, failed } = await CLC.siteLoader.ensureSiteLoaded(CT, "..");
 
     assert.equal(pending, false);
     assert.equal(failed.length, 0, `failed: ${failed.join(", ")}`);
     assert.equal(CLC.registry.getListing(CT).domain, "ctbinfo.com");
-    const ready = ["inner-page", "inner-faq", "blog-page", "blog-faq"];
+    const ready = ["inner-page", "inner-faq", "blog-page", "blog-faq", "product-card", "process-card"];
 
     ready.forEach((mode) => assert.equal(CLC.registry.getComponentStatus(CT, mode), "ready", mode));
     CLC.modes.all().filter((m) => ![...ready, "dom-template"].includes(m.id)).forEach((mode) =>
@@ -7429,6 +7429,112 @@
   };
 
   const sectionWith = (selector, n = 0) => (ref) => [...ref.children].filter((part) => part.querySelector(selector))[n];
+
+  /* Sites built on 2026-11-30 / 2026-12-01: each Card type is its Inner Page's card section. */
+
+  test("N Biswas Group Product Card vs Inner Page DOM: the roofing types section identical", async (assert) => {
+    sameCardSection(assert, await cardFromInner({
+      site: "nbiswasgroup-com", mode: "product-card", ref: parse(window.NBISWAS_INNER_REFERENCE),
+      input: (r) => window.nbiswasInnerInput(r), expected: (r) => window.nbiswasInnerExpected(r), pick: sectionWith(".non-profit-organization", 0),
+    }), "roofing types");
+  });
+
+  test("Conspert Service Card vs Inner Page DOM: the services section identical", async (assert) => {
+    sameCardSection(assert, await cardFromInner({
+      site: "conspert-com", mode: "service-card", ref: parse(window.CONSPERT_INNER_REFERENCE),
+      input: (r) => window.conspertInnerInput(r), expected: (r) => window.conspertInnerExpected(r), pick: sectionWith(".service-card", 0),
+    }), "services");
+  });
+
+  test("Conspert Process Card vs Inner Page DOM: the process section identical", async (assert) => {
+    sameCardSection(assert, await cardFromInner({
+      site: "conspert-com", mode: "process-card", ref: parse(window.CONSPERT_INNER_REFERENCE),
+      input: (r) => window.conspertInnerInput(r), expected: (r) => window.conspertInnerExpected(r), pick: sectionWith(".process-list", 0),
+    }), "process");
+  });
+
+  test("Pest Control BD Service Card vs Inner Page DOM: the services section identical", async (assert) => {
+    sameCardSection(assert, await cardFromInner({
+      site: "pestcontrolbd-com", mode: "service-card", ref: parse(window.PESTCONTROLBD_INNER_REFERENCE),
+      input: (r) => window.pestcontrolbdInnerInput(r), expected: (r) => window.pestcontrolbdInnerExpected(r), pick: sectionWith(".single-service", 0),
+    }), "services");
+  });
+
+  test("Pest Control BD Service Card vs Inner Page DOM: the businesses we serve section identical", async (assert) => {
+    sameCardSection(assert, await cardFromInner({
+      site: "pestcontrolbd-com", mode: "service-card", ref: parse(window.PESTCONTROLBD_INNER_REFERENCE),
+      input: (r) => window.pestcontrolbdInnerInput(r), expected: (r) => window.pestcontrolbdInnerExpected(r), pick: sectionWith(".single-service", 1),
+    }), "businesses we serve");
+  });
+
+  test("Pest N Control Service Card vs Inner Page DOM: the services section identical", async (assert) => {
+    sameCardSection(assert, await cardFromInner({
+      site: "pestncontrol-com", mode: "service-card", ref: parse(window.PESTNCONTROL_INNER_REFERENCE),
+      input: (r) => window.pestncontrolInnerInput(r), expected: (r) => window.pestncontrolInnerExpected(r), pick: sectionWith(".single-services", 0),
+    }), "services");
+  });
+
+  test("AB Power Service Card vs Inner Page DOM: the services section identical", async (assert) => {
+    sameCardSection(assert, await cardFromInner({
+      site: "abpowerbd-com", mode: "service-card", ref: parse(window.ABPOWER_INNER_REFERENCE),
+      input: (r) => window.abpowerInnerInput(r), expected: (r) => window.abpowerInnerExpected(r), pick: sectionWith(".common-box", 0),
+    }), "services");
+  });
+
+  test("Eco Sphere Service Card vs Inner Page DOM: the services section identical", async (assert) => {
+    sameCardSection(assert, await cardFromInner({
+      site: "ecosphereasia-com", mode: "service-card", ref: parse(window.ECOSPHERE_INNER_REFERENCE),
+      input: (r) => window.ecosphereInnerInput(r), expected: (r) => window.ecosphereInnerExpected(r), pick: sectionWith(".single-service-box", 0),
+    }), "services");
+  });
+
+  test("Eco Sphere Step Card vs Inner Page DOM: the steps section identical", async (assert) => {
+    sameCardSection(assert, await cardFromInner({
+      site: "ecosphereasia-com", mode: "step-card", ref: parse(window.ECOSPHERE_INNER_REFERENCE),
+      input: (r) => window.ecosphereInnerInput(r), expected: (r) => window.ecosphereInnerExpected(r), pick: sectionWith(".steps-box", 0),
+    }), "steps");
+  });
+
+  test("Rongin Interior Service Card vs Inner Page DOM: the design aspects section identical", async (assert) => {
+    sameCardSection(assert, await cardFromInner({
+      site: "rongininterior-com", mode: "service-card", ref: parse(window.RONGIN_INNER_REFERENCE),
+      input: (r) => window.ronginInnerInput(r), expected: (r) => window.ronginInnerExpected(r), pick: sectionWith(".service-box", 0),
+    }), "design aspects");
+  });
+
+  test("Hajj with Aysha Service Card vs Inner Page DOM: the services section identical", async (assert) => {
+    sameCardSection(assert, await cardFromInner({
+      site: "hajjwithaysha-com", mode: "service-card", ref: parse(window.AYSHA_INNER_REFERENCE),
+      input: (r) => window.ayshaInnerInput(r), expected: (r) => window.ayshaInnerExpected(r), pick: sectionWith(".service-wrapper", 0),
+    }), "services");
+  });
+
+  test("CTB Fashion Product Card vs Inner Page DOM: the bag designs section identical", async (assert) => {
+    sameCardSection(assert, await cardFromInner({
+      site: "ctbinfo-com", mode: "product-card", ref: parse(window.CTBINFO_INNER_REFERENCE),
+      input: (r) => window.ctbinfoInnerInput(r), expected: (r) => window.ctbinfoInnerExpected(r), pick: sectionWith(".bag-card", 0),
+    }), "bag designs");
+  });
+
+  test("CTB Fashion Process Card vs Inner Page DOM: the manufacturing process section identical", async (assert) => {
+    sameCardSection(assert, await cardFromInner({
+      site: "ctbinfo-com", mode: "process-card", ref: parse(window.CTBINFO_INNER_REFERENCE),
+      input: (r) => window.ctbinfoInnerInput(r), expected: (r) => window.ctbinfoInnerExpected(r), pick: sectionWith(".row.g-4", 0),
+    }), "manufacturing process");
+  });
+
+  test("Card types from an Inner Page: without a section heading, the cards only (no empty heading)", async (assert) => {
+    for (const [site, mode, card] of [["ctbinfo-com", "product-card", ".bag-card"], ["ecosphereasia-com", "service-card", ".single-service-box"], ["ecosphereasia-com", "step-card", ".steps-box"], ["conspert-com", "service-card", ".service-card"]]) {
+      await CLC.siteLoader.ensureSiteLoaded(site, "..");
+      const out = CLC.engine.generate({ site, mode, html: "<h3>One</h3><p>a</p><h3>Two</h3><p>b</p>", text: "" });
+      const body = parse(out.html);
+
+      assert.equal(out.status, "Generated ✓", `${site} ${mode}`);
+      assert.equal(checkBalanced(out.html), null, `${site} ${mode}: balanced`);
+      assert.equal(body.querySelectorAll(card).length, 2, `${site} ${mode}: two cards`);
+      assert.ok(!/<h2>\s*<\/h2>|\u2063/.test(out.html), `${site} ${mode}: no stand-in heading`);
+    }
+  });
 
   /* Concept Excellence */
 

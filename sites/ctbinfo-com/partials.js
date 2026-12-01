@@ -441,7 +441,7 @@
     sidebarLine,
     isSubsections,
     isEndSubsections,
-    inner: { hero, contentSection, groupSection, groupOf, collectGroup, innerFaq },
+    inner: { hero, contentSection, groupSection, groupOf, collectGroup, innerFaq, groups: GROUPS },
     blog: { article, blogSection, blogFaq, sidebar },
   });
 })(window.CLC);

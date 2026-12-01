@@ -51,6 +51,7 @@ CLC.registry.registerSite({
   parsing: {
     "inner-page": { keepRepeatedText: true, keepImages: true },
     "inner-faq": { keepRepeatedText: true },
+    "product-card": { keepRepeatedText: true, keepImages: true },
     "blog-page": { keepRepeatedText: true, keepImages: true },
     "blog-faq": { keepRepeatedText: true },
   },
@@ -58,6 +59,7 @@ CLC.registry.registerSite({
   sectionGrouping: {
     "inner-page": "independent",
     "inner-faq": "independent",
+    "product-card": "independent",
     "blog-page": "independent",
     "blog-faq": "independent",
   },
@@ -70,6 +72,7 @@ CLC.registry.registerSite({
   components: {
     "inner-page": "available",
     "inner-faq": "available",
+    "product-card": "available",
     "blog-page": "available",
     "blog-faq": "available",
   },
@@ -79,6 +82,7 @@ CLC.registry.registerSite({
   templates: {
     "inner-page": "inner-page.js",
     "inner-faq": "inner-faq.js",
+    "product-card": "product-card.js",
     "blog-page": "blog-page.js",
     "blog-faq": "blog-faq.js",
   },

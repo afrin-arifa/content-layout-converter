@@ -22,6 +22,8 @@ The folder's other files (`default/index.html`, `product/draf.html`, `blog/draf.
 | Inner Page FAQ | ready: the Inner Page's `section.faq-sec` |
 | Blog Page | ready (`templates/blog-page.js`, `partials.js`) |
 | Blog Page FAQ | ready: the Blog Page's FAQ `<section>` |
+| Product Card | ready (`templates/product-card.js`): the Inner Page's bag cards section (bg-solid); written like that section, without the `Cards:` / `Steps:` / `Process:` line needed (headings without a section heading are all cards) |
+| Process Card | ready (`templates/process-card.js`): the Inner Page's process section (plain); written like that section, without the `Cards:` / `Steps:` / `Process:` line needed (headings without a section heading are all cards) |
 | Everything else | pending: no source yet |
 
 ## Inner Page

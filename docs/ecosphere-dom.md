@@ -20,6 +20,8 @@ turns it back into pasted content and the test compares the whole blog.
 | Inner Page FAQ | ready: the Inner Page's FAQ section |
 | Blog Page | ready (`templates/blog-page.js`, `partials-blog.js`) |
 | Blog Page FAQ | ready: the Blog Page's FAQ `<section>` |
+| Service Card | ready (`templates/service-card.js`): the Inner Page's `.single-service-box` cards section (bg-color); written like that section, without the `Cards:` / `Steps:` / `Process:` line needed (headings without a section heading are all cards) |
+| Step Card | ready (`templates/step-card.js`): the Inner Page's steps section (`.steps-box`, bg-color); written like that section, without the `Cards:` / `Steps:` / `Process:` line needed (headings without a section heading are all cards) |
 | Everything else | pending: no source yet |
 
 ## Inner Page

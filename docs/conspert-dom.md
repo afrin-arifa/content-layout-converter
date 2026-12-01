@@ -17,6 +17,8 @@ content), so the Blog Page stays pending.
 |---|---|
 | Inner Page | ready (`templates/inner-page.js`, `partials.js`) |
 | Inner Page FAQ | ready: the Inner Page's FAQ section |
+| Service Card | ready (`templates/service-card.js`): the Inner Page's services cards section (bg-blue); written like that section, without the `Cards:` / `Steps:` / `Process:` line needed (headings without a section heading are all cards) |
+| Process Card | ready (`templates/process-card.js`): the Inner Page's process section (`ul.process-list`, plain); written like that section, without the `Cards:` / `Steps:` / `Process:` line needed (headings without a section heading are all cards) |
 | Everything else | pending: no source yet |
 
 ## Inner Page

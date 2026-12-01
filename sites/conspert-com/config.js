@@ -45,11 +45,15 @@ CLC.registry.registerSite({
   parsing: {
     "inner-page": { keepRepeatedText: true, keepImages: true },
     "inner-faq": { keepRepeatedText: true },
+    "service-card": { keepRepeatedText: true, keepImages: true },
+    "process-card": { keepRepeatedText: true, keepImages: true },
   },
 
   sectionGrouping: {
     "inner-page": "independent",
     "inner-faq": "independent",
+    "service-card": "independent",
+    "process-card": "independent",
   },
 
   domTemplate: {
@@ -60,6 +64,8 @@ CLC.registry.registerSite({
   components: {
     "inner-page": "available",
     "inner-faq": "available",
+    "service-card": "available",
+    "process-card": "available",
   },
 
   helpers: ["partials.js"],
@@ -67,5 +73,7 @@ CLC.registry.registerSite({
   templates: {
     "inner-page": "inner-page.js",
     "inner-faq": "inner-faq.js",
+    "service-card": "service-card.js",
+    "process-card": "process-card.js",
   },
 });

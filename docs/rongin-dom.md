@@ -22,6 +22,7 @@ The FAQ heading is "Common Questions": `core/faq-sections.js` now also takes
 |---|---|
 | Inner Page | ready (`templates/inner-page.js`, `partials.js`) |
 | Inner Page FAQ | ready: the Inner Page's FAQ section |
+| Service Card | ready (`templates/service-card.js`): the Inner Page's `.service-box` cards section (plain); written like that section, without the `Cards:` / `Steps:` / `Process:` line needed (headings without a section heading are all cards) |
 | Everything else | pending: no source yet |
 
 ## Inner Page
