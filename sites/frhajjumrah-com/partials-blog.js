@@ -36,7 +36,7 @@
 
   const isNote = (block) => block.type === "paragraph" && Boolean(block.quote);
   const isImageBlock = (block) => block.type === "image" || (block.type === "paragraph" && Boolean(imageFromBlock(block)));
-  const isControlLine = (block) => Boolean(imageFromBlock(block) || isColumnsLine(block) || isSubsectionsLine(block));
+  const isControlLine = (block) => Boolean(imageFromBlock(block) || isColumnsLine(block) || isSubsectionsLine(block) || CLC.conventions.isNoImageLine(block));
 
   /* ---------- Pieces ---------- */
 
@@ -130,7 +130,8 @@
    * Returns { blocks, missing } – `missing` is the key when there is no image.
    */
   function withSectionImage(site, section) {
-    if (section.blocks.some(isImageBlock)) {
+    // An image already there, or "No image" / "Full width" (the app's No image choice): nothing to add.
+    if (section.blocks.some(isImageBlock) || section.blocks.some(CLC.conventions.isNoImageLine)) {
       return { blocks: section.blocks, missing: null };
     }
 

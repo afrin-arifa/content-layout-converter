@@ -193,7 +193,7 @@
 
     if (!CLC.registry.isPending(siteId) && mode && mode.kind !== "dom-template" && els.editor.textContent.trim()) {
       try {
-        options = CLC.engine.sectionOptionsFor(siteId, state.activeMode, els.editor.innerHTML, editorText());
+        options = CLC.engine.sectionOptionsFor(siteId, state.activeMode, editorHtml(), editorText());
       } catch (error) {
         console.error(error);
       }
@@ -207,7 +207,10 @@
       return;
     }
 
-    const layoutIds = new Set(sectionOptions.layouts.map((layout) => layout.id));
+    // Card designs (sub-headings / list items -> cards) and single-section designs (a CTA).
+    const cardLayouts = sectionOptions.layouts.filter((layout) => !layout.single);
+    const singleLayouts = sectionOptions.layouts.filter((layout) => layout.single);
+    const layoutIds = new Set(cardLayouts.map((layout) => layout.id));
     const cardOf = new Map(); // child key -> the card layout's label
 
     // A card group's current design: the one whose line it uses ("Cards:" -> "cards").
@@ -263,10 +266,12 @@
       }
 
       const select = document.createElement("select");
-      const choices = item.kind === "group" ? sectionOptions.layouts.map((layout) => [layout.id, layout.label]) : [
+      const choices = item.kind === "group" ? cardLayouts.map((layout) => [layout.id, layout.label]) : [
         ...(item.kind === "first" ? [] : [["none", "No image"]]),
         ...IMAGE_CHOICES.filter(([id]) => sectionOptions.sides || id === "image"),
-        ...(item.kind === "first" || !(item.children.length || item.listItems) ? [] : sectionOptions.layouts.map((layout) => [layout.id, layout.label])),
+        // Every design for every section (the card designs find the section's cards).
+        ...(item.kind === "first" ? [] : cardLayouts.map((layout) => [layout.id, layout.label])),
+        ...(item.kind === "first" ? [] : singleLayouts.map((layout) => [layout.id, layout.label])),
       ];
 
       choices.forEach(([id, label]) => {
@@ -305,6 +310,10 @@
       name.textContent = slug && select.value.startsWith("image") ? `${slug}.webp` : item.kind === "group" ? `${item.items.length} cards` : "";
       if (layoutIds.has(select.value) && item.listItems) {
         name.textContent = `${item.listItems} list items → cards`;
+      } else if (layoutIds.has(select.value) && item.textItems) {
+        name.textContent = `${item.textItems} paragraphs → cards`;
+      } else if (layoutIds.has(select.value) && item.kind !== "group" && !item.children.length) {
+        name.textContent = "no cards found: add sub-headings or title lines";
       }
 
       row.append(name, select);
@@ -317,14 +326,20 @@
     imageTimer = setTimeout(refreshImageList, 300);
   });
 
+  // The editor's content with its text lines as paragraphs (<div> lines, <br> lines).
+  function editorHtml() {
+    return CLC.pasteSanitizer.linesToParagraphs(els.editor.innerHTML);
+  }
+
   /* ---------- Paste ---------- */
 
   els.editor.addEventListener("paste", (event) => {
     event.preventDefault();
 
-    const raw = event.clipboardData.getData("text/html") || event.clipboardData.getData("text/plain");
+    const html = event.clipboardData.getData("text/html");
+    const raw = html || CLC.pasteSanitizer.plainTextToHtml(event.clipboardData.getData("text/plain"));
 
-    document.execCommand("insertHTML", false, CLC.pasteSanitizer.sanitizePastedHtml(raw));
+    document.execCommand("insertHTML", false, CLC.pasteSanitizer.linesToParagraphs(CLC.pasteSanitizer.sanitizePastedHtml(raw)));
     refreshImageList();
   });
 
@@ -338,7 +353,7 @@
     const result = CLC.engine.generate({
       site: state.get().siteId,
       mode: state.activeMode,
-      html: els.editor.innerHTML,
+      html: editorHtml(),
       text: editorText(),
       domTemplate: els.domTemplate.value,
       sectionLayouts: chosenLayouts(),

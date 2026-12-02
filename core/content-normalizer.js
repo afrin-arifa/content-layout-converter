@@ -56,7 +56,8 @@
     const text = cleanText(temp.textContent || "");
     const lower = text.toLowerCase();
 
-    if (!lower.startsWith("button:") && lower !== "call for details") {
+    // "Button:" – also Bangla "বাটন:" / "বাটনঃ" (Bangla visarga as the colon).
+    if (!/^(button|বাটন)\s*[:ঃ]/.test(lower) && lower !== "call for details") {
       return null;
     }
 
@@ -70,7 +71,7 @@
     }
 
     return {
-      label: text.replace(/^button:\s*/i, "").trim(),
+      label: text.replace(/^(button|বাটন)\s*[:ঃ]\s*/i, "").trim(),
       href: "",
     };
   }

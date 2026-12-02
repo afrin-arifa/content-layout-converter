@@ -21,7 +21,9 @@
  *                                           e.g. "Full width") for websites that
  *                                           otherwise give every section an image
  *     keepSiteImages: an image section keeps the image the website picks itself (websites
- *     with a list of their real image files: config `sectionImageNames: "site"`)
+ *     with a list of their real image files: config `sectionImageNames: "site"`) – only
+ *     when hasSiteImage(section) says the website has a real picture for that heading;
+ *     else it gets the SEO name too (a general fallback picture is unrelated to it)
  *     firstOnly: only the first section is handled (websites with no section-with-image
  *     layout); every other section is left as it is
  * seoSlug(title)           an SEO image name from a heading: its meaningful words, no
@@ -51,6 +53,11 @@
   );
 
   function seoSlug(title) {
+    // A Bangla heading (no Latin words): an English name from its words (core/bangla-slug.js).
+    if (!/[a-z]/i.test(String(title || "").replace(/##[^#]*##/g, " ")) && /[\u0980-\u09FF]/.test(String(title || "")) && CLC.banglaSlug) {
+      return CLC.banglaSlug(title);
+    }
+
     const words = String(title || "")
       .replace(/##[^#]*##/g, " ")
       .toLowerCase()
@@ -169,6 +176,57 @@
     return split ? { title: split[1].trim(), html: escapeText(split[2].trim()) } : { title: plain, html: "" };
   }
 
+  /*
+   * Cards written as plain paragraphs (no sub-headings, no list), in this order – the first
+   * way that finds two or more cards wins:
+   *   1. bold title lines: a paragraph that is all bold, at most 12 words (Google Docs titles)
+   *   2. title lines: a short line (at most 12 words, no full stop / colon at its end)
+   *      followed by a text paragraph
+   *   3. "Title: text" / "Title – text" / "<b>Title</b> text" paragraphs (a card each)
+   * Never a content line ("Cards:" …), a button or a line with a link. Each card takes the
+   * text up to the next one. Returns { start, cards: [{ title, blocks }] } or null.
+   */
+  function textCards(section) {
+    const blocks = section.blocks;
+    const plain = (block) => block && block.type === "paragraph" && !block.button && text(block) !== "" && !createInertContainer(block.html || "").querySelector("a");
+    const short = (t) => t.split(/\s+/).length <= 12 && !/[.!?:;,]$/.test(t) && !/^(full width|centered|cta|image( left| right)?|end [a-z ]+)$/i.test(t);
+    const allBold = (block) => {
+      const temp = createInertContainer(block.html || "");
+      const bold = cleanText([...temp.querySelectorAll("b, strong")].filter((el) => !el.parentElement.closest("b, strong")).map((el) => el.textContent).join(" "));
+
+      return bold !== "" && bold === text(block);
+    };
+    const detectors = [
+      (block) => (plain(block) && allBold(block) && short(text(block)) ? { title: text(block), body: [] } : null),
+      (block, index) => (plain(block) && short(text(block)) && plain(blocks[index + 1]) && !short(text(blocks[index + 1])) ? { title: text(block), body: [] } : null),
+      (block) => {
+        if (!plain(block)) {
+          return null;
+        }
+
+        const card = itemCard(block.html);
+
+        return card.html && card.title.split(/\s+/).length <= 12 ? { title: card.title, body: [paragraph(card.html)] } : null;
+      },
+    ];
+
+    for (const detect of detectors) {
+      const found = blocks.map((block, index) => ({ index, card: detect(block, index) })).filter((hit) => hit.card);
+
+      if (found.length >= 2) {
+        return {
+          start: found[0].index,
+          cards: found.map((hit, n) => ({
+            title: hit.card.title,
+            blocks: [...hit.card.body, ...blocks.slice(hit.index + 1, n + 1 < found.length ? found[n + 1].index : blocks.length)],
+          })),
+        };
+      }
+    }
+
+    return null;
+  }
+
   function listSections(sections) {
     const all = kinds(sections);
 
@@ -184,6 +242,8 @@
         // else its sub-headings (`children`).
         listItems: listCount(section),
         children: all[index] === "normal" && !listCount(section) ? childIndexes(sections, all, index).map((n) => keyOf(sections[n], n)) : [],
+        // Else cards written as paragraphs (bold / short title lines, "Title: text").
+        textItems: all[index] === "normal" && !listCount(section) && !childIndexes(sections, all, index).length ? ((textCards(section) || {}).cards || []).length : 0,
         // A card group: its line word ("cards", "eco cards" …) and its cards' keys.
         ...(all[index] === "group"
           ? (() => {
@@ -200,8 +260,14 @@
 
   const paragraph = (html) => ({ type: "paragraph", html, button: null, quote: false });
 
-  /* side: "left" / "right" / "" (the website's turn). */
-  function withImage(section, keepSiteImages, side = "") {
+  /*
+   * side: "left" / "right" / "" (the website's turn). format: how the website reads an
+   * image with a side (the engine finds it per website, template-engine.js sideFormat):
+   *   "combined"   "Image left: name | alt" / "Image right: name | alt"
+   *   "bare"       "Image: name | alt" + an "Image left:" / "Image right:" line
+   *   "left-only"  "Image left: name | alt" / "Image: name | alt" (right is its default)
+   */
+  function withImage(section, keepSiteImages, side = "", format = "bare", used = new Set()) {
     const keyword = side ? `Image ${side}` : "Image";
     const marked = (s) => (side && !s.blocks.some((block) => new RegExp(`^image ${side}\\s*:`, "i").test(text(block))) ? { ...s, blocks: [...s.blocks, paragraph(`${keyword}:`)] } : s);
 
@@ -209,19 +275,30 @@
       return marked(section);
     }
 
-    const slug = seoSlug(section.title);
+    const base = seoSlug(section.title);
 
-    if (!slug) {
+    if (!base) {
       return marked(section);
     }
 
-    const line = paragraph(`${keyword}: ${slug} | ${escapeText(section.title)}`);
+    // A name already given on this page: -2, -3 … (two headings can read alike).
+    let slug = base;
+
+    for (let n = 2; used.has(slug); n += 1) {
+      slug = `${base}-${n}`;
+    }
+
+    used.add(slug);
+
+    const inLine = side && (format === "combined" || (format === "left-only" && side === "left"));
+    const line = paragraph(`${inLine ? keyword : "Image"}: ${slug} | ${escapeText(section.title)}`);
     const after = section.blocks.findIndex(isPlainText);
     const blocks = [...section.blocks];
 
     blocks.splice(after < 0 ? blocks.length : after + 1, 0, line);
 
-    return { ...section, blocks };
+    // "bare": the side as its own line; "left-only" right: the default side, no line.
+    return format === "bare" ? marked({ ...section, blocks }) : { ...section, blocks };
   }
 
   function withoutImage(section, off) {
@@ -257,6 +334,13 @@
     out.forEach((section, index) => {
       const group = all[index] === "normal" && !inGroup.has(index) && groups.get(layouts[keyOf(sections[index], index)]);
 
+      // A single-section design (a CTA): its line in the section, which keeps its own content.
+      if (group && group.single) {
+        section.blocks.push(paragraph(escapeText(group.open)));
+        inGroup.add(index);
+        return;
+      }
+
       if (group && listCount(section)) {
         const at = firstList(section);
         const level = Math.min(section.level + 1, 6);
@@ -280,13 +364,42 @@
       }
 
       const children = group ? childIndexes(sections, all, index) : [];
+      const written = group && !children.length ? textCards(section) : null;
+
+      if (written) {
+        // Cards written as paragraphs: each one a card with the text up to the next one;
+        // buttons / content lines after the last card's text go below the cards.
+        const level = Math.min(section.level + 1, 6);
+        const cards = written.cards.map(({ title, blocks }) => {
+          const titleHtml = escapeText(title);
+
+          return { tag: `h${level}`, level, title, titleHtml, titleBoldHtml: titleHtml, slug: CLC.utils.createImageSlug(title), isIntro: false, children: [], blocks };
+        });
+        const last = cards[cards.length - 1];
+        const cut = last.blocks.findIndex((block) => block.type !== "paragraph" || block.button || lineWord(block) || /^[a-z][a-z ]{0,30}:/i.test(text(block)));
+        const keep = cut < 0 ? last.blocks.length : Math.max(cut, 1);
+
+        last.blocks = [...last.blocks.slice(0, keep), paragraph(escapeText(group.close)), ...last.blocks.slice(keep)];
+        section.blocks = [...section.blocks.slice(0, written.start), paragraph(escapeText(group.open))];
+        fromLists.set(index, cards);
+        inGroup.add(index);
+        return;
+      }
 
       if (!children.length) {
         return;
       }
 
       section.blocks.push(paragraph(escapeText(group.open)));
-      out[children[children.length - 1]].blocks.push(paragraph(escapeText(group.close)));
+      // The close line before the buttons that end the last card (they go below the cards).
+      const last = out[children[children.length - 1]];
+      let at = last.blocks.length;
+
+      while (at > 1 && last.blocks[at - 1].type === "paragraph" && (last.blocks[at - 1].button || /^(button|call)\b/i.test(text(last.blocks[at - 1])))) {
+        at -= 1;
+      }
+
+      last.blocks.splice(at, 0, paragraph(escapeText(group.close)));
       inGroup.add(index);
       children.forEach((n) => inGroup.add(n));
     });
@@ -295,7 +408,7 @@
     all.groups.forEach(({ word, end }, index) => {
       const target = groups.get(layouts[keyOf(sections[index], index)]);
 
-      if (!target) {
+      if (!target || target.single) {
         return;
       }
 
@@ -309,18 +422,22 @@
       out[end].blocks = out[end].blocks.map((block) => (lineWord(block) === `end ${word}` ? paragraph(escapeText(target.close)) : block));
     });
 
+    // The website's own picture only for a heading it has one for (else the SEO name).
+    const keepFor = (section) => Boolean(options.keepSiteImages) && (!options.hasSiteImage || options.hasSiteImage(section));
+
+    const usedNames = new Set();
     const placed = out.map((section, index) => {
       const value = layouts[keyOf(sections[index], index)];
 
       if (all[index] === "first") {
-        return withImage(section, options.keepSiteImages, SIDES[value] || "");
+        return withImage(section, keepFor(section), SIDES[value] || "", options.sideFormat, usedNames);
       }
 
       if (all[index] !== "normal" || inGroup.has(index) || options.firstOnly) {
         return section;
       }
 
-      return value in SIDES ? withImage(section, options.keepSiteImages, SIDES[value]) : withoutImage(section, options.off);
+      return value in SIDES ? withImage(section, keepFor(section), SIDES[value], options.sideFormat, usedNames) : withoutImage(section, options.off);
     });
 
     return placed.flatMap((section, index) => [section, ...(fromLists.get(index) || [])]);

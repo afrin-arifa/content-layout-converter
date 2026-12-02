@@ -487,7 +487,9 @@
     assert.equal([...select("Best roofing").options].map((o) => o.textContent).join(","), "Image,Left image,Right image", "first: always an image");
     assert.equal([...select("Our services").options].map((o) => o.textContent).join(","),
       "No image,Image,Left image,Right image,Service cards,Eco cards (dark),Step cards,Process cards,Industries cards", "a section with sub-headings: the card designs too");
-    assert.equal([...select("Why choose").options].map((o) => o.textContent).join(","), "No image,Image,Left image,Right image", "no sub-headings: no card designs");
+    assert.equal([...select("Why choose").options].map((o) => o.textContent).join(","),
+      "No image,Image,Left image,Right image,Service cards,Eco cards (dark),Step cards,Process cards,Industries cards", "no sub-headings: the card designs listed too");
+    assert.equal([...q("#imageList").querySelectorAll("option")].filter((o) => o.disabled).length, 0, "every design usable on every section");
     assert.equal(select("Why choose").value, "none", "others: no image by default");
 
     await generate();
@@ -530,6 +532,70 @@
     assert.equal([...rows()[0].querySelector("select").options].map((o) => o.textContent).join(","), "Image", "blog: first section");
     assert.ok(rows().filter((row) => row.querySelector("select")).slice(1).every((row) => ![...row.querySelector("select").options].some((o) => /Left|Right/.test(o.textContent))), "blog: no Left / Right image");
     await choose("page", "inner-page");
+
+    // Trendy: "CTA" for any later section (one section, no sub-headings needed); not for the first.
+    await selectSite("trendyfurnitureltd-com");
+    await until(() => win.CLC.registry.isLoaded("trendyfurnitureltd-com"), "trendyfurnitureltd-com to load");
+    await choose("page", "inner-page");
+    setContent("<h1>Custom office interior design</h1><p>hero</p><h2>Get commercial interior design</h2><p>Planning a new office?</p><h2>Why choose us</h2><p>w</p>");
+    q("#editor").dispatchEvent(new win.Event("input"));
+    await wait(400);
+    assert.ok([...select("Get commercial").options].some((o) => o.textContent === "CTA"), "CTA offered");
+    assert.ok(![...select("Custom office").options].some((o) => o.textContent === "CTA"), "not for the first section");
+    select("Get commercial").value = "cta";
+    select("Get commercial").dispatchEvent(new win.Event("change"));
+    await generate();
+    const ctaPage = new win.DOMParser().parseFromString(output(), "text/html");
+    assert.equal(ctaPage.querySelector(".cta-sec.py-50 .cta-heading").textContent, "Get commercial interior design", "the section is the CTA");
+    assert.equal(ctaPage.querySelectorAll(".cta-sec").length, 1);
+    assert.notIncludes(output(), "<p>CTA</p>");
+
+    // Bold title lines (Google Docs card titles): the card designs usable; each line a card.
+    setContent("<h1>Commercial interior</h1><p>hero</p><h2>Our commercial interior design process</h2><p>Planning is the first step.</p>" +
+      "<p><b>Requirement analysis &amp; consulting</b></p><p>We start with your business type.</p><p><b>Site measurement</b></p><p>Our team studies the site.</p>" +
+      "<p><b>Execution and final delivery</b></p><p>The team starts the work.</p><p>Button: <a href=\"/about-us/contact-us\">Schedule a meeting</a></p>");
+    q("#editor").dispatchEvent(new win.Event("input"));
+    await wait(400);
+    const boldSelect = select("Our commercial interior design process");
+    boldSelect.value = "numbered-steps";
+    boldSelect.dispatchEvent(new win.Event("change"));
+    await generate();
+    const boldPage = new win.DOMParser().parseFromString(output(), "text/html");
+    assert.equal([...boldPage.querySelectorAll(".steps-box .small-heading")].map((el) => el.textContent).join(" | "), "Requirement analysis &amp; consulting | Site measurement | Execution and final delivery".replace(/&amp;/g, "&"), "a card per bold title");
+    assert.equal(boldPage.querySelector(".steps-box p").textContent, "We start with your business type.");
+    assert.equal(boldPage.querySelector(".text-center > p").textContent, "Planning is the first step.", "the intro stays in the header");
+    assert.equal(boldPage.querySelector(".row.mt-5 + .text-center > a.theme-btn").textContent, "Schedule a meeting", "button below the cards");
+    assert.equal(boldPage.querySelectorAll("b").length, 0, "titles not left bold in paragraphs");
+    assert.equal(rows().find((row) => row.textContent.includes("Our commercial")).querySelector(".g-image-name").textContent, "3 paragraphs → cards");
+
+    // Short title lines (not bold) and "Title: text" paragraphs make cards too; nothing to make: said so.
+    setContent("<h1>Restaurant interior</h1><p>hero</p><h2>Our restaurant interior design process</h2><p>We start with your concept.</p>" +
+      "<p>Initial discussion</p><p>We discuss the restaurant type.</p><p>Site visit and measurement</p><p>Our team checks the site.</p>" +
+      "<h2>Why choose us</h2><p>Experience: 18 years of projects.</p><p>Factory: our own production in Savar.</p><h2>Plain</h2><p>Only one paragraph here.</p>");
+    q("#editor").dispatchEvent(new win.Event("input"));
+    await wait(400);
+    for (const [title, design] of [["Our restaurant interior design process", "steps"], ["Why choose us", "cards"], ["Plain", "steps"]]) {
+      select(title).value = design;
+      select(title).dispatchEvent(new win.Event("change"));
+      await wait(50);
+    }
+    await generate();
+    const textPage = new win.DOMParser().parseFromString(output(), "text/html");
+    assert.equal([...textPage.querySelectorAll(".process-card .small-heading")].map((el) => el.textContent).join(" | "), "Initial discussion | Site visit and measurement", "title lines -> process cards");
+    assert.equal([...textPage.querySelectorAll(".service-card .small-heading")].map((el) => el.textContent).join(" | "), "Experience | Factory", "\"Title: text\" -> cards");
+    assert.equal(textPage.querySelector(".service-card .service-content p").textContent, "18 years of projects.");
+    assert.equal(rows().find((row) => row.textContent.includes("Plain")).querySelector(".g-image-name").textContent, "no cards found: add sub-headings or title lines");
+
+    // A process section with no headings, as <div> lines in the editor: listed as Process cards.
+    const stepLines = ["Our restaurant interior design process", "We start by understanding your concept.", "Step 01.", "Initial discussion", "We discuss the restaurant type.", "Step 02.", "Site visit and measurement", "Our team checks the dimensions."];
+    setContent(`<h1>Restaurant interior</h1><p>hero</p>${stepLines.map((l) => `<div>${l}</div>`).join("")}`);
+    q("#editor").dispatchEvent(new win.Event("input"));
+    await wait(400);
+    assert.equal(select("Our restaurant interior design process").value, "steps", "the process section shows Process cards");
+    assert.equal(rows().find((row) => row.textContent.includes("Our restaurant interior design process")).querySelector(".g-image-name").textContent, "2 cards", "its card count (not \"no cards found\")");
+    assert.equal(rows().filter((row) => row.classList.contains("is-card")).length, 2, "its steps listed as cards");
+    await generate();
+    assert.equal(new win.DOMParser().parseFromString(output(), "text/html").querySelectorAll(".process-card").length, 2, "process cards generated");
 
     await choose("dom-template");
     assert.ok(panel.hidden, "DOM Template: no panel");
@@ -990,6 +1056,7 @@
     q("#editor").dispatchEvent(new win.ClipboardEvent("paste", { clipboardData: blogData, bubbles: true, cancelable: true }));
     await wait(100);
     await choose("page", "blog-page");
+    await tickAllImages(); // "No image" now means none: the sections set to Image
     await generate();
 
     const blog = output();

@@ -76,6 +76,7 @@ core/                      shared by every website, contains no website markup
   card-sections.js         splits a card section: heading + intro, cards, what follows (no markup)
   picture-format.js        Page modes: the first section's picture without the .jpg version
   card-tables.js           tells a table of cards (each cell: title + sentence) from a data table
+  step-runs.js             "Step 01." lines without headings -> the website's process cards
   section-images.js        per-section image choice (the app's checkboxes) and SEO image names
   link-rules.js            link rules for every site's output (config linkRules changes / turns off)
   faq-renderer.js          shared FAQ accordion renderer (.faq-box / .faq-title / .faq-body), classes from website config
@@ -158,7 +159,12 @@ whose Inner Page has no card section (Dr. Tarafder, frhajjumrah, kmslubricabd) o
 none. A card design writes the website's card lines (`Cards:` … `End cards`) around
 the section's cards: its first list when it has one (one card per item: a bold part or
 "Title: text" / "Title – text" gives title + text, a plain item a title-only card), else
-its sub-headings, which the box then shows as its cards. A section that is already
+its sub-headings, which the box then shows as its cards, else cards written as paragraphs
+(two or more of: whole-bold short lines – the way Google Docs writes card titles – else
+short title lines followed by text, else "Title: text" / "**Title** text" paragraphs; each a
+card with the text up to the next one). Every section offers every design; one with
+nothing to make cards from says "no cards found".
+A section that is already
 cards (written with card lines, or a card table) is listed too, showing its design and
 its cards; picking another design swaps its lines (e.g. a card table as Eco cards). Images:
 
@@ -172,10 +178,23 @@ its cards; picking another design swaps its lines (e.g. a card table as Eco card
 - SEO name: the heading's meaningful words, no prepositions, articles, conjunctions,
   question words or auxiliaries, at most 6 words – "Why do LCA and product
   sustainability matter in Singapore?" -> `lca-product-sustainability-singapore.webp`.
-  A Bangla heading keeps the website's own naming.
+  A Bangla heading gets an English name from its words (`core/bangla-slug.js`: a list of
+  Hajj / Umrah / travel / service and common words, case endings dropped, Bangla digits
+  as 0–9; unknown words transliterated when fewer than two are known):
+  "হজ নিবন্ধন বাতিল ও টাকা ফেরতের নিয়ম" -> `hajj-registration-cancellation-refund-rules.webp`.
+  A name already used on the page gets `-2`, `-3` …; "No image" means no image (and no
+  "Image missing" comment) on every website. `Button:` may be written `বাটনঃ` / `বাটন:`.
 - Websites whose images are a list of real files per heading (assuregroupbd, frhajjumrah,
   kmslubricabd, propertychai, saifhajjumrahtravels, trendyfurnitureltd, zihantech;
-  config `sectionImageNames: "site"`) keep their own image for a ticked section.
+  config `sectionImageNames: "site"`) keep their own picture for a ticked section only when
+  they have one for that heading (a key in a `sectionImages` list); any other heading gets
+  the SEO name, never an unrelated general picture. Trendy's service cards likewise: a card
+  title without its own picture is named from the title.
+- Left / Right image: websites read a side in one of three ways (`Image left: name | alt`;
+  `Image: name | alt` + an `Image left:` line; or only left written out, right their
+  default). The engine finds each website's way once by trying them on a small page
+  (`template-engine.js sideFormat`) and writes that; a website whose template has no side
+  to choose (barnomala-interior, optimalinterior, Website A) is offered no Left / Right.
 - Dr. Tarafder and ctbinfo Inner Pages have no section-with-image layout in their DOM:
   only the first section (`sectionImageChoice: { "inner-page": "first" }`). Website A
   keeps its own image modes (`sectionImageChoice: false`).
@@ -198,6 +217,17 @@ Spaces just inside a link move out of it (`<a …> Houston’s weather</a>` ->
 `<a …>Houston’s weather</a>`), and a link glued to the words around it gets a space on that side
 (`wider<a …>goals</a>some` -> `wider <a …>goals</a> some`); punctuation stays
 attached (`goals</a>.`, `(<a`).
+
+**Step runs.** A process section pasted with no headings – a short title line, its
+intro, then `Step 01.` / `Step 02.` … lines, each followed by the step's title and text –
+becomes the website's process cards (`core/step-runs.js`). The step numbers are dropped;
+a run pasted after another section's text becomes a section of its own. On for the
+Inner Page and Process Card of every website whose Section layout has "Process cards"
+(assuregroupbd, ctbinfo, ecosphereasia.com.my, gtmconsultancybd, trendyfurnitureltd);
+config `stepRuns: { modes, open, close }` sets it, `stepRuns: false` turns it off.
+Plain text pasted with no formatting keeps its lines (one paragraph each), and the app
+reads the editor's `<div>` lines and `<br>` lines as paragraphs too
+(`pasteSanitizer.linesToParagraphs`).
 
 **Card tables.** A pasted table that is really a grid of cards – every filled cell,
 the first row too, a title (link, bold or a heading) followed by a sentence – is drawn as the

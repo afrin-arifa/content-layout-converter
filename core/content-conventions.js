@@ -86,11 +86,17 @@
   }
 
   /*
-   * The phone CTA: "Call for details", a "Call: label" line, or a "Button:"
-   * paragraph whose link is tel:. (isPhoneButton only matches the first.)
+   * The phone CTA: "Call for details", a "Call: label" line, a "Button:"
+   * paragraph whose link is tel:, or a "Button: Call …" line with no link
+   * ("Button: Call for Service"). (isPhoneButton only matches the first.)
    */
   function isPhone(block) {
-    return lowerText(block) === "call for details" || callLabel(block) != null || Boolean(block.button && /^tel:/i.test(block.button.href || ""));
+    return (
+      lowerText(block) === "call for details" ||
+      callLabel(block) != null ||
+      Boolean(block.button && /^tel:/i.test(block.button.href || "")) ||
+      Boolean(block.button && !block.button.href && /^call\b/i.test(block.button.label || ""))
+    );
   }
 
   /* A paragraph rendered as a button (link or phone). */

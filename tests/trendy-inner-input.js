@@ -10,7 +10,8 @@
  * are not pasted (they come from innerPage.sectionImages / cards.images).
  *
  * trendyInnerExpected(ref, innerPage): the DOM with its documented
- * difference: every full-width content section becomes the DOM's image row
+ * differences: picture service cards title in h3.small-heading (the office
+ * DOM's tag); every full-width content section becomes the DOM's image row
  * with its configured picture, the side in turn from innerPage.sectionStyles.
  */
 (function () {
@@ -61,12 +62,14 @@
       const header = part.querySelector(".col-xl-11");
       const level = Number(header.querySelector("h1,h2,h3,h4,h5").tagName[1]) + 1;
       const steps = Boolean(part.querySelector(".process-card"));
+      const text = !steps && !part.querySelector(".service-img");
+      const [open, close] = steps ? ["Steps:", "End steps"] : text ? ["Text cards:", "End text cards"] : ["Cards:", "End cards"];
 
       return (
         paste(header) +
-        (steps ? "<p>Steps:</p>" : "<p>Cards:</p>") +
-        [...cards].map((card) => `<h${level}>${card.querySelector(".small-heading").innerHTML.trim()}</h${level}>${[...card.querySelectorAll(".service-content > p, .process-content > p")].map(paste).join("")}`).join("") +
-        (steps ? "<p>End steps</p>" : "<p>End cards</p>") +
+        `<p>${open}</p>` +
+        [...cards].map((card) => `<h${level}>${card.querySelector(".small-heading").innerHTML.trim()}</h${level}>${[...card.querySelectorAll(".service-content > p, .process-content > p, .service-card > p")].map(paste).join("")}`).join("") +
+        `<p>${close}</p>` +
         [...part.querySelectorAll(".text-center.mt-5 > a")].map(buttonLine).join("")
       );
     }
@@ -83,6 +86,18 @@
   window.trendyInnerExpected = function (ref, innerPage) {
     const copy = ref.cloneNode(true);
     const doc = copy.ownerDocument;
+
+    // Notes: mt-4 (the office / restaurant DOMs; the apartment DOM had mt-5).
+    copy.querySelectorAll("blockquote.highlighted-note.mt-5").forEach((note) => note.classList.replace("mt-5", "mt-4"));
+
+    // Picture service cards title in h3.small-heading (the office DOM's; the apartment DOM had div).
+    copy.querySelectorAll(".service-content > div.small-heading").forEach((title) => {
+      const h3 = doc.createElement("h3");
+
+      h3.className = title.className;
+      h3.innerHTML = title.innerHTML;
+      title.replaceWith(h3);
+    });
     const el = (tag, className) => Object.assign(doc.createElement(tag), className ? { className } : {});
 
     [...copy.children].filter((part) => part.tagName === "SECTION").forEach((sec, n) => {

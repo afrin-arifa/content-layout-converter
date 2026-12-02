@@ -12,7 +12,10 @@
  *     .col-xl-11.text-center.mx-auto.mb-5 header + .row.justify-content-center
  *       > .col-xl-4.col-md-6 > .service-card                                                ("Cards:")
  *       > .col-lg-4.col-md-6 > .process-card            (.row … .process-wrapper)          ("Steps:")
+ *       > .col-md-6.col-lg-4 > .steps-box (01 …)  (header .text-center, .row.mt-5 …)       ("Numbered steps:")
+ *       > .col-md-6 > .service-card (no image)           (.row … .mt-4, office DOM)        ("Text cards:")
  *       + .text-center.mt-5 > a.theme-btn (the buttons after "End cards" / "End steps")
+ *   div.cta-sec.py-50 > .container > .row.align-items-center > picture col + .cta-heading col     ("CTA")
  *   section.padding-top-bottom[.bg-color] FAQ > .container > h2 + intro + .accordion.mt-5
  *   ##related-widgets##
  */
@@ -31,13 +34,18 @@
   const isEndCards = S.isLine("end cards");
   const isStepsLine = S.isLine("steps");
   const isEndSteps = S.isLine("end steps");
+  const isTextCardsLine = S.isLine("text cards");
+  const isEndTextCards = S.isLine("end text cards");
+  const isNumberedStepsLine = S.isLine("numbered steps");
+  const isEndNumberedSteps = S.isLine("end numbered steps");
   const isFullWidth = S.isLine("full width");
+  const isCtaLine = S.isLine("cta");
   const sideLine = (block) => (block.type === "paragraph" && (S.lower(block).match(/^image\s+(left|right)\s*:?$/) || [])[1]) || null;
 
   /* "Spacing: mt-4" – the next button's spacing class instead of the default. */
   const spacingLine = (block) => (block.type === "paragraph" && (S.lower(block).match(/^spacing\s*:\s*(m[tby]?-\d)$/) || [])[1]) || null;
 
-  const isInnerLine = (block) => [isCardsLine, isEndCards, isStepsLine, isEndSteps, isFullWidth].some((test) => test(block)) || Boolean(sideLine(block) || spacingLine(block));
+  const isInnerLine = (block) => [isCardsLine, isEndCards, isStepsLine, isEndSteps, isTextCardsLine, isEndTextCards, isNumberedStepsLine, isEndNumberedSteps, isFullWidth, isCtaLine].some((test) => test(block)) || Boolean(sideLine(block) || spacingLine(block));
   const noteOf = (site, block) => noteFromBlock(block, site.innerPage.note.labels);
   const isShown = (site, block) => block.type === "paragraph" && !S.isButton(block) && !S.isControlLine(block) && !isInnerLine(block) && !noteOf(site, block);
 
@@ -59,7 +67,8 @@
     if (phone) {
       const given = S.callLabel(block) || (block.button && block.button.label && !/^call for details$/i.test(block.button.label) ? block.button.label : "");
 
-      label = given || b.phone.label;
+      // "Call for Service" (the start of the configured "Call for Service: ##phone##"): the configured label.
+      label = given && !b.phone.label.toLowerCase().startsWith(given.toLowerCase()) ? given : b.phone.label;
       href = b.phone.href;
     } else {
       label = (block && block.button && block.button.label) || b.link.label;
@@ -105,9 +114,14 @@
   }
 
   /* Paragraphs, pictures, lists, tables, notes and buttons in order. */
-  function renderBlocks(site, blocks, indent) {
+  /*
+   * wide: a full-width section – a list of 6+ short items (at most 6 words each) gets
+   * count-md-2 (two columns), as in the restaurant DOM, unless a "Columns:" line says otherwise.
+   */
+  function renderBlocks(site, blocks, indent, wide = false) {
     const ip = site.innerPage;
     const lines = [];
+    const shortList = (block) => block.items.length >= 6 && block.items.every((item) => CLC.utils.cleanText(CLC.utils.createInertContainer(item).textContent || "").split(/\s+/).length <= 6);
 
     blocks.forEach((block, index) => {
       const prev = blocks[index - 1];
@@ -116,7 +130,7 @@
       if (S.isImage(block)) {
         lines.push(...rowPicture(site, block, true, indent));
       } else if (block.type === "list") {
-        const modifier = prev && S.columnsClass(prev);
+        const modifier = (prev && S.columnsClass(prev)) || (wide && block.tag !== "ol" && shortList(block) ? "count-md-2" : "");
         const key = block.tag === "ol" ? "olClass" : "ulClass";
         const markup = { unit: UNIT, ...ip.list, [key]: modifier ? `${ip.list[key]} ${modifier}` : ip.list[key] };
 
@@ -211,14 +225,19 @@
 
     const inLastRow = (perRow) => Math.floor(n / perRow) === Math.floor((count - 1) / perRow);
 
-    return inLastRow(2) ? "mb-5 mb-md-0" : inLastRow(3) ? `mb-5 mb-${large}-0` : "mb-5";
+    // Two a row at every size (large null): only the md last row.
+    return inLastRow(2) ? "mb-5 mb-md-0" : large && inLastRow(3) ? `mb-5 mb-${large}-0` : "mb-5";
   }
 
-  /* One .service-card (picture: pasted "Image:" line, cards.images[title], else the next unused card picture). */
+  /* One .service-card (picture: pasted "Image:" line, cards.images[title], else the title's SEO name). */
   function serviceCard(site, card, n, count, page, indent) {
     const c = site.innerPage.cards;
     const pasted = card.blocks.find(S.isImage);
-    const image = pasted ? lineImage(site, pasted) : pick(page, c.images, c.fallbackImages || [], card.title, "card");
+    // A title without its own picture: named from the title (SEO name), not an unrelated
+    // fallback picture; the fallbacks only for a title with no Latin words (Bangla).
+    const own = (c.images || {})[S.imageKey(card.title)];
+    const seo = own ? "" : CLC.sectionImages.seoSlug(card.title);
+    const image = pasted ? lineImage(site, pasted) : own ? pick(page, c.images, [], card.title, "card") : seo ? { src: `${site.images.basePath}${seo}.webp`, alt: card.title } : pick(page, c.images, c.fallbackImages || [], card.title, "card");
     const at = (k) => i(indent, k);
 
     return [
@@ -226,7 +245,7 @@
       `${at(1)}<div class="service-card">`,
       ...(image ? [`${at(2)}<div class="service-img">`, ...cardPicture(site, image, at(3)), `${at(2)}</div>`] : []),
       `${at(2)}<div class="service-content">`,
-      `${at(3)}<div class="small-heading">${S.titleHtml(card)}</div>`,
+      `${at(3)}<${c.titleTag} class="small-heading">${S.titleHtml(card)}</${c.titleTag}>`,
       ...renderBlocks(site, card.blocks.filter((block) => block !== pasted), at(3)),
       `${at(2)}</div>`,
       `${at(1)}</div>`,
@@ -251,28 +270,69 @@
     ];
   }
 
+  /* One text-only .service-card (the office DOM's workplace cards): div.small-heading + text, two a row. */
+  function textCard(site, card, n, count, indent) {
+    const t = site.innerPage.textCards;
+    const at = (k) => i(indent, k);
+
+    return [
+      `${indent}<div class="${[t.columnClass, columnMargin(n, count, null)].filter(Boolean).join(" ")}">`,
+      `${at(1)}<div class="service-card">`,
+      `${at(2)}<div class="small-heading">${S.titleHtml(card)}</div>`,
+      ...renderBlocks(site, card.blocks, at(2)),
+      `${at(1)}</div>`,
+      `${indent}</div>`,
+    ];
+  }
+
+  /* One .steps-box (the commercial DOM's numbered steps): div.steps-number (01, 02 …) + div.small-heading + text. */
+  function numberedStep(site, step, n, count, indent) {
+    const s = site.innerPage.numberedSteps;
+    const at = (k) => i(indent, k);
+
+    return [
+      `${indent}<div class="${[s.columnClass, columnMargin(n, count, s.large)].filter(Boolean).join(" ")}">`,
+      `${at(1)}<div class="steps-box">`,
+      `${at(2)}<div class="steps-number">${String(n + 1).padStart(2, "0")}</div>`,
+      `${at(2)}<${s.titleTag} class="small-heading">${S.titleHtml(step)}</${s.titleTag}>`,
+      ...renderBlocks(site, step.blocks, at(2)),
+      `${at(1)}</div>`,
+      `${indent}</div>`,
+    ];
+  }
+
   /*
-   * "Cards:" / "Steps:" section: header (.col-xl-11.text-center.mx-auto.mb-5:
+   * "Cards:" / "Steps:" / "Text cards:" / "Numbered steps:" section: header (.col-xl-11.text-center.mx-auto.mb-5:
    * heading + blocks) + the cards row + the blocks after "End cards" /
    * "End steps" (buttons in .text-center.mt-5, no spacing class).
    * Without a heading (item null, Card output types only): no header.
    */
   function cardsBody(site, item, kind, cards, after, page, indent) {
     const ip = site.innerPage;
-    const rowClass = kind === "steps" ? ip.steps.rowClass : ip.cards.rowClass;
+    const numbered = kind === "numbered-steps";
+    const rowClass = { steps: ip.steps.rowClass, "text-cards": ip.textCards.rowClass, "numbered-steps": ip.numberedSteps.rowClass }[kind] || ip.cards.rowClass;
+    const one = {
+      steps: (card, n) => processCard(site, card, n, cards.length, i(indent, 1)),
+      "text-cards": (card, n) => textCard(site, card, n, cards.length, i(indent, 1)),
+      "numbered-steps": (card, n) => numberedStep(site, card, n, cards.length, i(indent, 1)),
+    }[kind] || ((card, n) => serviceCard(site, card, n, cards.length, page, i(indent, 1)));
+    // The numbered steps DOM: header div.text-center; buttons div.text-center > a.theme-btn.mt-5.
+    const headerClass = numbered ? ip.numberedSteps.header : ip.layouts.header;
+    const buttonsClass = numbered ? ip.numberedSteps.buttons : ip.layouts.buttons;
+    const buttonSpacing = numbered ? ip.numberedSteps.buttonSpacing : "";
     const buttons = after.filter(S.isButton);
     const rest = after.filter((block) => !S.isButton(block));
     const header = item
-      ? [`${indent}<div class="${ip.layouts.header}">`, heading(item, i(indent, 1)), ...renderBlocks(site, item.blocks, i(indent, 1)), `${indent}</div>`]
+      ? [`${indent}<div class="${headerClass}">`, heading(item, i(indent, 1)), ...renderBlocks(site, item.blocks, i(indent, 1)), `${indent}</div>`]
       : [];
 
     return [
       ...header,
       `${indent}<div class="${rowClass}">`,
-      ...cards.flatMap((card, n) => (kind === "steps" ? processCard(site, card, n, cards.length, i(indent, 1)) : serviceCard(site, card, n, cards.length, page, i(indent, 1)))),
+      ...cards.flatMap(one),
       `${indent}</div>`,
       ...renderBlocks(site, rest, indent),
-      ...(buttons.length ? [`${indent}<div class="${ip.layouts.buttons}">`, ...buttons.flatMap((block) => button(site, block, i(indent, 1), "")), `${indent}</div>`] : []),
+      ...(buttons.length ? [`${indent}<div class="${buttonsClass}">`, ...buttons.flatMap((block) => button(site, block, i(indent, 1), buttonSpacing)), `${indent}</div>`] : []),
     ];
   }
 
@@ -287,12 +347,58 @@
     if (kind) {
       lines = cardsBody(site, own, kind, cards, after, page, body);
     } else if (item.blocks.some(isFullWidth)) {
-      lines = [heading(own, body), ...renderBlocks(site, own.blocks, body), ...subs.flatMap((sub) => [heading(sub, body), ...renderBlocks(site, sub.blocks, body)])];
+      lines = [heading(own, body), ...renderBlocks(site, own.blocks, body, true), ...subs.flatMap((sub) => [heading(sub, body), ...renderBlocks(site, sub.blocks, body, true)])];
     } else {
       lines = imageRow(site, own, subs, item.blocks.map(sideLine).find(Boolean) || style.image, true, page, body);
     }
 
     return wrap("section", sectionClass(style), lines);
+  }
+
+  /*
+   * "CTA" (office DOM): div.cta-sec.py-50 > .container > .row.align-items-center
+   *   > .col-lg-6.mb-5.mb-lg-0 > picture (552×318, lazy)
+   *   + .col-lg-6 > div.cta-heading + text + .d-flex.align-items-center
+   *     > a.theme-btn.btn-black.mr-3 ("Button:" link, else the configured one) + "or"
+   *     + a.cta-call-us.ml-3 (tel:##phonecode##, icon + ##phone##).
+   * Picture: pasted / "Image:" line, else cta.images[heading slug], else cta.image (the DOM's).
+   */
+  function ctaSection(site, item) {
+    const c = site.innerPage.cta;
+    const pasted = item.blocks.find(S.isImage);
+    const image = pasted ? lineImage(site, pasted) : (c.images || {})[S.imageKey(item.title)] || c.image;
+    const link = item.blocks.find((block) => S.isButton(block) && !S.isPhone(block));
+    const blocks = item.blocks.filter((block) => block !== pasted && !S.isButton(block));
+    const phone = site.innerPage.buttons.phone.href;
+    const at = (k) => i("", k);
+
+    return [
+      `<div class="${c.className}">`,
+      `${at(1)}<div class="container">`,
+      `${at(2)}<div class="row align-items-center">`,
+      `${at(3)}<div class="col-lg-6 mb-5 mb-lg-0">`,
+      ...rowPicture(site, { width: c.picture.width, height: c.picture.height, ...image }, true, at(4)),
+      `${at(3)}</div>`,
+      `${at(3)}<div class="col-lg-6">`,
+      `${at(4)}<div class="cta-heading">${S.titleHtml(item)}</div>`,
+      ...renderBlocks(site, blocks, at(4)),
+      `${at(4)}<div class="d-flex align-items-center">`,
+      `${at(5)}<a class="${c.button.className}" href="${escapeAttr((link && link.button && link.button.href) || c.button.href)}" rel="nofollow">${escapeText((link && link.button && link.button.label) || c.button.label)}</a>`,
+      `${at(5)}or`,
+      `${at(5)}<a href="${escapeAttr(phone)}" class="cta-call-us ml-3" rel="nofollow" aria-label="Call us at ##phone##">`,
+      `${at(6)}<div class="icon">`,
+      `${at(7)}<i class="fa-solid fa-phone-volume"></i>`,
+      `${at(6)}</div>`,
+      `${at(6)}<div class="cta-phone">`,
+      `${at(7)}<span class="f-number">##phone##</span>`,
+      `${at(6)}</div>`,
+      `${at(5)}</a>`,
+      `${at(4)}</div>`,
+      `${at(3)}</div>`,
+      `${at(2)}</div>`,
+      `${at(1)}</div>`,
+      "</div>",
+    ];
   }
 
   /* FAQ: section.padding-top-bottom[.bg-color] > .container > h2 + intro + .accordion.mt-5 > .faq-box[.bn-font]. */
@@ -318,12 +424,18 @@
       isEndCards,
       isStepsLine,
       isEndSteps,
+      isTextCardsLine,
+      isEndTextCards,
+      isNumberedStepsLine,
+      isEndNumberedSteps,
       isSubsectionsLine: S.isLine("subsections"),
       isEndSubsections: S.isLine("end subsections"),
       newPage,
       hero,
       contentSection,
       faqSection,
+      isCtaLine,
+      ctaSection,
     },
   });
 })((window.CLC = window.CLC || {}));

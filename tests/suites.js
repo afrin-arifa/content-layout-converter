@@ -444,7 +444,7 @@
     assert.equal(seo("How to choose the best roofing sheet for your poultry farm in Bangladesh"), "choose-best-roofing-sheet-poultry-farm", "at most 6 words");
     assert.equal(seo("Why choose ##siteName## for ENT care?"), "choose-ent-care", "placeholders left out");
     assert.equal(seo("Ear, Nose & Throat (ENT) treatments"), "ear-nose-throat-ent-treatments");
-    assert.equal(seo("বাংলাদেশে ব্যাগের পাইকারি দাম"), "", "Bangla: no name (the site's own naming stays)");
+    assert.equal(seo("বাংলাদেশে ব্যাগের পাইকারি দাম"), "bangladesh-bag-wholesale-price", "Bangla: an English name (core/bangla-slug.js)");
   });
 
   const SI_PAGE = "<h1>Best roofing sheet for poultry farms in Bangladesh</h1><p>hero text</p>" +
@@ -496,14 +496,18 @@
     r = await run("nbiswasgroup-com", ["Why choose our team for the project?"]);
     assert.ok(pics(r.body).includes("/images/choose-team-project.webp"), "nbiswas: ticked -> SEO name");
 
-    // A site with a list of real image files (FR Hajj): unticked none, ticked keeps the site's image.
+    // A site with a list of real image files (FR Hajj): unticked none; ticked: its real picture
+    // for a heading it has one for, else the SEO name (not an unrelated fallback picture).
     r = await run("frhajjumrah-com", []);
     const sections = (body) => [...body.querySelectorAll("section")].filter((sec) => /second text|third text/.test(sec.textContent));
 
     assert.equal(sections(r.body).map((sec) => sec.querySelectorAll("picture").length).join(","), "0,0", "frhajj: unticked sections without picture");
     r = await run("frhajjumrah-com", ["Why choose our team for the project?"]);
-    assert.equal(sections(r.body)[0].querySelectorAll("picture").length, 1, "frhajj: ticked -> the site's own image");
-    assert.ok(!pics(sections(r.body)[0]).some((src) => /choose-team-project/.test(src)), "frhajj: not renamed");
+    assert.equal(sections(r.body)[0].querySelectorAll("picture").length, 1, "frhajj: ticked -> an image");
+    assert.ok(pics(sections(r.body)[0]).some((src) => /\/choose-team-project\.webp$/.test(src)), "frhajj: no picture of its own -> the SEO name");
+    await CLC.siteLoader.ensureSiteLoaded("frhajjumrah-com", "..");
+    const own = parse(CLC.engine.generate({ site: "frhajjumrah-com", mode: "inner-page", html: "<h1>Hero</h1><p>a</p><h2>What is the Hajj consultancy service?</h2><p>x</p>", text: "", imageSections: ["1|What is the Hajj consultancy service?"] }).html);
+    assert.ok(pics(own).includes("/images/step-by-step-ritual-guidance.webp"), "frhajj: a heading with its real picture keeps it");
 
     // Without choices (API / tests) every website works as before.
     await CLC.siteLoader.ensureSiteLoaded("nbiswasgroup-com", "..");
@@ -5652,7 +5656,7 @@
     assert.ok(body.querySelector('a[href="/interior-design"]:not([rel]):not([target])'), "site links as they are");
   });
 
-  test("Trendy Furniture: Inner Page, Inner Page FAQ, Blog Page, Blog Page FAQ, UL, Table, Service and Process Card ready; every other component pending", async (assert) => {
+  test("Trendy Furniture: Inner Page, Inner Page FAQ, Blog Page, Blog Page FAQ, UL, Table, Service, Process and Common Card ready; every other component pending", async (assert) => {
     const { pending, failed } = await CLC.siteLoader.ensureSiteLoaded(TF, "..");
     const listing = CLC.registry.getListing(TF);
 
@@ -5663,8 +5667,8 @@
     assert.equal(listing.folder, "sites/trendyfurnitureltd-com");
     ["templates/inner-page.js", "templates/inner-faq.js", "templates/blog-page.js", "templates/blog-faq.js", "templates/ul.js", "templates/table.js", "partials-blog.js", "partials-inner.js"].forEach((file) =>
       assert.ok(document.querySelector(`script[src$="sites/trendyfurnitureltd-com/${file}"]`), `${file} loaded from disk`));
-    ["inner-page", "inner-faq", "blog-page", "blog-faq", "ul", "table", "service-card", "process-card"].forEach((mode) => assert.equal(CLC.registry.getComponentStatus(TF, mode), "ready", mode));
-    ["ol", "left-image", "right-image", "no-image", "product-card", "step-card", "common-card"].forEach((mode) => {
+    ["inner-page", "inner-faq", "blog-page", "blog-faq", "ul", "table", "service-card", "process-card", "common-card", "step-card"].forEach((mode) => assert.equal(CLC.registry.getComponentStatus(TF, mode), "ready", mode));
+    ["ol", "left-image", "right-image", "no-image", "product-card"].forEach((mode) => {
       assert.ok(CLC.registry.getComponentStatus(TF, mode) !== "ready", `${mode} not ready`);
       assert.includes(CLC.engine.generate({ site: TF, mode, html: "<h2>A</h2><p>b</p>", text: "" }).html, "<!--", `${mode}: comment, no HTML`);
     });
@@ -5768,11 +5772,12 @@
     const cols = (p) => [...p.querySelectorAll(":scope > .container > .row > div")].map((d) => d.className).join(" | ");
     assert.equal(cols(parts[1]), "col-xl-4 col-md-6 mb-5 | col-xl-4 col-md-6 mb-5 | col-xl-4 col-md-6 mb-5 mb-md-0 | col-xl-4 col-md-6", "4 cards: last md row mb-md-0");
     assert.equal(cols(parts[3]), "col-lg-4 col-md-6 mb-5 | col-lg-4 col-md-6 mb-5 | col-lg-4 col-md-6 mb-5 | col-lg-4 col-md-6 mb-5 mb-lg-0 | col-lg-4 col-md-6", "5 steps: the lg last row (4, 5) mb-lg-0, the last none");
-    assert.equal(JSON.stringify([...parts[1].querySelectorAll(".service-img img")].map((im) => im.getAttribute("src"))), JSON.stringify(ip.cards.fallbackImages.slice(0, 4).map((im) => im.src)), "unknown card titles: the DOM's card pictures in turn");
+    assert.equal(JSON.stringify([...parts[1].querySelectorAll(".service-img img")].map((im) => im.getAttribute("src"))), JSON.stringify(["/images/card-1.webp", "/images/card-2.webp", "/images/card-3.webp", "/images/card-4.webp"]), "unknown card titles: named from the title (SEO), not an unrelated picture");
+    assert.equal(parts[1].querySelector(".service-img img").getAttribute("alt"), "Card 1");
     assert.equal(parts[1].querySelector(".text-center.mt-5 > a.theme-btn").outerHTML, '<a href="tel:##phonecode##" class="theme-btn" rel="nofollow">Call Now ##phone##</a>');
     assert.equal(parts[3].querySelectorAll(".process-card picture").length, 0, "process cards: no image");
     assert.ok(parts[2].querySelector(".col-lg-6.order-lg-last"), "Image left");
-    assert.equal(parts[2].querySelector("blockquote").className, "highlighted-note mt-5");
+    assert.equal(parts[2].querySelector("blockquote").className, "highlighted-note mt-4");
     assert.equal(parts[2].querySelector("blockquote").innerHTML.replace(/\s+/g, " ").trim(), "<b>Note:</b> Prices vary.");
     assert.equal(parts[2].querySelector("a.theme-btn").className, "theme-btn mt-4", "Spacing: mt-4");
     assert.equal(parts[0].querySelector("a.theme-btn").className, "theme-btn mt-3", "hero default button mt-3");
@@ -5788,6 +5793,258 @@
     const faqRef = [...TFI_REF.children].find((p) => p.querySelector(".accordion"));
     const faq = (await trendyInner(window.trendyInnerInput({ children: [faqRef] }), "inner-faq")).body;
     assert.equal(canon(faq.firstElementChild), canon(faqRef), "Inner Page FAQ: identical to the DOM's FAQ section");
+  });
+
+  test("Trendy Furniture office DOM card sections: service cards (h3 titles, pictures), text-only workplace cards (Text cards: / Common Card), process cards – identical", async (assert) => {
+    const ref = parseRef(window.TRENDY_OFFICE_CARDS_REFERENCE);
+    const expected = window.trendyInnerExpected(ref, CLC.registry.getSite(TF).innerPage);
+    const parts = [...expected.children];
+    const intro = "<h1>Custom office interior design in Dhaka, Bangladesh</h1><p>a</p>";
+    const page = (await trendyInner(intro + window.trendyInnerInput(ref))).body;
+
+    // In the Inner Page: sections 1–3 alternate backgrounds; the DOM has all three on bg-color.
+    const bodyOnly = (el) => canon(el.querySelector(".container"));
+    parts.forEach((part, n) => assert.equal(bodyOnly(page.children[n + 1]), bodyOnly(part), `Inner Page part ${n + 1}: ${tfPartName(part)}`));
+    assert.equal(page.querySelectorAll(".service-card h3.small-heading").length, 6, "picture cards: h3 titles");
+    assert.equal(page.querySelectorAll(".row.mt-4 .service-card > div.small-heading").length, 6, "text cards: div titles");
+    assert.equal(page.querySelectorAll(".row.mt-4 picture").length, 0, "text cards: no picture");
+
+    // Each card output type alone: identical to its DOM section (bg-color as in the DOM).
+    for (const [mode, n] of [["service-card", 0], ["common-card", 1], ["process-card", 2]]) {
+      const { out, body } = await trendyInner(window.trendyInnerInput({ children: [ref.children[n]] }), mode);
+
+      assert.equal(out.status, "Generated ✓", mode);
+      assert.equal(canon(body.firstElementChild), canon(parts[n]), `${mode}: identical to the DOM`);
+    }
+
+    // Unknown titles fall back to pictures; text card margins for 3 and 4 cards.
+    const cols = async (count) => [...(await trendyInner(`<h2>Types</h2><p>Text cards:</p>${Array.from({ length: count }, (_, k) => `<h3>T${k}</h3><p>t</p>`).join("")}`, "common-card")).body.querySelectorAll(".row > div")].map((d) => d.className).join(" | ");
+    assert.equal(await cols(3), "col-md-6 mb-5 | col-md-6 mb-5 | col-md-6", "3: the last alone on its row");
+    assert.equal(await cols(4), "col-md-6 mb-5 | col-md-6 mb-5 | col-md-6 mb-5 mb-md-0 | col-md-6");
+    const layouts = CLC.registry.getSite(TF).sectionLayouts["inner-page"].map((l) => l.open);
+    assert.equal(JSON.stringify(layouts), JSON.stringify(["Cards:", "Steps:", "Text cards:", "Numbered steps:", "CTA"]), "Section layout: the text cards and the CTA offered");
+  });
+
+  test("Trendy Furniture Inner Page CTA (office DOM): a \"CTA\" section is the DOM's div.cta-sec.py-50 – identical; Button / Image lines; takes its background turn", async (assert) => {
+    const ref = parseRef(window.TRENDY_OFFICE_CTA_REFERENCE).firstElementChild;
+    const text = ref.querySelector(".cta-heading + p").innerHTML;
+    const cta = (extra = "") => `<h2>Get commercial interior design</h2><p>CTA</p>${extra}<p>${text}</p>`;
+    const { out, body } = await trendyInner(`<h1>Office</h1><p>a</p><h2>Before</h2><p>b</p>${cta("<p>Button: <a href=\"/about-us/contact-us\">Start Your Project</a></p>")}<h2>After</h2><p>c</p>`);
+    const parts = [...body.children];
+
+    assert.equal(checkBalanced(out.html), null);
+    assert.equal(canon(parts[2]), canon(ref), "identical to the DOM's CTA");
+    assert.equal(JSON.stringify(parts.map(sig)), JSON.stringify(["article.padding-top-bottom", "section.padding-top-bottom.bg-color", "div.cta-sec.py-50", "section.padding-top-bottom.bg-color"]), "after the CTA: the next background in turn (as in the DOM)");
+    assert.notIncludes(out.html, "<p>CTA</p>");
+
+    // No Button line: the configured one (same as the DOM's); a Button / Image line wins.
+    assert.equal(canon((await trendyInner(`<h1>Office</h1><p>a</p>${cta()}`)).body.children[1]), canon(ref), "default button and picture");
+    const own = (await trendyInner(`<h1>Office</h1><p>a</p>${cta("<p>Button: <a href=\"/projects\">See projects</a></p><p>Image: office-cta | Office CTA</p>")}`)).body.children[1];
+    assert.equal(own.querySelector("a.theme-btn").outerHTML, '<a class="theme-btn btn-black mr-3" href="/projects" rel="nofollow">See projects</a>');
+    assert.equal(own.querySelector("img").getAttribute("src"), "/images/office-cta.webp");
+    assert.equal(own.querySelector("img").getAttribute("width"), "552");
+  });
+
+  test("Step runs (core/step-runs.js): a process section pasted without headings (\"Step 01.\" + title + text) becomes the site's process cards", async (assert) => {
+    const text = "Our restaurant interior design process \nWe start by understanding your restaurant concept, available space and seating requirements. From space planning and 3D design to furniture manufacturing and installation, each stage follows the agreed design, budget and project scope. \nStep 01. \nInitial discussion\nWe discuss the restaurant type, dining concept, available area, preferred style, and budget.\nStep 02. \nSite visit and measurement\nOur team checks the dimensions, entrance, columns, walls and existing site conditions.\nStep 03. \nSpace planning\nWe plan seating zones, customer movement, table positions, waiting space and counter placement.\nStep 04. \n3D design and material selection\nWe coordinate furniture, colours, finishes, lighting and materials in the proposed design.\nStep 05. \nCustom furniture production\nAfter approval, the required tables, chairs, booths, counters and other furniture move into production.\nStep 06. \nInstallation and handover\nWe coordinate ceiling, lighting, wall and flooring work with furniture installation, followed by a final inspection and project handover.\n";
+    const lines = text.split("\n").map((line) => line.trim()).filter(Boolean);
+    const paras = lines.map((line) => `<p>${line}</p>`).join("");
+    const titles = ["Initial discussion", "Site visit and measurement", "Space planning", "3D design and material selection", "Custom furniture production", "Installation and handover"];
+    const check = (body, what) => {
+      const section = body.querySelector(".process-wrapper").closest("section");
+
+      assert.equal(section.querySelector(".col-xl-11 > h2").textContent, "Our restaurant interior design process", `${what}: the first line is the heading`);
+      assert.ok(section.querySelector(".col-xl-11 > h2 + p").textContent.startsWith("We start by understanding"), `${what}: intro`);
+      assert.equal([...section.querySelectorAll(".process-card .small-heading")].map((el) => el.textContent).join(" | "), titles.join(" | "), `${what}: six cards`);
+      assert.equal(section.querySelector(".process-card p").textContent.trim(), "We discuss the restaurant type, dining concept, available area, preferred style, and budget.");
+      assert.notIncludes(body.innerHTML, "Step 0", `${what}: step numbers dropped`);
+      assert.notIncludes(body.innerHTML, "End steps", what);
+    };
+
+    // Process Card output type: pasted paragraphs and plain text.
+    check((await trendyInner(paras, "process-card")).body, "Process Card (paragraphs)");
+    check((await trendyInner(CLC.pasteSanitizer.sanitizePastedHtml(CLC.pasteSanitizer.plainTextToHtml(text)), "process-card")).body, "Process Card (plain text paste)");
+    assert.equal(CLC.pasteSanitizer.plainTextToHtml("A <b>\n\n  B  \r\nC"), "<p>A &lt;b&gt;</p><p>B</p><p>C</p>", "plain text: a paragraph per line, escaped");
+
+    // Inner Page: after a hero; a following button goes below the cards.
+    const page = (await trendyInner(`<h1>Restaurant interior design</h1><p>a</p>${paras}<p>Button: <a href="/about-us/contact-us">Contact Us</a></p><h2>Why us</h2><p>w</p>`)).body;
+    check(page, "Inner Page");
+    assert.equal(page.querySelector(".process-wrapper + .text-center.mt-5 > a.theme-btn").textContent, "Contact Us", "button below the cards");
+    assert.equal(page.querySelector(".process-wrapper").closest("section").querySelectorAll(".process-card a").length, 0);
+    assert.ok([...page.querySelectorAll("h2")].some((h) => h.textContent === "Why us"), "the next section stays");
+    assert.equal(page.querySelector("article").textContent.includes("Our restaurant"), false, "split off the hero (pasted without a heading after it)");
+    assert.equal(page.querySelector("article h1 + p").textContent, "a", "the hero keeps its own text");
+
+    // Other paste shapes (the app runs the editor through linesToParagraphs): <br> lines, <div> lines, Google Docs, headings.
+    const shapes = {
+      "one <p> with <br>s": `<p>${lines.join("<br>")}</p>`,
+      "loose <br> lines": lines.map((l) => `${l}<br>`).join(""),
+      "<div> lines": lines.map((l) => `<div>${l}</div>`).join(""),
+      "<div> lines with <br>s": `<div>${lines.join("<br>")}</div>`,
+      "Google Docs": `<b id="docs-internal-guid-x">${lines.map((l) => `<p dir="ltr"><span style="font-weight:400">${l}</span></p>`).join("")}</b>`,
+      "h2 heading": `<h2>${lines[0]}</h2>` + lines.slice(1).map((l) => `<p>${l}</p>`).join(""),
+    };
+
+    for (const [name, html] of Object.entries(shapes)) {
+      const out = (await trendyInner(`<h1>Hero</h1><p>a</p>${CLC.pasteSanitizer.linesToParagraphs(CLC.pasteSanitizer.sanitizePastedHtml(html))}`)).body;
+
+      assert.equal(out.querySelectorAll(".process-card").length, 6, `${name}: six process cards`);
+      assert.equal(out.querySelector(".process-card .small-heading").textContent, "Initial discussion", name);
+    }
+    assert.equal(CLC.pasteSanitizer.linesToParagraphs("<h2>A</h2>b<br>c<div>d</div><ul><li>e</li></ul><table><tr><td>f<br>g</td></tr></table>"), "<h2>A</h2><p>b</p><p>c</p><p>d</p><ul><li>e</li></ul><table><tbody><tr><td>f<br>g</td></tr></tbody></table>", "lines to paragraphs; lists / tables untouched");
+
+    // Bold title lines count as card items only when there are two or more whole-bold short lines.
+    const boldOf = (html) => CLC.engine.sectionOptionsFor(TF, "inner-page", `<h1>H</h1><p>a</p><h2>S</h2>${html}`, "").sections.find((item) => item.title === "S").textItems;
+    assert.equal(boldOf("<p><b>One</b></p><p>t</p><p><b>Two</b></p><p>t</p>"), 2, "two bold lines");
+    assert.equal(boldOf("<p><b>One</b></p><p>t</p>"), 0, "one alone: not cards");
+    assert.equal(boldOf("<p><b>One</b> and more text.</p><p><b>Two</b> text.</p>"), 2, "a bold lead + text: a card each");
+    assert.equal(boldOf("<p>A plain sentence here.</p><p>Another plain sentence.</p>"), 0, "plain sentences: no cards");
+    assert.equal(boldOf("<p><b><a href=\"/x\">One</a></b></p><p><b>Note:</b></p><p><b>Two</b></p>"), 0, "bold links / label lines: not titles");
+
+    // One "Step" line alone, or no short first line: left as it is.
+    const one = (await trendyInner("<h1>Hero</h1><p>a</p><h2>Plain</h2><p>Step 1. Call us.</p><p>Then visit.</p>")).body;
+    assert.equal(one.querySelectorAll(".process-card").length, 0, "a single step: no cards");
+  });
+
+  test("Trendy Furniture numbered steps (commercial DOM): \"Numbered steps:\" / Step Card is the DOM's .steps-box section – identical", async (assert) => {
+    const ref = parseRef(window.TRENDY_NUMBERED_STEPS_REFERENCE).firstElementChild;
+    const header = ref.querySelector(".text-center");
+    const original = ref.cloneNode(true);
+
+    // The restaurant DOM (newer) has the col-xl-11 header and h3 titles: the expected output.
+    header.className = "col-xl-11 text-center mx-auto mb-5";
+    ref.querySelectorAll(".steps-box > div.small-heading").forEach((title) => {
+      const h3 = title.ownerDocument.createElement("h3");
+
+      h3.className = "small-heading";
+      h3.innerHTML = title.innerHTML;
+      title.replaceWith(h3);
+    });
+    const input = `<h3>${header.querySelector("h3").innerHTML}</h3><p>${header.querySelector("p").innerHTML}</p><p>Numbered steps:</p>` +
+      [...original.querySelectorAll(".steps-box")].map((box) => `<h4>${box.querySelector(".small-heading").innerHTML}</h4><p>${box.querySelector("p").innerHTML}</p>`).join("") +
+      "<p>End numbered steps</p><p>Button: <a href=\"/about-us/contact-us\">Schedule a meeting</a></p>";
+
+    // Step Card output type.
+    const { out, body } = await trendyInner(input, "step-card");
+    assert.equal(out.status, "Generated ✓");
+    assert.equal(canon(body.firstElementChild), canon(ref), "Step Card: identical to the DOM");
+
+    // Inner Page: the same section (its background in turn: bg-color first, as in the DOM).
+    const page = (await trendyInner(`<h1>Commercial interior design</h1><p>a</p>${input}`)).body;
+    assert.equal(canon(page.children[1]), canon(ref), "Inner Page: identical to the DOM");
+    assert.notIncludes(page.innerHTML, "Numbered steps");
+
+    // Numbers count on; margins for 3 / 6.
+    const cols = async (count) => [...(await trendyInner(`<h2>P</h2><p>Numbered steps:</p>${Array.from({ length: count }, (_, k) => `<h3>S${k}</h3><p>t</p>`).join("")}`, "step-card")).body.querySelectorAll(".row > div")].map((d) => d.className).join(" | ");
+    assert.equal(await cols(3), "col-md-6 col-lg-4 mb-5 mb-lg-0 | col-md-6 col-lg-4 mb-5 mb-lg-0 | col-md-6 col-lg-4", "3: one lg row");
+    assert.equal(await cols(6), "col-md-6 col-lg-4 mb-5 | col-md-6 col-lg-4 mb-5 | col-md-6 col-lg-4 mb-5 | col-md-6 col-lg-4 mb-5 mb-lg-0 | col-md-6 col-lg-4 mb-5 mb-md-0 | col-md-6 col-lg-4");
+    const twelve = (await trendyInner(`<h2>P</h2><p>Numbered steps:</p>${Array.from({ length: 12 }, (_, k) => `<h3>S${k}</h3><p>t</p>`).join("")}`, "step-card")).body;
+    assert.equal([...twelve.querySelectorAll(".steps-number")].map((el) => el.textContent).slice(8).join(","), "09,10,11,12");
+  });
+
+  test("Left / Right image on every website: the SEO-named picture on the chosen side (each website's own way of reading a side); none offered where a template has no side", async (assert) => {
+    const html = "<h1>Hero heading here</h1><p>a</p><h2>Unique zebra kitchen planning</h2><p>first text.</p><h2>Other</h2><p>o.</p><h2>Third</h2><p>t.</p>";
+    let checked = 0;
+
+    for (const { id } of CLC.registry.listSites().filter((site) => !/^test-/.test(site.id))) {
+      await CLC.siteLoader.ensureSiteLoaded(id, "..");
+      const opts = CLC.engine.sectionOptionsFor(id, "inner-page", html, "");
+
+      if (!opts || opts.firstOnly || !opts.sides) {
+        continue;
+      }
+
+      const key = opts.sections.find((item) => item.title.startsWith("Unique")).key;
+      const outs = ["image-left", "image-right"].map((side) => CLC.engine.generate({ site: id, mode: "inner-page", html, text: "", sectionLayouts: { [key]: side } }).html);
+
+      outs.forEach((out, n) => {
+        const body = parse(out);
+        const src = [...body.querySelectorAll("img, source")].map((el) => `${el.getAttribute("src") || ""} ${el.getAttribute("srcset") || ""}`).join(" ");
+
+        assert.ok(/unique-zebra-kitchen-planning/.test(src), `${id} ${n ? "right" : "left"}: the SEO-named picture`);
+        assert.ok(!/\bImage (left|right)\b|Image:/i.test(body.textContent), `${id}: no line left as text`);
+      });
+      assert.ok(outs[0] !== outs[1], `${id}: left and right differ`);
+      checked += 1;
+    }
+    assert.ok(checked >= 20, `${checked} websites with sides`);
+  });
+
+  test("Trendy Furniture restaurant page (content + Section layout as the restaurant DOM): cards, buttons, sides, lists, note, numbered steps", async (assert) => {
+    await CLC.siteLoader.ensureSiteLoaded(TF, "..");
+    const html = window.TRENDY_RESTAURANT_INPUT;
+    const opts = CLC.engine.sectionOptionsFor(TF, "inner-page", html, "");
+    const key = (start) => opts.sections.find((item) => item.title.startsWith(start)).key;
+    const layouts = {
+      [key("Complete restaurant")]: "cards",
+      [key("Custom restaurant furniture")]: "image-left",
+      [key("Interior design for different")]: "none",
+      [key("Small restaurant")]: "image-right",
+      [key("Materials and finishes")]: "none",
+      [key("How much does")]: "none",
+      [key("Our restaurant interior design process")]: "numbered-steps",
+      [key("Why choose us")]: "image-right",
+      [key("Plan your")]: "none",
+    };
+    const out = CLC.engine.generate({ site: TF, mode: "inner-page", html, text: "", sectionLayouts: layouts });
+    const body = parse(out.html);
+    const part = (text) => [...body.children].find((p) => (p.querySelector("h1,h2,h3") || {}).textContent === text);
+
+    assert.equal(out.status, "Generated ✓");
+    assert.equal(checkBalanced(out.html), null);
+    const services = part("Complete restaurant dining-area interior design services in Dhaka");
+    assert.equal(services.querySelectorAll(".service-card h3.small-heading").length, 6, "6 service cards");
+    assert.equal(services.querySelector(".row.justify-content-center + .text-center.mt-5 > a").outerHTML, '<a href="tel:##phonecode##" class="theme-btn" rel="nofollow">Call for Service: ##phone##</a>', "the call button below the cards, as the DOM");
+    assert.equal(services.querySelectorAll(".service-card a").length, 0, "no button inside a card");
+    const side = (text) => part(text).querySelector(".row.align-items-center > div").className;
+    assert.equal(side("Custom restaurant furniture design and manufacturing in Bangladesh"), "col-lg-6 order-lg-last mb-5 mb-lg-0", "left image");
+    assert.equal(side("Small restaurant interior design in Bangladesh"), "col-lg-6 mb-5 mb-lg-0", "right image");
+    assert.equal(side("Why choose us for restaurant interior design?"), "col-lg-6 mb-5 mb-lg-0", "right image");
+    assert.equal(part("Small restaurant interior design in Bangladesh").querySelector("img").getAttribute("src"), "/images/small-restaurant-interior-design-bangladesh.webp", "SEO name from the heading");
+    assert.equal(part("Interior design for different types of restaurants").querySelector("ul").className, "theme-list count-md-2", "short list, full width: two columns");
+    assert.equal(part("Materials and finishes for restaurant interiors").querySelector("ul").className, "theme-list count-md-2");
+    assert.equal(part("How much does restaurant interior design cost in Bangladesh?").querySelector("ul").className, "theme-list count-md-2");
+    assert.equal(part("Why choose us for restaurant interior design?").querySelector("ul").className, "theme-list", "in an image row: one column");
+    const note = part("Materials and finishes for restaurant interiors").querySelector("blockquote");
+    assert.equal(note.className, "highlighted-note mt-4");
+    assert.equal(note.querySelector("b").textContent, "Tips:", "Tips: a note, as the DOM");
+    const steps = part("Our restaurant interior design process");
+    assert.equal(steps.querySelector(":scope > .container > div").className, "col-xl-11 text-center mx-auto mb-5");
+    assert.equal([...steps.querySelectorAll(".steps-box")].map((box) => `${box.querySelector(".steps-number").textContent} ${box.querySelector("h3.small-heading").textContent}`).join(" | "),
+      "01 Initial discussion | 02 Site visit and measurement | 03 Space planning | 04 3D design and material selection | 05 Custom furniture production | 06 Installation and handover");
+    assert.equal(steps.querySelector(".row").className, "row mt-5 justify-content-center");
+    assert.notIncludes(out.html, "Step 0");
+    assert.notIncludes(out.html, "Image right");
+  });
+
+  test("Bangla headings get English image names (core/bangla-slug.js); frhajj Blog Page: Image -> named picture, No image -> none and no comment; Bangla button line", async (assert) => {
+    const slug = CLC.sectionImages.seoSlug;
+
+    assert.equal(slug("হজ নিবন্ধন বাতিল ও টাকা ফেরতের নিয়ম: আবেদন ও রিফান্ড পলিসি"), "hajj-registration-cancellation-refund-rules-application");
+    assert.equal(slug("৩. ধর্মবিষয়ক মন্ত্রণালয়ের অনুমোদন"), "religious-affairs-ministry-approval", "list number dropped");
+    assert.equal(slug("২০২৭ সালের হজ নিবন্ধন বাতিল ও রিফান্ডের নিয়ম"), "2027-hajj-registration-cancellation-refund-rules", "Bangla digits");
+    assert.equal(slug("জমজমের পানি খাওয়ার নিয়ম, দোয়া ও ফজিলত"), "zamzam-water-rules-dua-virtues");
+    assert.equal(slug("হজ নিবন্ধন ও রিফান্ডে কেন ##siteName-bn##-এর সহায়তা নেবেন?"), "hajj-registration-refund-assistance", "placeholders left out");
+    assert.ok(/^[a-z0-9-]+$/.test(slug("অচেনা শব্দমালা")) && slug("অচেনা শব্দমালা") !== "", "unknown words: transliterated, still a name");
+    assert.equal(slug("Why choose our team?"), "choose-team", "English as before");
+
+    const FR = "frhajjumrah-com";
+    await CLC.siteLoader.ensureSiteLoaded(FR, "..");
+    const html = "<h1>হজ নিবন্ধন বাতিল ও টাকা ফেরতের নিয়ম</h1><p>ভূমিকা।</p><p><b>বাটনঃ</b> <a href=\"/hajj/pre-registration\">হজ প্রি-রেজিস্ট্রেশন</a></p>" +
+      "<h2>সরকারি ব্যবস্থাপনায় হজ নিবন্ধন বাতিল</h2><p>এক।</p><h3>৪. ব্যাংকের মাধ্যমে টাকা ফেরত</h3><p>দুই।</p><h3>৪. ব্যাংকের মাধ্যমে অর্থ ফেরত</h3><p>তিন।</p><h3>হজ নিবন্ধন বাতিলের আগে করণীয়</h3><p>চার।</p>";
+    const opts = CLC.engine.sectionOptionsFor(FR, "blog-page", html, "");
+    const layouts = Object.fromEntries(opts.sections.map((item) => [item.key, /করণীয়/.test(item.title) ? "none" : "image"]));
+    const out = CLC.engine.generate({ site: FR, mode: "blog-page", html, text: "", sectionLayouts: layouts }).html;
+    const body = parse(out);
+
+    assert.notIncludes(out, "Image missing", "no missing-image comments");
+    assert.equal(JSON.stringify([...body.querySelectorAll("picture img")].map((img) => img.getAttribute("src"))),
+      JSON.stringify(["/images/hajj-registration-cancellation-refund-rules.webp", "/images/government-management-hajj-registration-cancellation.webp", "/images/bank-refund.webp", "/images/bank-refund-2.webp"]), "English names; a repeated one gets -2");
+    assert.equal(body.querySelector("article picture img").getAttribute("alt"), "হজ নিবন্ধন বাতিল ও টাকা ফেরতের নিয়ম", "alt: the Bangla heading");
+    assert.equal([...body.querySelectorAll("section")].find((sec) => /করণীয়/.test(sec.textContent)).querySelectorAll("picture").length, 0, "No image: none");
+    assert.notIncludes(body.textContent, "No image");
+    assert.notIncludes(out, "বাটনঃ", "the Bangla button line is a button");
+    assert.equal(body.querySelector("article a.theme-btn").getAttribute("href"), "/hajj/pre-registration");
   });
 
   test("Trendy Furniture UL and Table: the DOMs' ul.theme-list and the Inner Page DOM's tables", async (assert) => {

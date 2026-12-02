@@ -173,5 +173,109 @@
     return temp.innerHTML;
   }
 
-  CLC.pasteSanitizer = { sanitizePastedHtml, FAQ_SELECTORS, markFaq };
+  /* Plain text (no HTML on the clipboard): one paragraph per non-empty line, so its lines stay apart. */
+  function plainTextToHtml(text) {
+    return String(text || "")
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter(Boolean)
+      .map((line) => `<p>${CLC.utils.escapeText(line)}</p>`)
+      .join("");
+  }
+
+  /*
+   * The editor's text lines as paragraphs (the parser reads <p>, headings, lists and tables):
+   * a <div> holding only inline content (a line the editor or a copied page wrote) becomes
+   * a <p>, loose text between blocks becomes one <p> per <br>-separated line, and so does a
+ * <p> of <br>-separated "Step 01." lines. Tables,
+   * lists, quotes and pasted FAQ parts are left as they are.
+   */
+  const BLOCK = /^(P|H[1-6]|UL|OL|TABLE|BLOCKQUOTE|PICTURE|FIGURE|HR|PRE|DIV|SECTION|ARTICLE|MAIN|HEADER|FOOTER|ASIDE|NAV)$/;
+  const CONTAINER = /^(DIV|SECTION|ARTICLE|MAIN|HEADER|FOOTER|ASIDE|NAV|B)$/;
+
+  function linesToParagraphs(html) {
+    const temp = createInertContainer(String(html || ""));
+    const doc = temp.ownerDocument;
+    const isBlock = (node) => node.nodeType === 1 && BLOCK.test(node.tagName);
+    const hasBlock = (el) => [...el.querySelectorAll("*")].some(isBlock);
+    const skip = (el) => el.matches("[data-faq-question], [data-faq-answer]") || el.querySelector("[data-faq-question], [data-faq-answer]");
+
+    function flush(run, before, parent) {
+      let line = [];
+      const lines = [line];
+
+      run.forEach((node) => {
+        if (node.nodeType === 1 && node.tagName === "BR") {
+          lines.push((line = []));
+        } else {
+          line.push(node);
+        }
+      });
+      run.forEach((node) => node.parentNode && node.remove());
+      lines
+        .filter((nodes) => nodes.some((node) => (node.textContent || "").trim() || (node.nodeType === 1 && node.querySelector && (node.tagName === "IMG" || node.querySelector("img")))))
+        .forEach((nodes) => {
+          const p = doc.createElement("p");
+
+          p.append(...nodes);
+          parent.insertBefore(p, before);
+        });
+    }
+
+    function walk(el) {
+      let run = [];
+
+      [...el.childNodes].forEach((node) => {
+        if (isBlock(node)) {
+          flush(run, node, el);
+          run = [];
+
+          if (CONTAINER.test(node.tagName) && !skip(node)) {
+            if (hasBlock(node)) {
+              walk(node);
+            } else if ((node.textContent || "").trim() || node.querySelector("img")) {
+              // A line: <div>text</div> -> <p>text</p> (lines split at <br>).
+              walk(node);
+              if (!hasBlock(node)) {
+                const p = doc.createElement("p");
+
+                p.append(...node.childNodes);
+                node.replaceWith(p);
+              } else {
+                node.replaceWith(...node.childNodes);
+              }
+            }
+          }
+        } else if (node.nodeType === 1 && node.tagName === "B" && hasBlock(node)) {
+          // Google Docs wraps the whole paste in <b id="docs-internal-guid-…">.
+          flush(run, node, el);
+          run = [];
+          walk(node);
+        } else {
+          run.push(node);
+        }
+      });
+      flush(run, null, el);
+    }
+
+    walk(temp);
+
+    // A paragraph of <br>-separated "Step 01." lines (core/step-runs.js): one paragraph per line
+    // (the parser would join them with spaces).
+    temp.querySelectorAll("p").forEach((p) => {
+      if (!p.querySelector("br") || p.closest("td, th, li, [data-faq-question], [data-faq-answer]")) {
+        return;
+      }
+
+      const lines = p.innerHTML.split(/<br\s*\/?>/i).filter((html) => createInertContainer(html).textContent.trim());
+
+      if (lines.some((html) => /^\s*step\s*[-–#]?\s*\d{1,2}\b/i.test(createInertContainer(html).textContent))) {
+        p.replaceWith(...lines.map((html) => Object.assign(doc.createElement("p"), { innerHTML: html.trim() })));
+      }
+    });
+
+    return temp.innerHTML;
+  }
+
+  CLC.pasteSanitizer = { sanitizePastedHtml, plainTextToHtml, linesToParagraphs, FAQ_SELECTORS, markFaq };
 })((window.CLC = window.CLC || {}));

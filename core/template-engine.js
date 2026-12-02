@@ -82,7 +82,103 @@
       content.sections = CLC.cardTables.expandSections(content.sections, { domain: site.domain, ...(site.cardTableLines || {}) });
     }
 
+    // "Step 01." lines without headings become the website's process cards (core/step-runs.js).
+    const steps = stepLines(site, modeId);
+
+    if (steps && CLC.stepRuns) {
+      content.sections = CLC.stepRuns.expandSections(content.sections, steps);
+    }
+
     return content;
+  }
+
+  /*
+   * How a website's template reads an image with a side, found once per website and mode
+   * by trying each way on a small page (core/section-images.js withImage): the first in
+   * which the picture shows, no content line is left as text, and left and right differ.
+   * null: the template has no side to choose (Left / Right image not offered).
+   */
+  const SIDE_FORMATS = {
+    combined: { left: ["Image left: zz-side-probe | Probe"], right: ["Image right: zz-side-probe | Probe"] },
+    bare: { left: ["Image: zz-side-probe | Probe", "Image left:"], right: ["Image: zz-side-probe | Probe", "Image right:"] },
+    "left-only": { left: ["Image left: zz-side-probe | Probe"], right: ["Image: zz-side-probe | Probe"] },
+  };
+  const sideFormats = new Map();
+
+  function sideFormat(siteId, modeId) {
+    const cacheKey = `${siteId}|${modeId}`;
+
+    if (sideFormats.has(cacheKey)) {
+      return sideFormats.get(cacheKey);
+    }
+
+    const probe = (lines) => {
+      const html = `<h1>Probe page heading</h1><p>a</p><h2>Probe section heading</h2><p>probe text.</p>${lines.map((line) => `<p>${line}</p>`).join("")}<h2>Other probe heading</h2><p>o.</p><h2>Third probe heading</h2><p>t.</p>`;
+      const out = generate({ site: siteId, mode: modeId, html, text: "" });
+
+      if (!out.ok) {
+        return null;
+      }
+
+      const body = CLC.utils.createInertContainer(out.html);
+      const shown = [...body.querySelectorAll("img, source")].some((el) => /zz-side-probe/.test(`${el.getAttribute("src") || ""} ${el.getAttribute("srcset") || ""}`));
+
+      return shown && !/\bImage (left|right)\b|Image:/i.test(body.textContent) ? out.html : null;
+    };
+    let found = null;
+
+    try {
+      found = Object.keys(SIDE_FORMATS).find((name) => {
+        const left = probe(SIDE_FORMATS[name].left);
+        const right = left && probe(SIDE_FORMATS[name].right);
+
+        return Boolean(right) && left !== right;
+      }) || null;
+    } catch (error) {
+      found = null;
+    }
+
+    sideFormats.set(cacheKey, found);
+
+    return found;
+  }
+
+  /*
+   * Whether the website has a real picture for a heading: a key in any of its config's
+   * `sectionImages` lists (top level or per page type) – the heading's slug, placeholders
+   * left out, or a Bangla heading's text.
+   */
+  function siteImageCheck(site) {
+    const keys = new Set();
+    const add = (list) => list && typeof list === "object" && Object.keys(list).forEach((key) => keys.add(key));
+
+    add(site.sectionImages);
+    Object.values(site).forEach((value) => value && typeof value === "object" && !Array.isArray(value) && add(value.sectionImages));
+
+    return (section) => {
+      const title = String(section.title || "");
+
+      return keys.has(CLC.utils.createImageSlug(title.replace(/##[^#\s]+##/g, " "))) || keys.has(title.replace(/\s+/g, " ").trim());
+    };
+  }
+
+  /*
+   * The process card lines a "Step 01." run turns into: config `stepRuns` ({ modes, open, close }),
+   * else the website's Section layout design labelled "Process cards" (Inner Page) and its
+   * Process Card output type.
+   */
+  function stepLines(site, modeId) {
+    if (site.stepRuns === false) {
+      return null;
+    }
+
+    if (site.stepRuns) {
+      return (site.stepRuns.modes || []).includes(modeId) ? site.stepRuns : null;
+    }
+
+    const process = ((site.sectionLayouts || {})["inner-page"] || []).find((layout) => /^process cards$/i.test(layout.label) && layout.close);
+
+    return process && ["inner-page", "process-card"].includes(modeId) && CLC.registry.hasTemplate(site.id, modeId) ? { open: process.open, close: process.close } : null;
   }
 
   /*
@@ -138,10 +234,11 @@
 
     return {
       sections: firstOnly ? sections.filter((item) => item.kind === "first") : sections,
-      layouts: firstOnly ? [] : cardLayouts(site, modeId).map(({ id, label, open }) => ({ id, label, open })),
+      layouts: firstOnly ? [] : cardLayouts(site, modeId).map(({ id, label, open, single }) => ({ id, label, open, single: Boolean(single) })),
       firstOnly,
-      // Left / Right image only where a section has an image side (not the Blog Page).
-      sides: modeId !== "blog-page",
+      // Left / Right image only where a section has an image side the website can place
+      // (not the Blog Page; not a website whose template has no side to choose).
+      sides: modeId !== "blog-page" && Boolean(sideFormat(siteId, modeId)),
     };
   }
 
@@ -251,6 +348,8 @@
         off: (site.sectionImageOff || {})[modeId],
         firstOnly: choice === "first",
         keepSiteImages: site.sectionImageNames === "site",
+        hasSiteImage: siteImageCheck(site),
+        sideFormat: sectionLayouts ? sideFormat(siteId, modeId) || "bare" : "bare",
         groups: cardLayouts(site, modeId),
       };
 
