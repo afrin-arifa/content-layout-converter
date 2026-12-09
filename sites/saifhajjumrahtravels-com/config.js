@@ -99,6 +99,18 @@ CLC.registry.registerSite({
   },
 
   blogPage: {
+    // A Bangla page's sidebar (~/abit/Saif Hajj Umrah/blog/private-hajj-package-bangla.html,
+    // umrah-importance-and-virtues-in-islam-bangla.html; their review figures are written out).
+    banglaSidebar: [
+      [">Check Your Hajj Registration<", ">হজ পালনের প্রস্তুতি নিচ্ছেন?<"],
+      [">Check your Hajj registration status, tracking number and registration details.<", ">হজ প্যাকেজ ও বিস্তারিত জানতে আজই যোগাযোগ করুন ##siteName-bn## এর সঙ্গে।<"],
+      [">##phone##</a>", "> ##phone-bn## </a>"],
+      [">Contact Us</a>", ">আমাদের সাথে যোগাযোগ করুন</a>"],
+      ["<strong>GOOGLE REVIEW</strong>", "<b>গুগল রিভিউ</b>"],
+      ["##review-avg##", "৫.০"],
+      ["##review-count## reviews", "৭+ রিভিউস"],
+      [">Popular Hajj packages</a>", ">জনপ্রিয় হজ প্যাকেজসমূহ</a>"],
+    ],
     /*
      * a.main-btn[.mt-N][rel=nofollow]: label + <i class="… ml-3">.
      *   "Button: <link>"                    -> link (fa-solid fa-envelope)

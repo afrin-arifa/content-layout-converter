@@ -143,12 +143,10 @@
       return named.slice(0, max).join("-");
     }
 
-    return words
-      .filter((word) => !SKIP.has(word))
-      .map(transliterate)
-      .filter(Boolean)
-      .slice(0, max)
-      .join("-");
+    const spelled = (list) => list.map(transliterate).filter(Boolean).slice(0, max).join("-");
+
+    // Only small words ("এক"): spelled out anyway, so the name is never empty.
+    return spelled(words.filter((word) => !SKIP.has(word))) || spelled(words);
   }
 
   CLC.banglaSlug = banglaSlug;

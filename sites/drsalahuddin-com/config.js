@@ -9,6 +9,8 @@
  */
 CLC.registry.registerSite({
   id: "drsalahuddin-com",
+  // Its Bangla Blog Page keeps bn-font on every FAQ box (~/abit/dr. salauddin/blog/child-choking-first-aid-bangla.html).
+  faqBanglaFont: "always",
   label: "drsalahuddin.com",
   domain: "drsalahuddin.com",
 
@@ -32,6 +34,11 @@ CLC.registry.registerSite({
       title: "Need Expert Child Care?",
       text: "Consult ##siteName##'s pediatric specialists for early assessment and treatment guidance.",
       review: "https://maps.app.goo.gl/LKMVJVJRQuGuiVf86",
+    },
+    // A Bangla page's sidebar title / text (a "Sidebar: title | text" line replaces them).
+    sidebarBn: {
+      title: "শিশুর জন্য বিশেষজ্ঞ পরামর্শ প্রয়োজন?",
+      text: "শিশুর সমস্যার শুরুতেই সঠিক মূল্যায়ন ও চিকিৎসা পরামর্শের জন্য ##siteName##-এর শিশু বিশেষজ্ঞের সাথে যোগাযোগ করুন।",
     },
   },
 

@@ -226,7 +226,8 @@
     const conf = site.innerPage.card;
     const i = (n) => `${indent}${at(n)}`;
     const image = card.blocks.map((block) => blockImage(site, block)).find(Boolean) || { src: `${site.images.basePath}${card.slug}.webp`, alt: card.title };
-    const link = card.blocks.find((block) => block.type === "paragraph" && block.button);
+    // The card's own link button; a phone line stays in the text (a phone button).
+    const link = card.blocks.find((block) => block.type === "paragraph" && block.button && !isPhone(block));
     const href = escapeAttr((link && link.button.href) || conf.button.href);
     const label = escapeText((link && link.button.label) || conf.button.label);
     const text = card.blocks.filter((block) => block !== link && !blockImage(site, block));

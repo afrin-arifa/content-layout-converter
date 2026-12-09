@@ -6,17 +6,18 @@
  * tests/fixtures/barnomala-blog-reference.js, docs/barnomala-interior-dom.md).
  * The Blog Page FAQ, lists and tables are the ones embedded in that DOM.
  *
- * Inner Page (+ its Inner Page FAQ, Service Card and Step Card sections):
- * the supplied Barnomala Inner Page DOM ("Office interior design service in
- * Bangladesh", tests/fixtures/barnomala-inner-reference.js). UL / OL / Table:
- * the shared renderers with their standard classes (ul.theme-list as in the
- * DOM; the requested table.table-bordered.table-striped > thead.thead-color).
+ * Inner Page (+ its Inner Page FAQ, Service Card, Step Card, Left / Right
+ * image and "Why choose us" highlight sections): the supplied Barnomala Inner
+ * Page DOM ("Home interior design services in Dhaka, Bangladesh",
+ * ~/abit/Barnamala/service/residential/home-interior.html,
+ * tests/fixtures/barnomala-inner-reference.js). UL / OL / Table: the shared
+ * renderers with that DOM's classes (ul.theme-list; .table-responsive.mb-4 >
+ * table.table.table-bordered > thead.thead-color).
  *
  * Blog Page FAQ: the FAQ <section> of the Blog Page DOM, rendered by the
  * shared FAQ renderer (core/faq-renderer.js) with blogPage.faq.
  *
- * Left / Right / No Image and Product / Process / Common Card stay
- * PENDING (no DOM supplied for them).
+ * Product / Common Card stay PENDING (no DOM supplied for them).
  */
 CLC.registry.registerSite({
   id: "barnomala-interior",
@@ -28,6 +29,18 @@ CLC.registry.registerSite({
   },
 
   blogPage: {
+    // A Bangla page's sidebar (~/abit/Barnamala/blog/interior-design-cost-bn.html, solar-system-bangla.html).
+    banglaSidebar: [
+      [">Commercial Interior Design<", ">ইন্টেরিয়র ডিজাইন নিয়ে পরামর্শ প্রয়োজন?<"],
+      [">We design functional and stylish commercial spaces tailored to your business, brand identity and budget.<", ">আপনার প্রজেক্ট ও বাজেট অনুযায়ী ইন্টেরিয়র ডিজাইন সম্পর্কে পরামর্শ নিন।<"],
+      ['href="tel:##phone##"', 'href="tel:##phonecode##"'],
+      [">##phone##</a>", "> ##phone-bn##</a>"],
+      [">Contact Us</a>", ">আমাদের সাথে যোগাযোগ করুন!</a>"],
+      ["GOOGLE REVIEW", "গুগল রিভিউ"],
+      ["##review-avg##", "##review-avg-bn##"],
+      ["##review-count## reviews", "##review-count-bn## রিভিউস"],
+      ['<a href="/commercial">Popular Service</a>', '<a href="/residential">জনপ্রিয় সেবা</a>'],
+    ],
     // a.themeBtn.mt-2 (rel="nofollow") + the DOM's icon.
     //   "Button: <link>"                    -> link button (fa-message)
     //   "Call for details" / "Call: label"  -> phone button (tel:##phone##, fa-mobile-screen)
@@ -106,10 +119,12 @@ CLC.registry.registerSite({
   },
 
   innerPage: {
-    // a.themeBtn + icon (rel="nofollow"); "Spacing: mt-N" before a button sets its margin.
+    // a.themeBtn.mt-2 + icon (rel="nofollow"); "Spacing: mt-N" before a button sets its margin.
     buttons: {
       link: { label: "Contact Us", href: "/about-us/contact-us", icon: "fa-regular fa-message" },
-      phone: { label: "Call for service: ##phone##", href: "tel:##phone##", icon: "fa-solid fa-mobile-screen", number: "##phone##" },
+      phone: { label: "Call for Service: ##phone##", href: "tel:##phonecode##", icon: "fa-solid fa-mobile-screen", number: "##phone##" },
+      // The phone button below the "Why choose us?" boxes, verbatim from the DOM.
+      highlightPhone: { className: "theme-btn", href: "tel:##phone##", icon: "fa fa-phone-square mr-2", number: "##phone##" },
       // The button after the projects: no rel, as in the DOM.
       browse: { label: "Browse All Projects", href: "/projects", icon: "fa-solid fa-circle-check", rel: false },
     },
@@ -119,19 +134,38 @@ CLC.registry.registerSite({
       '<span class="dot-shape1 position-absolute"><img src="/images/theme-dot-shape.webp" alt="Dot Shape" width="480" height="344" /></span>',
     ],
 
-    // Section backgrounds in DOM order, alternating (card / project sections use their own classes).
+    // Section backgrounds, alternating from the first plain section (card / step / highlight /
+    // project sections use their own classes but count).
     backgrounds: ["bg-light", ""],
 
     /*
-     * Every independent section (and card / project box) has an image:
-     *   1. a pasted <picture> / <img> or an "Image: slug | alt" line, else
+     * A section's image (left, as in the DOM, or right) and every card / project box's:
+     *   1. a pasted <picture> / <img> or an "Image: slug | alt" / "Image left: …" /
+     *      "Image right: …" line, else
      *   2. this map – key: the heading's slug (placeholders left out);
      *      value: { src, srcset (mobile), alt, width, height }.
-     * Nothing is made up: without either, an HTML comment names the missing key.
-     * Every path was checked on barnomalainterior.com (HTTP 200, 2026-11-17).
+     * A "Full width" line: no image. Nothing is made up: without any of these, an
+     * HTML comment names the missing key. The Home interior DOM's paths are its own;
+     * the others were checked on barnomalainterior.com (HTTP 200, 2026-11-17).
      */
     sectionImages: {
-      // The DOM's own images.
+      // The Home interior DOM's own images.
+      "home-interior-design-services-in-dhaka-bangladesh": { src: "/images/home-interior-design-service-in-dhaka-bangladesh.jpg", srcset: "/images/home-interior-design-service-in-dhaka-bangladesh-sm.webp", alt: "Home interior design services in Dhaka, Bangladesh", width: 570, height: 688 },
+      "practical-home-interior-design-solutions-for-bangladeshi-homes": { src: "/images/small-space-interior-design.webp", srcset: "/images/small-space-interior-design-sm.webp", alt: "Space planning for modern home interiors", width: 420, height: 520 },
+      "home-interior-design-cost-in-dhaka-bangladesh": { src: "/images/apartment-interior-design-cost.webp", srcset: "/images/apartment-interior-design-cost-sm.webp", alt: "Home interior design cost in Dhaka", width: 420, height: 520 },
+      "living-and-drawing-room-interior-design": { src: "/images/living-room-drawing-room-interior-thumb.webp", srcset: "/images/living-room-drawing-room-interior-thumb-sm.webp", alt: "Living and drawing room interior design", width: 545, height: 355 },
+      "bedroom-interior-design": { src: "/images/bedroom-interior-design-thumb.webp", srcset: "/images/bedroom-interior-design-thumb-sm.webp", alt: "Bedroom interior design", width: 545, height: 355 },
+      "kitchen-interior-design": { src: "/images/kitchen-interior-design-thumb.webp", srcset: "/images/kitchen-interior-design-thumb-sm.webp", alt: "Kitchen interior design", width: 545, height: 355 },
+      "dining-room-interior-design": { src: "/images/dining-area-design-thumb.webp", srcset: "/images/dining-area-design-thumb-sm.webp", alt: "Dining room interior design", width: 545, height: 355 },
+      "custom-furniture-and-storage-solutions": { src: "/images/custom-furniture-storage-thumb.webp", srcset: "/images/custom-furniture-storage-thumb-sm.webp", alt: "Custom furniture and storage solutions", width: 545, height: 355 },
+      "home-renovation-and-complete-interior-execution": { src: "/images/home-renovation-thumb.webp", srcset: "/images/home-renovation-thumb-sm.webp", alt: "Home renovation and complete interior execution", width: 480, height: 355 },
+      "modern-interior-design": { src: "/images/modern-home-interior-design-thumb.webp", srcset: "/images/modern-home-interior-design-thumb-sm.webp", alt: "Modern home interior design", width: 545, height: 355 },
+      "contemporary-interior-design": { src: "/images/contemporary-home-interior-design-thumb.webp", srcset: "/images/contemporary-home-interior-design-thumb-sm.webp", alt: "Contemporary home interior design", width: 545, height: 355 },
+      "minimalist-home-interior": { src: "/images/minimalist-home-interior-design-thumb.webp", srcset: "/images/minimalist-home-interior-design-thumb-sm.webp", alt: "Minimalist home interior design", width: 545, height: 355 },
+      "luxury-home-interior": { src: "/images/luxury-home-interior-design-thumb.webp", srcset: "/images/luxury-home-interior-design-thumb-sm.webp", alt: "Luxury home interior design", width: 545, height: 355 },
+      "classic-and-modern-classic-interior": { src: "/images/classic-modern-classic-home-interior-thumb.webp", srcset: "/images/classic-modern-classic-home-interior-thumb-sm.webp", alt: "Classic and modern classic home interior", width: 545, height: 355 },
+      "customized-interior-design": { src: "/images/customized-home-interior-design-thumb.webp", srcset: "/images/customized-home-interior-design-thumb-sm.webp", alt: "Customized home interior design", width: 545, height: 355 },
+      // The earlier Office interior DOM's own images.
       "office-interior-design-service-in-bangladesh": { src: "/images/office-interior-design-service-in-bangladesh.webp", srcset: "/images/office-interior-design-service-in-bangladesh-sm.webp", alt: "Office interior design service in Bangladesh", width: 570, height: 688 },
       "space-planning-and-layout": { src: "/images/space-planning-layout-design.webp", srcset: "/images/space-planning-layout-design-sm.webp", alt: "Space planning & layout", width: 480, height: 355 },
       "office-furniture-design": { src: "/images/office-furniture.webp", srcset: "/images/office-furniture-sm.webp", alt: "Office furniture design", width: 480, height: 355 },
@@ -149,6 +183,12 @@ CLC.registry.registerSite({
     },
   },
 
+  // App Section layout: a section left without an image is full width; a section with an
+  // image keeps its configured picture (innerPage.sectionImages are real files), else gets
+  // an SEO name.
+  sectionImageOff: { "inner-page": "Full width" },
+  sectionImageNames: "site",
+
   placeholders: {
     relatedWidgets: "##related-widgets##",
   },
@@ -165,6 +205,7 @@ CLC.registry.registerSite({
     "inner-page": [
       { id: "cards", label: "Service cards", open: "Cards:", close: "End cards" },
       { id: "steps", label: "Step cards", open: "Steps:", close: "End steps" },
+      { id: "highlights", label: "Highlight boxes", open: "Highlights:", close: "End highlights" },
       { id: "projects", label: "Project videos", open: "Projects:", close: "End projects" },
     ],
   },

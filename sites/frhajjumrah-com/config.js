@@ -320,6 +320,9 @@ CLC.registry.registerSite({
   // A section left without an image in the app (core/section-images.js) gets this line.
   // Its images are real files listed per heading: a ticked section keeps the image this site picks.
   sectionImageNames: "site",
+  // Its Bangla Blog Pages keep .padding-top-bottom-blog without "bn" (the supplied DOM and
+  // ~/abit/Flight Rose/blog: 3 of 4 Bangla pages, the newest included).
+  blogBanglaClass: false,
   sectionImageOff: { "inner-page": "Full width", "blog-page": "No image" },
 
   parsing: {

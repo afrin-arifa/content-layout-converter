@@ -1,16 +1,20 @@
 /*
  * Barnomala – Inner Page, from the supplied Barnomala Inner Page DOM
- * ("Office interior design service in Bangladesh",
+ * ("Home interior design services in Dhaka, Bangladesh",
  * docs/barnomala-interior-dom.md → Inner Page).
  *
  *   first heading   -> article.padding-top-bottom hero (h1.large-heading,
  *                      blocks | .inner-img > dot shape + picture)
  *   later headings  -> one section each (every H1–H6 independent), in order,
- *                      backgrounds alternating bg-light / plain; every section
- *                      has an image (pasted, "Image:" line or config
- *                      innerPage.sectionImages) in the hero's image row
+ *                      backgrounds alternating over every section, the first
+ *                      plain one bg-light (cards / steps / highlights / projects
+ *                      keep their own classes); a section's image (pasted,
+ *                      "Image:" / "Image left:" / "Image right:" line or config
+ *                      innerPage.sectionImages) on the left or right, or full
+ *                      width with a "Full width" line
  *     "Cards:" … "End cards"        .service-card section (card titles stay in their card)
- *     "Steps:" … "End steps"        .steps-box section (two-digit numbers)
+ *     "Steps:" … "End steps"        .steps-sec section (two-digit numbers)
+ *     "Highlights:" … "End highlights"  .process-bg section (.process-block boxes)
  *     "Projects:" … "End projects"  .recent-work-sec video boxes
  *     "Columns: 2" / "Columns: lg-2"  ul.theme-list.count-md-2 / .count-lg-2
  *     "Spacing: mt-N" before a button  its margin class
@@ -37,14 +41,18 @@ CLC.registry.defineTemplate("barnomala-interior", "inner-page", function (conten
   const markers = [
     ["cards", h.isCardsMarker, h.isEndCards],
     ["steps", h.isStepsMarker, h.isEndSteps],
+    ["highlights", h.isHighlightsMarker, h.isEndHighlights],
     ["projects", h.isProjectsMarker, h.isEndProjects],
   ];
   let count = 0;
+  // The first plain section (content / FAQ) is bg-light; the backgrounds alternate from there.
+  let firstPlain = null;
+  const plainIndex = () => count - (firstPlain = firstPlain == null ? count : firstPlain);
 
   for (let index = start + 1; index < sections.length; index += 1) {
     // The FAQ stays where it is in the content.
     if (faq && index === faq.index) {
-      out.push(...h.faqSection(site, faq, h.sectionClass(site, count)));
+      out.push(...h.faqSection(site, faq, h.sectionClass(site, plainIndex())));
       index += faq.count - 1;
       count += 1;
       continue;
@@ -54,7 +62,7 @@ CLC.registry.defineTemplate("barnomala-interior", "inner-page", function (conten
     const found = markers.find(([, isMarker]) => section.blocks.some(isMarker));
 
     if (!found) {
-      out.push(...h.contentSection(site, section, count));
+      out.push(...h.contentSection(site, section, plainIndex()));
       count += 1;
       continue;
     }

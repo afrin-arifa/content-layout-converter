@@ -91,7 +91,7 @@ sites/
   conceptexcellence-com/   conceptexcellence.com: Inner Page, Blog Page, Inner Page FAQ, Blog Page FAQ, Service / Process Card, UL, OL, Table (docs/concept-excellence-dom.md)
   csrm-com-bd/             csrm.com.bd: Inner Page, Blog Page, Inner Page FAQ, Blog Page FAQ, Common Card, UL, OL, Table (docs/csrm-dom.md)
   assuregroupbd-com/       assuregroupbd.com: Inner Page, Inner Page FAQ, UL, OL, Table, Product Card, Process Card (docs/assure-group-dom.md)
-  barnomala-interior/      barnomalainterior.com: Blog Page, Blog Page FAQ, Inner Page, Inner Page FAQ, Service / Step Card, UL, OL, Table (docs/barnomala-interior-dom.md)
+  barnomala-interior/      barnomalainterior.com: Blog Page, Blog Page FAQ, Inner Page (Home interior DOM: Left / Right image, cards, steps, highlight boxes), Inner Page FAQ, Service / Step Card, UL, OL, Table (docs/barnomala-interior-dom.md)
   frhajjumrah-com/         frhajjumrah.com: Inner Page, Blog Page, Inner Page FAQ, Process Card, UL, OL, Table (docs/frhajjumrah-dom.md)
   sangenbd-com/            sangenbd.com: Blog Page, Inner Page, Common / Step / Service Card, UL/OL/Table, FAQ (docs/sangen-dom.md)
   zihantech-com-bd/        zihantech.com.bd: Inner Page, Blog Page, Inner Page FAQ, Blog Page FAQ, Service Card, UL, Table (docs/zihantech-dom.md)
@@ -184,6 +184,17 @@ its cards; picking another design swaps its lines (e.g. a card table as Eco card
   "হজ নিবন্ধন বাতিল ও টাকা ফেরতের নিয়ম" -> `hajj-registration-cancellation-refund-rules.webp`.
   A name already used on the page gets `-2`, `-3` …; "No image" means no image (and no
   "Image missing" comment) on every website. `Button:` may be written `বাটনঃ` / `বাটন:`.
+  The same Bangla → English naming is used by every template (`CLC.utils.createImageSlug`),
+  so a Bangla heading or card never gives an empty file name (`/images/.webp`).
+- Blog Page language (every website's published blogs, checked 2026-12-09): the outer
+  `.padding-top-bottom-blog` / `.area-padding-blog` gets `bn` exactly when the page's
+  first heading is Bangla (frhajjumrah keeps it off: config `blogBanglaClass: false`); on a
+  Bangla page the FAQ boxes carry no `bn-font` (drsalahuddin keeps it:
+  `faqBanglaFont: "always"`); a Bangla page's sidebar uses the website's Bangla labels and
+  placeholders (`blogPage.banglaSidebar` pairs: barnomala-interior, trendyfurnitureltd,
+  saifhajjumrahtravels; drsalahuddin in its own sidebar). (`template-engine.js blogLanguage`)
+- A test runs every website, every mode, English and Bangla, and every Section layout
+  choice, and fails on an empty image name, a content line left as text or unbalanced tags.
 - Websites whose images are a list of real files per heading (assuregroupbd, frhajjumrah,
   kmslubricabd, propertychai, saifhajjumrahtravels, trendyfurnitureltd, zihantech;
   config `sectionImageNames: "site"`) keep their own picture for a ticked section only when
@@ -194,7 +205,7 @@ its cards; picking another design swaps its lines (e.g. a card table as Eco card
   `Image: name | alt` + an `Image left:` line; or only left written out, right their
   default). The engine finds each website's way once by trying them on a small page
   (`template-engine.js sideFormat`) and writes that; a website whose template has no side
-  to choose (barnomala-interior, optimalinterior, Website A) is offered no Left / Right.
+  to choose (optimalinterior, Website A) is offered no Left / Right.
 - Dr. Tarafder and ctbinfo Inner Pages have no section-with-image layout in their DOM:
   only the first section (`sectionImageChoice: { "inner-page": "first" }`). Website A
   keeps its own image modes (`sectionImageChoice: false`).

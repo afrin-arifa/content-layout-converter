@@ -6,8 +6,10 @@
  * the template reads: "Button: <link>", "Call: label", "Subsections:" … "End subsections",
  * "CTA"; heading highlights (span.text-green) pasted bold.
  *
- * placetoliveBlogExpected(ref): the reference with two differences (docs/placetolive-dom.md):
- * no th.align-middle in the first table, and every section picture is lazy.
+ * placetoliveBlogExpected(ref): the reference with three differences (docs/placetolive-dom.md):
+ * no th.align-middle in the first table, every section picture is lazy, and the FAQ as on
+ * the newer published Ground-floor page (2026-12-03): .accordion-box.mt-5 > .accordion > .card,
+ * without the .row.mt-4 > .col-lg-12 / .row > .col-md-12 wrappers.
  */
 (function (root) {
   const text = (node) => node.textContent.replace(/\s+/g, " ").trim();
@@ -75,6 +77,14 @@
 
     copy.querySelectorAll("th.align-middle").forEach((th) => th.removeAttribute("class"));
     copy.querySelectorAll("section picture img:not([loading])").forEach((img) => img.setAttribute("loading", "lazy"));
+    copy.querySelectorAll(".accordion-box").forEach((box) => {
+      const outer = box.closest(".row.mt-4");
+      const accordion = box.querySelector(".accordion");
+
+      accordion.replaceChildren(...accordion.querySelectorAll(".card"));
+      box.classList.add("mt-5");
+      outer.replaceWith(box);
+    });
 
     return copy;
   };

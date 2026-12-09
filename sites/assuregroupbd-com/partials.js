@@ -23,6 +23,7 @@
   "use strict";
 
   const { escapeText, escapeAttr, BENGALI, titleHtml, headingSlug } = CLC.utils;
+  const fileName = (title) => CLC.utils.createImageSlug(String(title).replace(/##[^#\s]+##/g, " "));
   const { keywordLine, lowerText: lower, isColumnsLine, imageLine, callLabel, isPhone, isButton, isNote } = CLC.conventions;
   const R = CLC.listTableRenderers;
 
@@ -142,7 +143,10 @@
       return { image: { alt: section.title, ...value }, block: null, left, source: "config" };
     }
 
-    return fallback && slug ? { image: { src: `${site.images.basePath}${slug}.webp`, alt: section.title }, block: null, left, source: "heading" } : null;
+    // A Bangla heading has no config key but still an English file name (createImageSlug).
+    const name = slug || fileName(section.title);
+
+    return fallback && name ? { image: { src: `${site.images.basePath}${name}.webp`, alt: section.title }, block: null, left, source: "heading" } : null;
   }
 
   /* Row picture as in the DOM: source (+ type="image/webp" for .webp) + img 690×450. */
@@ -261,7 +265,7 @@
 
   function interiorCard(site, item, index, count, indent) {
     const found = item.blocks.find((block) => blockImage(site, block));
-    const image = found ? blockImage(site, found) : { src: `${site.images.basePath}${headingSlug(item.title)}.webp`, alt: item.title };
+    const image = found ? blockImage(site, found) : { src: `${site.images.basePath}${headingSlug(item.title) || fileName(item.title)}.webp`, alt: item.title };
 
     return [
       `${indent}<div class="${cardColumnClass(index, count)}">`,

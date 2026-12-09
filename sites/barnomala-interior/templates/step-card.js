@@ -1,5 +1,5 @@
 /*
- * Barnomala – step card: the supplied .steps-box section (image row with heading + intro, .row.justify-content-center.mt-5 of .steps-box, CTA div.text-center.mt-2).
+ * Barnomala – step card: the supplied section.steps-sec (.text-center.col-xl-11 heading + intro, .row.justify-content-center of .steps-box, CTA div.text-center.mt-5).
  *
  *   first heading, when deeper headings follow -> the section heading + intro
  *   every other heading -> one item, in order, any number

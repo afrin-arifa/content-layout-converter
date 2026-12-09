@@ -11,7 +11,7 @@
  *     heading + blocks                                                                      ("Full width")
  *     .col-xl-11.text-center.mx-auto.mb-5 header + .row.justify-content-center
  *       > .col-xl-4.col-md-6 > .service-card                                                ("Cards:")
- *       > .col-lg-4.col-md-6 > .process-card            (.row … .process-wrapper)          ("Steps:")
+ *       > .col-xl-4.col-md-6 > .process-card            (.row.mt-5.process-wrapper)        ("Steps:")
  *       > .col-md-6.col-lg-4 > .steps-box (01 …)  (header .text-center, .row.mt-5 …)       ("Numbered steps:")
  *       > .col-md-6 > .service-card (no image)           (.row … .mt-4, office DOM)        ("Text cards:")
  *       + .text-center.mt-5 > a.theme-btn (the buttons after "End cards" / "End steps")

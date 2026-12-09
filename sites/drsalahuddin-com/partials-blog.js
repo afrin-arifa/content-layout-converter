@@ -292,10 +292,19 @@
     ];
   }
 
-  /* .sticky-sidebar > .sidebar-widget: profile (150×150), title, text, phone, Contact Us, Google review, Success Story. */
-  function sidebar(site, line, indent) {
-    const s = site.blogPage.sidebar;
+  /*
+   * .sticky-sidebar > .sidebar-widget: profile (150×150), title, text, phone, Contact Us
+   * (a.main-btn, as on the newer blog pages), Google review, Success Story. A Bangla page
+   * (`bangla`) gets the Bangla sidebar of the published Bangla blog
+   * (~/abit/dr. salauddin/blog/child-choking-first-aid-bangla.html, sidebar-bn.html):
+   * ##phone-bn##, Bangla labels and review placeholders, blogPage.sidebarBn title / text.
+   */
+  function sidebar(site, line, indent, bangla = false) {
+    const s = { ...site.blogPage.sidebar, ...(bangla ? site.blogPage.sidebarBn : {}) };
     const i = (n) => `${indent}${at(n)}`;
+    const t = bangla
+      ? { phone: "##phone-bn##", contact: "আমাদের সাথে যোগাযোগ করুন", review: "<b>গুগল রিভিউ</b>", avg: "##review-avg-bn##", count: "##review-count-bn## রিভিউস", story: "সাকসেস স্টোরি" }
+      : { phone: "##phone##", contact: "Contact Us", review: "<strong>GOOGLE REVIEW</strong>", avg: "##review-avg##", count: "##review-count## reviews", story: "Success Story" };
 
     return [
       `${indent}<div class="sticky-sidebar">`,
@@ -308,22 +317,22 @@
       `${i(2)}</div>`,
       `${i(2)}<p>${(line && line.text && escapeText(line.text)) || s.text}</p>`,
       `${i(2)}<a href="tel:##phone##" rel="nofollow"><img src="/images/theme-icon/phone.svg" class="mr-2" alt="Call for Appointment" width="18" height="18" />`,
-      `${i(3)}##phone##</a>`,
-      `${i(2)}<a href="/about-us/contact-us" rel="nofollow">Contact Us</a>`,
+      `${i(3)}${t.phone}</a>`,
+      `${i(2)}<a href="/about-us/contact-us" class="main-btn" rel="nofollow">${t.contact}</a>`,
       `${i(2)}<a target="_blank" rel="noopener noreferrer" href="${s.review}" class="d-flex sidebar-review justify-content-center">`,
       `${i(3)}<img src="/images/theme-icon/google-logo.svg" alt="Google Logo" width="58" height="59" />`,
       `${i(3)}<div class="rating ml-5">`,
-      `${i(4)}<p><strong>GOOGLE REVIEW</strong></p>`,
+      `${i(4)}<p>${t.review}</p>`,
       `${i(4)}<div class="d-flex align-items-center">`,
-      `${i(5)}<p class="h2 font-weight-bold mr-3">##review-avg##</p>`,
+      `${i(5)}<p class="h2 font-weight-bold mr-3">${t.avg}</p>`,
       `${i(5)}<div class="review-star">`,
       `${i(6)}<img src="/images/theme-icon/review-star-small.svg" alt="Review Star" width="78" height="14" />`,
-      `${i(6)}<span>##review-count## reviews</span>`,
+      `${i(6)}<span>${t.count}</span>`,
       `${i(5)}</div>`,
       `${i(4)}</div>`,
       `${i(3)}</div>`,
       `${i(2)}</a>`,
-      `${i(2)}<a href="/success-story">Success Story</a>`,
+      `${i(2)}<a href="/success-story">${t.story}</a>`,
       `${i(1)}</div>`,
       `${indent}</div>`,
     ];

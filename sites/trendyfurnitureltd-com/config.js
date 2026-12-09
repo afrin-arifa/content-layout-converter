@@ -165,8 +165,9 @@
         buttonSpacing: "mt-5",
       },
 
-      // "Steps:" -> .row.justify-content-center.process-wrapper > .col-lg-4.col-md-6[.mb-…] > .process-card > .process-content.
-      steps: { rowClass: "row justify-content-center process-wrapper", columnClass: "col-lg-4 col-md-6", large: "lg" },
+      // "Steps:" -> .row.mt-5.process-wrapper > .col-xl-4.col-md-6[.mb-…] > .process-card > .process-content
+      // (the showroom and restaurant pages, 2026-12-07 / 08; the office page had .row.justify-content-center + col-lg-4).
+      steps: { rowClass: "row mt-5 process-wrapper", columnClass: "col-xl-4 col-md-6", large: "xl" },
 
       /*
        * "CTA" (office DOM): div.cta-sec.py-50, picture left (552×318) + div.cta-heading, text,
@@ -227,6 +228,18 @@
     },
 
     blogPage: {
+      // A Bangla page's sidebar (~/abit/TrendyFurniture/blog/shoe-rack-price-bangla.html,
+      // best-interior-design-company-bangla.html).
+      banglaSidebar: [
+        [">Searching for reliable furniture brands?<", ">ফার্নিচার ও ইন্টেরিয়র নিয়ে পরামর্শ প্রয়োজন?<"],
+        [">##siteName## delivers custom furniture with premium materials and lasting craftsmanship.<", ">বিনামূল্যে পরামর্শ ও কোটেশনের জন্য ##siteName-bn##-এর সঙ্গে যোগাযোগ করুন।<"],
+        [">##phone##</a>", ">##phone-bn## </a>"],
+        [">Contact Us</a>", ">যোগাযোগ করুন</a>"],
+        ["GOOGLE REVIEW", "গুগল রিভিউ"],
+        ["##review-avg##", "##review-avg-bn##"],
+        ["##review-count## Reviews", "##review-count-bn## রিভিউস"],
+        [">Popular Products</a>", ">জনপ্রিয় পণ্যসমূহ</a>"],
+      ],
       /*
        * a.theme-btn.mt-3[rel=nofollow] with a plain-text label (as in the DOM).
        *   "Button: <link>"                    -> link (its label / href)

@@ -10,7 +10,8 @@
  * salahuddinBlogExpected(ref): the reference with the documented differences
  * (docs/salahuddin-dom.md) applied:
  *   1. FAQ answers are plain <p> (the first two are p.mb-3 in the DOM);
- *   2. every section picture's mobile source has type="image/webp" (one has none).
+ *   2. every section picture's mobile source has type="image/webp" (one has none);
+ *   3. the sidebar's Contact Us link is a.main-btn (the newer blog pages, 2026-11 / 12).
  */
 (function (root) {
   const text = (node) => node.textContent.replace(/\s+/g, " ").trim();
@@ -98,6 +99,7 @@
 
     copy.querySelectorAll(".card-body > p.mb-3").forEach((p) => p.removeAttribute("class"));
     copy.querySelectorAll("section picture source:not([type])").forEach((s) => s.setAttribute("type", "image/webp"));
+    copy.querySelectorAll('.sidebar-widget > a[href="/about-us/contact-us"]').forEach((a) => a.classList.add("main-btn"));
 
     return copy;
   };

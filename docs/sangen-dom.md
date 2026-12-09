@@ -21,7 +21,7 @@ Page DOM pasted on 2026-11-30 ("Study in Europe from Bangladesh"; verbatim copy:
 | OL | available: each list its own plain `<ol>` (the DOM has no ordered list, so no class) | `templates/ol.js` |
 | Table | available: the same table DOM as inside the Blog Page (below); blank line between tables | `templates/table.js` |
 | Inner Page FAQ | available: the Inner Page DOM's FAQ section (`.heading-theme`, `bn-font` boxes) | `templates/inner-faq.js` |
-| Blog FAQ | available: the Bangla blog's FAQ `<section>` with the faq-box accordion | `templates/blog-faq.js` |
+| Blog FAQ | available: the FAQ `<section>` of every real Sangen blog (`~/abit/Sangen/blog`): h2 + intro + the Bootstrap card accordion `.accordion.mt-5#accordionExample > .card > .card-header#headingOne > h3 > button.btn.btn-link` + `#collapseOne.collapse[.show][role=region] > .card-body` (it was the home page's faq-box accordion before 2026-12-09) | `templates/blog-faq.js` |
 | Everything else | **pending**: no DOM supplied | — |
 
 ## Blog Page
@@ -31,7 +31,7 @@ Page DOM pasted on 2026-11-30 ("Study in Europe from Bangladesh"; verbatim copy:
     <img src="/images/banner/{banner slug}.webp" alt="{caption}" width="1920" height="250" />
     <figcaption>{caption}</figcaption>
 </figure>
-<div class="area-padding-blog bn">
+<div class="area-padding-blog bn">   <!-- "bn" on a Bangla page only (as on the real English Sangen blogs) -->
     <div class="container">
         <div class="row justify-content-center">
             <div class="col-md-10 col-lg-8">

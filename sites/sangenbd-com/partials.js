@@ -222,7 +222,51 @@
     return lines;
   }
 
-  /* Blog FAQ, as inside the Sangen Bangla blog: <section> + h2 + intro + .accordion.mt-5. */
+  const WORDS = ["One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen", "Twenty"];
+  const word = (n) => WORDS[n] || String(n + 1);
+
+  /*
+   * The Blog Page FAQ of every real Sangen blog (~/abit/Sangen/blog, 2026-10 to 2026-12):
+   * the Bootstrap card accordion –
+   *   .accordion.mt-5#accordionExample > .card > .card-header#headingOne > h3 >
+   *   button.btn.btn-link[.collapsed] + #collapseOne.collapse[.show][role=region] > .card-body
+   * (ids with number words; the first open; one paragraph written as bare text).
+   */
+  function cardAccordion(site, items, indent) {
+    const at = (n) => `${indent}${"    ".repeat(n)}`;
+    const lines = [`${indent}<div class="accordion mt-5" id="accordionExample">`];
+
+    items.forEach((item, index) => {
+      const open = index === 0;
+      const id = word(index);
+      const question = item.questionHtml != null ? item.questionHtml : escapeText(item.question);
+      const [only] = item.blocks;
+      const plain = item.blocks.length === 1 && only.type === "paragraph" && !only.button && !only.quote;
+
+      lines.push(
+        `${at(1)}<div class="card">`,
+        `${at(2)}<div class="card-header" id="heading${id}">`,
+        `${at(3)}<h3>`,
+        `${at(4)}<button class="btn btn-link${open ? "" : " collapsed"}" type="button" data-toggle="collapse" data-target="#collapse${id}" aria-expanded="${open}" aria-controls="collapse${id}">`,
+        `${at(5)}${question}`,
+        `${at(4)}</button>`,
+        `${at(3)}</h3>`,
+        `${at(2)}</div>`,
+        `${at(2)}<div id="collapse${id}" class="collapse${open ? " show" : ""}" role="region" aria-labelledby="heading${id}" data-parent="#accordionExample">`,
+        `${at(3)}<div class="card-body">`,
+        ...(plain ? [`${at(4)}${only.html}`] : renderBlocks(site, item.blocks, at(4))),
+        `${at(3)}</div>`,
+        `${at(2)}</div>`,
+        `${at(1)}</div>`,
+      );
+    });
+
+    lines.push(`${indent}</div>`);
+
+    return lines;
+  }
+
+  /* Blog FAQ, as in the Sangen blogs: <section> + h2 + intro + the card accordion. */
   function blogFaqSection(site, faq, indent = "") {
     const inner = `${indent}    `;
 
@@ -230,7 +274,7 @@
       `${indent}<section>`,
       heading(faq.section, inner),
       ...renderBlocks(site, faq.section.blocks, inner),
-      ...accordion(site, faq.items, inner, { className: "accordion mt-5" }),
+      ...cardAccordion(site, faq.items, inner),
       `${indent}</section>`,
     ];
   }

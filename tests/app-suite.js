@@ -184,7 +184,7 @@
     assert.includes(output(), "##cta-sec##");
 
     await choose("page", "blog-page");
-    assert.includes(output(), '<div class="padding-top-bottom-blog bn">', "regenerates on mode change");
+    assert.ok(/<div class="padding-top-bottom-blog( bn)?">/.test(output()), "regenerates on mode change");
     assert.includes(output(), '<div class="sticky-sidebar">');
 
     await choose("card", "process-card");
@@ -340,7 +340,7 @@
 
     // Switching to Dr. Tarafder with the same content gives its own blog DOM.
     await selectSite("dr-tarafder");
-    assert.includes(output(), '<div class="padding-top-bottom-blog bn">');
+    assert.ok(/<div class="padding-top-bottom-blog( bn)?">/.test(output()));
     assert.notIncludes(output(), "area-padding-blog");
     await choose("page", "inner-page");
   });
@@ -391,7 +391,7 @@
 
     // The Blog Page of the same website still gives the blog DOM.
     await choose("page", "blog-page");
-    assert.includes(output(), '<div class="area-padding-blog bn">');
+    assert.includes(output(), '<div class="area-padding-blog">', "English page: no bn (as on the English Sangen blogs)");
     await choose("page", "inner-page");
   });
 
@@ -946,11 +946,13 @@
     assert.ok(inner.startsWith('<article class="padding-top-bottom">'), "Inner Page: real HTML");
     assert.includes(inner, '<h1 class="large-heading">');
     assert.includes(inner, '<span class="dot-shape1 position-absolute">');
-    assert.includes(inner, 'src="/images/latest-office-interior-design-ideas.webp"');
+    // Section layout left as it is: the sections are full width (the hero keeps its picture).
+    assert.includes(inner, '<section class="padding-top-bottom bg-light">\n  <div class="container">\n    <h2>Why does modern office design really matter?</h2>');
     assert.includes(inner, '<div class="steps-number">02</div>');
     assert.includes(inner, '<div class="card bn-font">');
     assert.includes(inner, '<div id="collapse1" class="collapse show"');
-    assert.notIncludes(inner, "Image missing", "every section has its image");
+    assert.notIncludes(inner, "Image missing");
+    assert.notIncludes(inner, "Full width");
     assert.equal(q('[data-group="page"] .g-dropdown-value').textContent, "Inner Page");
 
     // Blog Page FAQ: an accordion copied from the page (real paste path), third question open, a Bangla box.

@@ -20,9 +20,10 @@ with it (main column part by part, then the whole wrapper).
 | Inner Page FAQ | ready: the Inner Page DOM's Bootstrap accordion |
 | Service Card | ready: the Inner Page DOM's `.service-card` section |
 | Step Card | ready: the Inner Page DOM's `.steps-box` section |
-| UL / OL / Table | ready: shared renderers – `ul.theme-list` (the DOM), `ol.theme-list`, `.table-responsive > table.table.table-bordered.table-striped > thead.thead-color` (the shared standard markup; no table in the DOM) |
+| UL / OL / Table | ready: shared renderers – `ul.theme-list` (the DOM), `ol.theme-list`, `.table-responsive.mb-4 > table.table.table-bordered > thead.thead-color` (the Inner Page DOM's table) |
 | Blog Page FAQ | ready: the Blog Page DOM's FAQ `<section>` (`templates/blog-faq.js`), rendered by the shared FAQ renderer (`core/faq-renderer.js`) |
-| Left / Right / No Image, Product / Process / Common Card | pending: no DOM supplied |
+| Left / Right image, highlight boxes | inside the Inner Page (Section layout); the separate Left / Right / No Image outputs stay pending |
+| Product / Process / Common Card | pending: no DOM supplied |
 
 ## Blog Page
 
@@ -155,63 +156,55 @@ interior design", 5 entries, 2 Bangla). Option **Blog Page FAQ**
 
 ## Inner Page
 
-Source: the Inner Page DOM pasted in the task ("Office interior design service
-in Bangladesh", 666 lines, `tests/fixtures/barnomala-inner-reference.js`;
-`tests/barnomala-inner-input.js`).
+Source (2026-12-09): the Home interior page,
+`~/abit/Barnamala/service/residential/home-interior.html` ("Home interior
+design services in Dhaka, Bangladesh", 732 lines,
+`tests/fixtures/barnomala-inner-reference.js`;
+`tests/barnomala-inner-input.js`). It replaced the earlier Office interior
+DOM (pasted in a task; in git history). The newer page wins where they
+differ: h3 card titles, `.row.mt-5`, the `steps-sec` / `process-bg`
+sections, Left / Right image rows instead of an image in every section,
+`a.themeBtn.mt-2` buttons, `tel:##phonecode##`, `role="region"`, no
+`p.link-style`, a table without `table-striped`.
 
-**The DOM differs from the task text.** It has 7 FAQ entries, all English,
-with no `bn-font`. It has no table, no `blockquote.highlighted-note` and no
-`.cta-sec`. It does have a "Recently completed projects" video section. The
-template follows the DOM:
-- a Bangla FAQ question gets `card bn-font` automatically;
-- pasted tables and notes use the shared table markup and
-  `blockquote.highlighted-note`;
-- `.cta-sec` is not implemented (no DOM).
+The generated page it was checked against, `service/residential/check.html`,
+was the converter's output from the Office layout: full-width sections, the
+old card / FAQ classes, `tel:##phone##` and "Call for Service ##phone##".
 
 | Pasted content | Output |
 |---|---|
 | first heading (H1) + blocks | `article.padding-top-bottom > .container > .row.align-items-center`: `.col-xl-6.pr-xl-5.mb-5.mb-xl-0` (`h1.large-heading`, blocks) + `.col-xl-6.pl-xl-5 > .inner-img.position-relative` > the DOM's dot shape + picture (not lazy) |
-| every later heading | its own `section.padding-top-bottom` (every H1–H6 independent), in order; backgrounds alternate `bg-light` / plain. **Every section has an image** in the hero's row (`.inner-img > picture`, lazy) |
-| `Cards:` … `End cards` | `section.padding-top-bottom.position-relative.service-sec`: `.text-center.link-style.mb-4` (heading + intro) + `.row > .col-lg-4.col-md-6.mb-5… > .service-card > .service-img > picture` (480×355 lazy) `+ .service-content > .small-heading + .service-text > p`; a button after: `div.text-center.mt-5` |
-| `Steps:` … `End steps` | the section's image row (heading + intro), then `.row.justify-content-center.mt-5 > .col-md-6.col-lg-4.mb-5 > .steps-box > .steps-number + .small-heading + p`. The number is as written in the step heading (`01 Title`), otherwise 01, 02, …. Titles of three or more words get `pr-4`, as in the DOM. A button after: `div.text-center.mt-2`. Never an `<ol>` |
-| `Projects:` … `End projects` | `section.padding-top-bottom.recent-work-sec`: `.text-center.mb-4 > h3.mb-5` + `.row.justify-content-center > .col-md-6.col-lg-4.mb-5 > .fancy-box` (the item's image, its video link from a pasted link, the heading as caption); a button after: `div.text-center.mt-5 > a.themeBtn` with `fa-circle-check`, no `rel` |
-| a paragraph with a link (section level) | `p.link-style` |
+| every later heading | its own `section.padding-top-bottom` (every H1–H6 independent), in order. Backgrounds alternate over every section; the first plain (content / FAQ) section is `bg-light`, and card / step / highlight / project sections keep their own classes but count |
+| a section with an image (pasted, `Image: slug \| alt`, `Image left: …`, `Image right: …`, or `innerPage.sectionImages`) | `.row.align-items-center`: `.col-lg-6.order-lg-last.mb-5.mb-lg-0` (heading + blocks; image left, the DOM's and the default) or `.col-lg-6.mb-5.mb-lg-0` (image right) + `.col-lg-6.mb-5.mb-lg-0 > .image-block.mb-4 > .inner > picture` (420×520 lazy). The app's Section layout offers Image / Left image / Right image |
+| a section with `Full width` (the app's "No image") | heading + blocks, no image, no comment |
+| a section with neither | heading + blocks + an HTML comment naming the missing `sectionImages` key |
+| `Cards:` … `End cards` | `section.padding-top-bottom.service-sec`: `.text-center` (heading + intro) + `.row.mt-5 > .col-lg-4.col-md-6.mb-5 > .service-card > .service-img > picture` (545×355 lazy) `+ .service-content > h3.small-heading + .service-text > p`; the last card has no `mb-5`. A button after: link `div.text-center.mt-4 > a.themeBtn.mt-2`; phone `div.text-center.mt-5 > a.themeBtn` |
+| `Steps:` … `End steps` | `section.padding-top-bottom.steps-sec`: `.text-center.col-xl-11.mx-auto.mb-5` (heading `.large-heading` + intro) + `.row.justify-content-center > .col-md-6.col-lg-4.mb-5[.mb-lg-0 / .mb-md-0] > .steps-box > .steps-number + .small-heading + p`. The number is as written in the step heading (`01 Title`), otherwise 01, 02, …. A button after: `div.text-center.mt-5 > a.themeBtn.mt-2`. Never an `<ol>` |
+| `Highlights:` … `End highlights` (Section layout "Highlight boxes") | `section.padding-top-bottom.process-bg`: `.text-center.text-white.mb-5.col-xl-10.mx-auto` (heading `.large-heading.text-white` + intro) + `.row.justify-content-center.pt-5.mt-5.d-inline-flex > .col-sm-6.col-lg-4.mb-5… > .process-block > .content > .small-heading + p.mb-0`. The middle box of each lg row gets `mt-up-5`, every second box `primary-color`. A phone button after: the DOM's `div.text-center.mt-5 > a.theme-btn[href="tel:##phone##"] > i.fa.fa-phone-square.mr-2` + `##phone##` |
+| `Projects:` … `End projects` | `section.padding-top-bottom.recent-work-sec` (from the Office DOM): `.text-center.mb-4 > h3.mb-5` + `.row.justify-content-center > .col-md-6.col-lg-4.mb-5 > .fancy-box`; a button after: `div.text-center.mt-5 > a.themeBtn` with `fa-circle-check`, no `rel` |
+| a paragraph | plain `<p>` |
 | a list | `ul.theme-list`; `Columns: 2` / `Columns: lg-2`: `count-md-2` / `count-lg-2` |
-| `Button: <link>` / `Call for details` / `Call: label` | `a.themeBtn` + `fa-message` / `fa-mobile-screen` (`tel:##phone##`), `rel="nofollow"`; `Spacing: mt-N` before it adds that margin |
-| FAQ heading + deeper question headings | in its own position: the section's image row (`h3.large-heading`, row `mb-5`), then `.accordion-box > .accordion#accordionExample > .card[.bn-font] > h4.card-header#faq-N > button.btn.btn-link[.collapsed]` (`data-target`, `aria-expanded`, `aria-controls`) + `#collapseN.collapse[.show] > .card-body` (one paragraph: bare text). The first entry is open. Questions never become sections |
+| a table | `.table-responsive.mb-4 > table.table.table-bordered > thead.thead-color` |
+| `Note: …` | `blockquote.highlighted-note` |
+| `Button: <link>` / `Call for details` / `Call: label` | `a.themeBtn.mt-2` (`mt-3` right after a note) + `fa-message` / `fa-mobile-screen`, `rel="nofollow"`. Phone: `tel:##phonecode##`, "Call for Service: ##phone##" or "label: ##phone##". `Spacing: mt-N` before a button sets its margin |
+| FAQ heading + deeper question headings | in its own position: `.text-center.mb-5` (heading `.large-heading` + intro), then `.accordion-box > .accordion#accordionExample > .card[.bn-font] > hN.card-header#faq-N` (one level below the FAQ heading: h2 → h3) `> button.btn.btn-link[.collapsed]` + `#collapseN.collapse[.show][role="region"] > .card-body` (one paragraph: bare text). The first entry is open; a Bangla question's card gets `bn-font`. Questions never become sections |
 | — | `##related-widgets##` last |
 
 ### Inner Page images
 
-9 independent sections (hero + 8). **9 / 9 have an image; all 15 images are
-different and exist on barnomalainterior.com** (checked 2026-11-17). Every
-image is configurable in `config.js` → `innerPage.sectionImages`, keyed by
-the heading slug. That covers sections and cards; a pasted image wins. There
-is no made-up fallback: a missing one gets an HTML comment naming the key.
-
-| Section | Image | From |
-|---|---|---|
-| Hero | `office-interior-design-service-in-bangladesh.webp` | DOM |
-| Our office interior design services | 6 card images | DOM |
-| Recently completed projects | 2 video thumbnails | DOM |
-| Why does modern office design really matter? | `latest-office-interior-design-ideas.webp` (770×350, `-sm`) | site |
-| What do we offer for designing a modern office? | `office-interior.webp` (545×356, `-sm`) | site |
-| Our office decoration working process | `commercial-interior-design-process.jpg` (420×520, no `-sm`) | site |
-| Why choose … for workspace decoration? | `barnomala-architects-and-interior-best-features.webp` (420×520, no `-sm`) | site |
-| Let's design your dream office today … | `latest-office-interior-design-ideas-in-bangladesh.webp` (770×350, `-sm`) | site |
-| FAQ on office design | `conference-and-meeting-room-interior-design.jpg` (570×688, no `-sm`) | site |
-
-Three images have no `-sm` mobile file on the site. For those, the desktop
-file is also the mobile source. Configured images carry the files' real
-`width` / `height`.
+`config.js` → `innerPage.sectionImages`, keyed by the heading slug, has the
+Home interior DOM's own pictures (hero `.jpg`, 12 card thumbnails, the two
+image sections) and the Office DOM's (checked on barnomalainterior.com,
+2026-11-17). A pasted image or an `Image:` line wins. There is no made-up
+fallback. `sectionImageNames: "site"`: in the app, a section set to an image
+keeps its configured picture, else gets an SEO name.
 
 ### Inner Page: known differences from the DOM
 
-- Every section has an image (requested). The six sections without one in
-  the DOM get the hero's image row with their configured image. The steps /
-  accordion stay below the row, and the FAQ heading block becomes the row's
-  text column.
-- The hero `<source srcset>` loses the line breaks around its value.
-- `<b>` directly inside a link loses its bold tag (`Corporate Offices` …).
-  The shared parser does this for every website.
+- The DOM's two image sections are written slightly differently. The first
+  has `.container.mb-5.pb-5`, `.image-block.design-2` and the text column's
+  classes in another order. Every image section is written like the second
+  one, the cost section; other Barnamala pages use both.
+- The second cards section lacks `service-sec`; every cards section has it.
+- `media="(max-width:440px)"` gets its space.
 - The reference test applies these to a copy of the DOM before comparing.

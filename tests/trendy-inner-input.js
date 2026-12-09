@@ -11,7 +11,8 @@
  *
  * trendyInnerExpected(ref, innerPage): the DOM with its documented
  * differences: picture service cards title in h3.small-heading (the office
- * DOM's tag); every full-width content section becomes the DOM's image row
+ * DOM's tag); process cards in .row.mt-5.process-wrapper > .col-xl-4.col-md-6
+ * (the showroom / restaurant pages); every full-width content section becomes the DOM's image row
  * with its configured picture, the side in turn from innerPage.sectionStyles.
  */
 (function () {
@@ -86,6 +87,15 @@
   window.trendyInnerExpected = function (ref, innerPage) {
     const copy = ref.cloneNode(true);
     const doc = copy.ownerDocument;
+
+    // Process cards as on the showroom / restaurant pages (2026-12-07 / 08): .row.mt-5.process-wrapper >
+    // .col-xl-4.col-md-6 (xl margins); the apartment / office DOMs had .row.justify-content-center + col-lg-4.
+    copy.querySelectorAll(".process-wrapper").forEach((row) => {
+      row.className = "row mt-5 process-wrapper";
+      [...row.children].forEach((col) => {
+        col.className = col.className.replace("col-lg-4", "col-xl-4").replace("mb-lg-0", "mb-xl-0");
+      });
+    });
 
     // Notes: mt-4 (the office / restaurant DOMs; the apartment DOM had mt-5).
     copy.querySelectorAll("blockquote.highlighted-note.mt-5").forEach((note) => note.classList.replace("mt-5", "mt-4"));

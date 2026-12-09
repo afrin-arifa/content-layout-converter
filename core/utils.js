@@ -179,9 +179,23 @@
     return temp.innerHTML.trim();
   }
 
-  /* "Design & Build" -> "design-and-build" (existing image filename rule). */
+  /*
+   * "Design & Build" -> "design-and-build" (existing image filename rule). Bangla text gets
+   * an English name (core/bangla-slug.js): "রান্নাঘরের খরচ" -> "kitchen-cost", so a Bangla
+   * heading never gives an empty file name ("/images/.webp").
+   */
   function createImageSlug(text) {
-    return String(text || "")
+    const value = String(text || "");
+
+    if (/[ঀ-৿]/.test(value) && CLC.banglaSlug) {
+      const named = CLC.banglaSlug(value);
+
+      if (named) {
+        return named;
+      }
+    }
+
+    return value
       .toLowerCase()
       .trim()
       .replace(/&/g, "and")

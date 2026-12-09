@@ -11,8 +11,8 @@
  *     table, else mt-3), picture.img-box.d-block.mb-4 (picture.img-box as the last block),
  *     h3.small-heading.mb-2 sub-headings ("Subsections:"), button
  *   CTA: div.sec-cta.mt-3 > .box-cta (div.cta-heading + p + a.btn-default.mt-4)
- *   FAQ: section > .container > h2.section-heading + intro + .row.mt-4 > .col-lg-12 > .accordion-box
- *        > .accordion#accordionExample > .row > .col-md-12 > .card (faq-N / collapseN, bare answers)
+ *   FAQ: section > .container > h2.section-heading + intro + .accordion-box.mt-5
+ *        > .accordion#accordionExample > .card (faq-N / collapseN, bare answers)
  */
 (function (CLC) {
   "use strict";
@@ -199,7 +199,11 @@
     ];
   }
 
-  /* FAQ: section > .container > h2.section-heading + intro + .row.mt-4 > … > .card (bare answers). */
+  /*
+   * FAQ: section > .container > h2.section-heading + intro + .accordion-box.mt-5 >
+   * .accordion#accordionExample > .card (bare answers) – the published Ground-floor page
+   * (2026-12-03), which dropped the earlier .row.mt-4 > .col-lg-12 / .row > .col-md-12 wrappers.
+   */
   function faqSection(site, faq, indent = "") {
     const i = (n) => `${indent}${at(n)}`;
 
@@ -208,38 +212,30 @@
       `${i(1)}<div class="container">`,
       heading(faq.section, i(2), "section-heading"),
       ...renderBlocks(site, faq.section.blocks, i(2), ""),
-      `${i(2)}<div class="row mt-4">`,
-      `${i(3)}<div class="col-lg-12">`,
-      `${i(4)}<div class="accordion-box">`,
-      `${i(5)}<div class="accordion" id="accordionExample">`,
-      `${i(6)}<div class="row">`,
-      `${i(7)}<div class="col-md-12">`,
+      `${i(2)}<div class="accordion-box mt-5">`,
+      `${i(3)}<div class="accordion" id="accordionExample">`,
       ...faq.items.flatMap((item, index) => {
         const n = index + 1;
         const open = index === 0;
         const single = item.blocks.length === 1 && item.blocks[0].type === "paragraph" && !isButton(item.blocks[0]) && !isNote(item.blocks[0]);
 
         return [
-          `${i(8)}<div class="card">`,
-          `${i(9)}<div class="card-header" id="faq-${n}">`,
-          `${i(10)}<h3 class="mb-0">`,
-          `${i(11)}<button class="btn btn-link${open ? "" : " collapsed"}" type="button" data-toggle="collapse" data-target="#collapse${n}" aria-expanded="${open}" aria-controls="collapse${n}">`,
-          `${i(12)}${item.questionHtml != null ? item.questionHtml : escapeText(item.question)}`,
-          `${i(11)}</button>`,
-          `${i(10)}</h3>`,
-          `${i(9)}</div>`,
-          `${i(9)}<div id="collapse${n}" class="collapse${open ? " show" : ""}" aria-labelledby="faq-${n}" role="region" data-parent="#accordionExample">`,
-          `${i(10)}<div class="card-body">`,
-          ...(single ? [`${i(11)}${item.blocks[0].html}`] : renderBlocks(site, item.blocks, i(11), "")),
-          `${i(10)}</div>`,
-          `${i(9)}</div>`,
-          `${i(8)}</div>`,
+          `${i(4)}<div class="card">`,
+          `${i(5)}<div class="card-header" id="faq-${n}">`,
+          `${i(6)}<h3 class="mb-0">`,
+          `${i(7)}<button class="btn btn-link${open ? "" : " collapsed"}" type="button" data-toggle="collapse" data-target="#collapse${n}" aria-expanded="${open}" aria-controls="collapse${n}">`,
+          `${i(8)}${item.questionHtml != null ? item.questionHtml : escapeText(item.question)}`,
+          `${i(7)}</button>`,
+          `${i(6)}</h3>`,
+          `${i(5)}</div>`,
+          `${i(5)}<div id="collapse${n}" class="collapse${open ? " show" : ""}" aria-labelledby="faq-${n}" role="region" data-parent="#accordionExample">`,
+          `${i(6)}<div class="card-body">`,
+          ...(single ? [`${i(7)}${item.blocks[0].html}`] : renderBlocks(site, item.blocks, i(7), "")),
+          `${i(6)}</div>`,
+          `${i(5)}</div>`,
+          `${i(4)}</div>`,
         ];
       }),
-      `${i(7)}</div>`,
-      `${i(6)}</div>`,
-      `${i(5)}</div>`,
-      `${i(4)}</div>`,
       `${i(3)}</div>`,
       `${i(2)}</div>`,
       `${i(1)}</div>`,

@@ -1,5 +1,5 @@
 /*
- * Barnomala – service card: the supplied .service-card section (.text-center.link-style.mb-4 heading + intro, .row of .service-card, CTA div.text-center.mt-5).
+ * Barnomala – service card: the supplied section.service-sec (.text-center heading + intro, .row.mt-5 of .service-card, CTA div.text-center.mt-4 / mt-5).
  *
  *   first heading, when deeper headings follow -> the section heading + intro
  *   every other heading -> one item, in order, any number

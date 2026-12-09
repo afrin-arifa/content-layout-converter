@@ -278,6 +278,34 @@
     }
   }
 
+  /*
+   * Every website's real Blog Pages put "bn" on the outer wrapper (.padding-top-bottom-blog /
+   * .area-padding-blog) when the page is Bangla and leave it off when it is English (checked
+   * on the ~/abit pages of every website, 2026-12-09). The page's language: its first heading.
+   * A website whose Bangla pages have no "bn" there (frhajjumrah) sets `blogBanglaClass: false`.
+   */
+  function blogLanguage(html, content, site) {
+    const first = content.sections.find((section) => section.title) || content.sections[0];
+    const bangla = Boolean(first) && CLC.utils.BENGALI.test(first.title || "");
+    // On a Bangla page the wrapper's "bn" covers the FAQ: its boxes / cards carry no
+    // "bn-font" (every website's Bangla pages but drsalahuddin's: `faqBanglaFont: "always"`).
+    const faq = bangla && site.faqBanglaFont !== "always"
+      ? html.replace(/class="([^"]*\b(?:faq-box|card)\b[^"]*)"/g, (all, classes) => `class="${classes.split(/\s+/).filter((name) => name !== "bn-font").join(" ")}"`)
+      : html;
+
+    // A Bangla page's sidebar: the website's Bangla labels / placeholders (config
+    // `blogPage.banglaSidebar`: [[English, Bangla], …], from its published Bangla blogs).
+    const pairs = bangla && site.blogPage && Array.isArray(site.blogPage.banglaSidebar) ? site.blogPage.banglaSidebar : [];
+    const at = faq.indexOf("sticky-sidebar");
+    const page = pairs.length && at >= 0 ? faq.slice(0, at) + pairs.reduce((text, [from, to]) => text.split(from).join(to), faq.slice(at)) : faq;
+
+    return page.replace(/(<(?:div|section) class=")([^"]*\b(?:padding-top-bottom-blog|area-padding-blog)\b[^"]*)(")/, (all, open, classes, close) => {
+      const list = classes.split(/\s+/).filter((name) => name && name !== "bn");
+
+      return `${open}${(bangla ? [...list, "bn"] : list).join(" ")}${close}`;
+    });
+  }
+
   function generate({ site: siteId, mode: modeId, html, text, domTemplate, imageSections, sectionLayouts }) {
     const mode = CLC.modes.get(modeId);
 
@@ -375,8 +403,11 @@
       // A link glued to the words around it gets a space (every website).
       const html = CLC.links.spaceAroundLinks(rules ? CLC.links.applyLinkRules(rendered, rules, site.domain) : rendered);
 
-      // Page modes: the first section's picture without the .jpg version (core/picture-format.js).
-      return result(true, mode.group === "page" ? CLC.pictures.webpOnly(html) : html, "Generated ✓");
+      const page = mode.group === "page" ? CLC.pictures.webpOnly(html) : html;
+
+      // Page modes: the first section's picture without the .jpg version (core/picture-format.js);
+      // the Blog Page wrapper marked Bangla exactly when the page is.
+      return result(true, modeId === "blog-page" && site.blogBanglaClass !== false ? blogLanguage(page, content, site) : page, "Generated ✓");
     } catch (error) {
       console.error(error);
 
