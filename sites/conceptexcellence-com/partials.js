@@ -131,7 +131,7 @@
     const first = temp.firstChild;
 
     if (first && first.nodeType === 1 && /^(B|STRONG)$/.test(first.tagName)) {
-      const title = first.innerHTML.trim().replace(/\s*:\s*$/, "");
+      const title = CLC.utils.unwrapBold(first.innerHTML.trim()).replace(/\s*:\s*$/, "");
 
       first.remove();
 

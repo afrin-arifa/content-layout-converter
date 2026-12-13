@@ -8840,6 +8840,21 @@
     assert.equal(body.querySelector(".container > a.primary-btn").textContent.trim(), "Schedule a Meeting");
   });
 
+  test("Concept Excellence Process Card: bold source step titles aren't nested", async (assert) => {
+    const SITE = "conceptexcellence-com";
+    const html = "<h2>Apartment design process</h2><p>We plan each step carefully.</p>" +
+      "<p>Step 01.</p><p><b>Material and finish selection</b></p><p>We select appropriate finishes.</p>" +
+      "<p>Step 02.</p><p><b>Final inspection</b></p><p>We check the completed work.</p>";
+
+    await CLC.siteLoader.ensureSiteLoaded(SITE, "..");
+    const pasted = CLC.pasteSanitizer.linesToParagraphs(CLC.pasteSanitizer.sanitizePastedHtml(html));
+    const body = parse(CLC.engine.generate({ site: SITE, mode: "process-card", html: pasted, text: "" }).html);
+    const title = body.querySelector(".process-list > li > div > div");
+
+    assert.equal(title.textContent, "Material and finish selection");
+    assert.equal(title.querySelector("b"), null, "step title has no nested bold tag");
+  });
+
   test("Concept Excellence Process Card vs Inner Page DOM: the process section identical (list or step headings)", async (assert) => {
     const pick = sectionWith(".process-list");
     const fromList = await cardFromInner({ ...CE_CARD, mode: "process-card", pick });
