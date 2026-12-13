@@ -13,6 +13,7 @@
  *   no step headings    -> a list in the section is the process list
  *                          ("<b>Title</b> text" / "Title: text" items, as
  *                          after the Inner Page's "Process:" line)
+ *   inline "Step N" entries in one pasted list item -> separate process steps
  *   "End steps" or a button in the last step -> below the list
  *
  * The markup is the Inner Page's "Process:" list (partials.js processList).
@@ -32,6 +33,20 @@ CLC.registry.defineTemplate("conceptexcellence-com", "process-card", function (c
     return `<b>${step.titleHtml}</b>${text ? ` ${text}` : ""}`;
   };
   const listAt = (blocks) => blocks.findIndex((block) => block.type === "list");
+  const phoneLink = (block) => {
+    if (block.type !== "paragraph" || block.button) {
+      return block;
+    }
+
+    const container = CLC.utils.createInertContainer(block.html);
+    const link = container.querySelector(":scope > a[href]");
+
+    if (!link || !/^tel:/i.test(link.getAttribute("href") || "") || CLC.utils.cleanText(container.textContent) !== CLC.utils.cleanText(link.textContent)) {
+      return block;
+    }
+
+    return { ...block, button: { label: CLC.utils.cleanText(link.textContent), href: link.getAttribute("href") } };
+  };
 
   if (content.sections.length === 1) {
     const source = content.sections[0];
@@ -57,7 +72,7 @@ CLC.registry.defineTemplate("conceptexcellence-com", "process-card", function (c
         ...intro,
         marker,
         numbered.list,
-        ...source.blocks.slice(at + 1),
+        ...source.blocks.slice(at + 1).map(phoneLink),
       ];
 
       return h.contentSection(site, { ...section, blocks }, 1).join("\n");

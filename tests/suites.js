@@ -8774,27 +8774,32 @@
 
   test("Concept Excellence Process Card: inline numbered steps in one list item are split", async (assert) => {
     const SITE = "conceptexcellence-com";
-    const html = '<ul class="process-list"><li><span>01</span><div>' +
+    const html = '<section class="padding-top-bottom"><div class="container"><ul class="process-list"><li><span>01</span><div>' +
       "<div>Our apartment interior design and fit-out process</div>" +
-      "<p>Apartment interiors work better when the layout, materials and site work are planned in the right order. " +
-      "We first understand the flat size and how each room will be used. Step 01. <b>Site visit and consultation</b> We review the apartment and take measurements. " +
-      "Step 02. <b>Space planning and layout design</b> We plan each room and storage. " +
-      "Step 03. <b>Concept development and 3D design</b> We prepare design views. " +
-      "Step 04. <b>Material and finish selection</b> We select suitable finishes. " +
-      "Step 05. <b>Interior fit-out and installation</b> We complete the approved site work. " +
-      "Step 06. <b>Final inspection and handover</b> We check the completed work.</p>" +
-      "</div></li></ul><p>Call: Schedule a Meeting ##phone##</p>";
+      "<p>Apartment interiors work better when the layout, materials and site work are planned in the right order. We first understand the flat size, existing condition and how each room will be used. " +
+      "Then we move from space planning and 3D design to material selection, fit-out and final handover. Step 01. <b>Site visit and consultation</b> We review the apartment, take measurements and understand your daily needs. " +
+      "Existing walls, windows, AC points, electrical outlets and other site conditions are also checked. Step 02. <b>Space planning and layout design</b> We plan the living room, bedrooms, dining area, kitchen and storage based on the actual floor area. " +
+      "Furniture sizes and walking space are checked before the visual design starts. Step 03. <b>Concept development and 3D design</b> Our team prepares the design direction, material combinations, lighting ideas and 3D views. " +
+      "This helps you see how the apartment may look before any major site work begins. Step 04. <b>Material and finish selection</b> We select suitable flooring, paint, joinery finishes, countertops, fabrics and wall materials. " +
+      "For Jeddah apartments, we also consider heat, humidity, maintenance and long-term use. Step 05. <b>Interior fit-out and installation</b> Once the design and scope are approved, the site work starts. " +
+      "This may include ceilings, lighting, electrical changes, painting, flooring, kitchen work, wardrobes and custom joinery. Step 06. <b>Final inspection and handover</b> We check the completed work against the approved design and agreed scope. " +
+      "Any remaining finishing items are corrected before the apartment is prepared for handover.</p>" +
+      "</div></li></ul><a href=\"tel:##phone-code##\" class=\"primary-btn mt-4\" rel=\"nofollow\">Schedule a Meeting ##phone##<span><i class=\"fa-solid fa-phone-arrow-right\"></i></span></a></div></section>";
 
     await CLC.siteLoader.ensureSiteLoaded(SITE, "..");
-    const body = parse(CLC.engine.generate({ site: SITE, mode: "process-card", html, text: "" }).html);
+    const pasted = CLC.pasteSanitizer.linesToParagraphs(CLC.pasteSanitizer.sanitizePastedHtml(html));
+    const body = parse(CLC.engine.generate({ site: SITE, mode: "process-card", html: pasted, text: "" }).html);
     const steps = [...body.querySelectorAll(".process-list > li")];
 
     assert.equal(body.querySelector("h2").textContent, "Our apartment interior design and fit-out process");
-    assert.equal(body.querySelector(".container > p").textContent, "Apartment interiors work better when the layout, materials and site work are planned in the right order. We first understand the flat size and how each room will be used.");
+    assert.equal(body.querySelector(".container > p").textContent, "Apartment interiors work better when the layout, materials and site work are planned in the right order. We first understand the flat size, existing condition and how each room will be used. Then we move from space planning and 3D design to material selection, fit-out and final handover.");
     assert.equal(steps.length, 6, "each numbered step has its own process item");
     assert.equal(steps.map((step) => step.querySelector(":scope > div > div").textContent).join(" | "),
       "Site visit and consultation | Space planning and layout design | Concept development and 3D design | Material and finish selection | Interior fit-out and installation | Final inspection and handover");
-    assert.includes(body.textContent, "Schedule a Meeting ##phone##", "the call to action remains below the process list");
+    const button = body.querySelector(".container > a.primary-btn.mt-4");
+
+    assert.equal(button.textContent.trim(), "Schedule a Meeting ##phone##", "the call to action is kept");
+    assert.equal(button.querySelector("i").className, "fa-solid fa-phone-arrow-right", "the site phone icon is restored");
   });
 
   test("Concept Excellence Process Card vs Inner Page DOM: the process section identical (list or step headings)", async (assert) => {

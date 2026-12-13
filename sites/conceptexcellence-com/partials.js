@@ -152,7 +152,7 @@
     const item = createInertContainer(block.items[0]);
     const title = item.querySelector(":scope > div > div");
 
-    if (!title || !item.querySelector(":scope > span") || !title.parentElement) {
+    if (!title || !title.parentElement) {
       return null;
     }
 
