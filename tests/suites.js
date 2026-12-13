@@ -546,6 +546,34 @@
     assert.equal(body.querySelector('article a[href^="tel:"]').getAttribute("href"), "tel:##phonecode##", "a Malaysian mobile number -> the placeholder");
   });
 
+  test("Concept Excellence Service Card: a service-card table renders as service cards", async (assert) => {
+    const SITE = "conceptexcellence-com";
+    const cell = (tag, title, text) => `<${tag}><h3>${title}</h3>${text}</${tag}>`;
+    const table = "<table><thead><tr>" +
+      cell("th", "Flat space planning and layout design", "We plan furniture positions, walking paths, storage, dining areas, and room connections.") +
+      cell("th", '<a href="/interior-jeddah/majlis-renovation">Living room and majlis interior design</a>', "We design living rooms and majlis areas around seating capacity, TV placement, lighting, and daily movement.") +
+      cell("th", "Bedroom and master bedroom design", "Bedroom planning includes the bed position, wardrobes, dressing units, study corners, and built-in storage.") +
+      "</tr></thead><tbody><tr>" +
+      cell("td", '<a href="/interior-jeddah/kitchen">Kitchen interior design</a>', "We plan kitchen cabinets, countertops, appliances, pantry space, lighting, and work areas.") +
+      cell("td", "Bathroom interior design", "Our bathroom design work can cover tile layouts, vanities, mirrors, storage, lighting, and shower areas.") +
+      cell("td", "False ceiling and lighting design", "We plan general lighting, task lighting, decorative lights, concealed lighting, and ceiling details.") +
+      "</tr><tr>" +
+      cell("td", "Custom furniture design", "We design custom furniture based on the room size, layout, storage needs, and interior concept.") +
+      cell("td", "Wall decoration and finishing", "We plan wall decoration and finishing around the room size, lighting, furniture, and overall interior style.") +
+      cell("td", '<a href="/media/blog/house-renovation-ideas">Apartment renovation and fit-out</a>', "We can redesign selected rooms or plan a larger interior renovation.") +
+      "</tr></tbody></table>";
+    const html = "<h2>Complete apartment interior design services in Jeddah</h2>" +
+      "<picture><img src=\"/images/apartment-design.webp\" alt=\"Apartment design\"></picture>" +
+      "<p>Apartment interiors need tighter planning than many larger homes.</p>" + table;
+
+    await CLC.siteLoader.ensureSiteLoaded(SITE, "..");
+    const body = parse(CLC.engine.generate({ site: SITE, mode: "service-card", html, text: "" }).html);
+
+    assert.ok(!body.querySelector("table"), "no table");
+    assert.equal(body.querySelectorAll(".service-card").length, 9, "all table cells render as service cards");
+    assert.equal(body.querySelector(".service-card .service-content a").getAttribute("href"), "/interior-jeddah/majlis-renovation", "card title link is kept");
+  });
+
   test("section layout: a card section (here a card table) is listed with its design and can switch to another (Service cards -> Eco cards)", async (assert) => {
     const SITE = "ecosphereasia-com-my";
     const cell = (tag, title, text) => `<${tag}><h3>${title}</h3>${text}</${tag}>`;
@@ -8742,6 +8770,31 @@
     assert.equal(result.body.querySelectorAll(".col-xl-3 > .service-card").length, 4);
     // Background is the card section's own (plain); the DOM's 4-card section sits on bg-gold.
     assert.equal(canon(container(result.body.firstElementChild)), canon(container(result.want)), "container identical");
+  });
+
+  test("Concept Excellence Process Card: inline numbered steps in one list item are split", async (assert) => {
+    const SITE = "conceptexcellence-com";
+    const html = '<ul class="process-list"><li><span>01</span><div>' +
+      "<div>Our apartment interior design and fit-out process</div>" +
+      "<p>Apartment interiors work better when the layout, materials and site work are planned in the right order. " +
+      "We first understand the flat size and how each room will be used. Step 01. <b>Site visit and consultation</b> We review the apartment and take measurements. " +
+      "Step 02. <b>Space planning and layout design</b> We plan each room and storage. " +
+      "Step 03. <b>Concept development and 3D design</b> We prepare design views. " +
+      "Step 04. <b>Material and finish selection</b> We select suitable finishes. " +
+      "Step 05. <b>Interior fit-out and installation</b> We complete the approved site work. " +
+      "Step 06. <b>Final inspection and handover</b> We check the completed work.</p>" +
+      "</div></li></ul><p>Call: Schedule a Meeting ##phone##</p>";
+
+    await CLC.siteLoader.ensureSiteLoaded(SITE, "..");
+    const body = parse(CLC.engine.generate({ site: SITE, mode: "process-card", html, text: "" }).html);
+    const steps = [...body.querySelectorAll(".process-list > li")];
+
+    assert.equal(body.querySelector("h2").textContent, "Our apartment interior design and fit-out process");
+    assert.equal(body.querySelector(".container > p").textContent, "Apartment interiors work better when the layout, materials and site work are planned in the right order. We first understand the flat size and how each room will be used.");
+    assert.equal(steps.length, 6, "each numbered step has its own process item");
+    assert.equal(steps.map((step) => step.querySelector(":scope > div > div").textContent).join(" | "),
+      "Site visit and consultation | Space planning and layout design | Concept development and 3D design | Material and finish selection | Interior fit-out and installation | Final inspection and handover");
+    assert.includes(body.textContent, "Schedule a Meeting ##phone##", "the call to action remains below the process list");
   });
 
   test("Concept Excellence Process Card vs Inner Page DOM: the process section identical (list or step headings)", async (assert) => {

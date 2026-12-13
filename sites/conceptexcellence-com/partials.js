@@ -143,6 +143,63 @@
     return match ? { title: match[1].trim(), description: match[2].trim() } : { title: html.trim(), description: "" };
   }
 
+  /* Recover the process heading, intro and steps when they arrive in one list item. */
+  function splitNumberedProcess(block) {
+    if (!block || block.type !== "list" || block.items.length !== 1) {
+      return null;
+    }
+
+    const item = createInertContainer(block.items[0]);
+    const title = item.querySelector(":scope > div > div");
+
+    if (!title || !item.querySelector(":scope > span") || !title.parentElement) {
+      return null;
+    }
+
+    const intro = createInertContainer(title.parentElement.innerHTML);
+    const nestedTitle = intro.querySelector(":scope > div");
+
+    if (!nestedTitle) {
+      return null;
+    }
+
+    nestedTitle.remove();
+    const html = intro.innerHTML;
+    const markers = [...html.matchAll(/\bStep\s*[-–#]?\s*0*\d{1,2}\s*[.:)\-–]?\s*/gi)];
+
+    if (markers.length < 2) {
+      return null;
+    }
+
+    const steps = markers.map((match, index) => {
+      const start = (match.index || 0) + match[0].length;
+      const end = index + 1 < markers.length ? markers[index + 1].index : html.length;
+      const content = createInertContainer(html.slice(start, end));
+      const stepTitle = content.querySelector("b, strong");
+
+      if (!stepTitle) {
+        return null;
+      }
+
+      const titleHtml = stepTitle.innerHTML.trim();
+
+      stepTitle.remove();
+
+      return `<b>${titleHtml}</b>${content.innerHTML.trim() ? ` ${content.innerHTML.trim()}` : ""}`;
+    });
+
+    if (steps.some((step) => !step)) {
+      return null;
+    }
+
+    return {
+      title: title.textContent.trim(),
+      titleHtml: title.innerHTML.trim(),
+      intro: html.slice(0, markers[0].index).trim(),
+      list: { ...block, items: steps },
+    };
+  }
+
   /* ul.process-list > li > span "01" + div > div (title) + p (description). */
   function processList(block, indent) {
     return [
@@ -427,6 +484,7 @@
     // Card output types (templates/service-card.js, process-card.js)
     card,
     processList,
+    splitNumberedProcess,
     faqSection,
   });
 })((window.CLC = window.CLC || {}));

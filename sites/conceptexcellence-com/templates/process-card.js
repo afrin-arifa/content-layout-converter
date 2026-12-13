@@ -33,6 +33,37 @@ CLC.registry.defineTemplate("conceptexcellence-com", "process-card", function (c
   };
   const listAt = (blocks) => blocks.findIndex((block) => block.type === "list");
 
+  if (content.sections.length === 1) {
+    const source = content.sections[0];
+    const at = listAt(source.blocks);
+    const numbered = at >= 0 ? h.splitNumberedProcess(source.blocks[at]) : null;
+
+    if (numbered) {
+      const section = source.isIntro
+        ? {
+          tag: "h2",
+          level: 2,
+          title: numbered.title,
+          titleHtml: numbered.titleHtml,
+          titleBoldHtml: numbered.titleHtml,
+          slug: CLC.utils.createImageSlug(numbered.title),
+          isIntro: false,
+          children: [],
+        }
+        : source;
+      const intro = numbered.intro ? [{ type: "paragraph", html: numbered.intro, button: null, quote: false }] : [];
+      const blocks = [
+        ...source.blocks.slice(0, at),
+        ...intro,
+        marker,
+        numbered.list,
+        ...source.blocks.slice(at + 1),
+      ];
+
+      return h.contentSection(site, { ...section, blocks }, 1).join("\n");
+    }
+  }
+
   // One heading with a list (Inner Page input): that list is the process list.
   const own = section || (cards.length === 1 ? { ...cards[0], blocks: [...cards[0].blocks, ...after] } : null);
 

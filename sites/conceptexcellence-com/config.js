@@ -59,7 +59,7 @@ CLC.registry.registerSite({
   // their section as image blocks (hero, image rows, service cards).
   // A table that is really a grid of cards (every cell a title + a sentence) is drawn
   // with this site's own card markup, as if written with the card lines (core/card-tables.js).
-  cardTables: ["inner-page"],
+  cardTables: ["inner-page", "service-card"],
 
   // The card designs the app offers per section ("Section layout"), each one this site's own
   // Inner Page group (its sub-headings become the cards).
