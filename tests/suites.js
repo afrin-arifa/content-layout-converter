@@ -8802,6 +8802,44 @@
     assert.equal(button.querySelector("i").className, "fa-solid fa-phone-arrow-right", "the site phone icon is restored");
   });
 
+  test("Concept Excellence Process Card: text step runs become process entries", async (assert) => {
+    const SITE = "conceptexcellence-com";
+    const text = [
+      "Our apartment interior design and fit-out process",
+      "Apartment interiors work better when the layout, materials and site work are planned in the right order. We first understand the flat size and how each room will be used.",
+      "Step 01.",
+      "Site visit and consultation",
+      "We review the apartment, take measurements and understand your daily needs.",
+      "Step 02.",
+      "Space planning and layout design",
+      "We plan the living room, bedrooms, dining area, kitchen and storage.",
+      "Step 03.",
+      "Concept development and 3D design",
+      "Our team prepares the design direction, material combinations and 3D views.",
+      "Step 04.",
+      "Material and finish selection",
+      "We select suitable flooring, paint, joinery finishes and countertops.",
+      "Step 05.",
+      "Interior fit-out and installation",
+      "The site work may include ceilings, lighting, painting, flooring and custom joinery.",
+      "Step 06.",
+      "Final inspection and handover",
+      "We check the completed work against the approved design and agreed scope.",
+      "Button: Schedule a Meeting",
+    ].join("\n\n");
+
+    await CLC.siteLoader.ensureSiteLoaded(SITE, "..");
+    const html = CLC.pasteSanitizer.plainTextToHtml(text);
+    const body = parse(CLC.engine.generate({ site: SITE, mode: "process-card", html, text }).html);
+    const steps = [...body.querySelectorAll(".process-list > li")];
+
+    assert.equal(body.querySelector("h2").textContent, "Our apartment interior design and fit-out process");
+    assert.equal(steps.length, 6, "each Step line becomes a process entry");
+    assert.equal(steps.map((step) => step.querySelector(":scope > div > div").textContent).join(" | "),
+      "Site visit and consultation | Space planning and layout design | Concept development and 3D design | Material and finish selection | Interior fit-out and installation | Final inspection and handover");
+    assert.equal(body.querySelector(".container > a.primary-btn").textContent.trim(), "Schedule a Meeting");
+  });
+
   test("Concept Excellence Process Card vs Inner Page DOM: the process section identical (list or step headings)", async (assert) => {
     const pick = sectionWith(".process-list");
     const fromList = await cardFromInner({ ...CE_CARD, mode: "process-card", pick });

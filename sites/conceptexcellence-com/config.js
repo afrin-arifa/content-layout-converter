@@ -69,6 +69,9 @@ CLC.registry.registerSite({
     ],
   },
 
+  // Process Card: "Step 01." text runs become the site's numbered process list.
+  stepRuns: { modes: ["process-card"], open: "Steps:", close: "End steps" },
+
   parsing: {
     "inner-page": { keepRepeatedText: true, keepImages: true },
     "blog-page": { keepRepeatedText: true, keepImages: true },
