@@ -2,7 +2,7 @@
  * CSRM – Blog Page (Bangla), from the supplied CSRM Blog Page DOM
  * (blog/international-standard-rod-bangla.html, docs/csrm-dom.md → Blog Page).
  *
- *   .padding-top-bottom-blog.bn > .container > .row.justify-content-center
+ *   .padding-top-bottom-blog.bn > .custom-container > .row.justify-content-center
  *     .col-lg-8.col-md-10.mb-5.mb-lg-0
  *       <article>  first heading (h1.theme-heading) + its blocks + CTA
  *       <section>  one per later heading (every H1–H6 independent)
@@ -69,7 +69,7 @@ CLC.registry.defineTemplate("csrm-com-bd", "blog-page", function (content, ctx) 
 
   return [
     '<div class="padding-top-bottom-blog bn">',
-    '    <div class="container">',
+    '    <div class="custom-container">',
     '        <div class="row justify-content-center">',
     '            <div class="col-lg-8 col-md-10 mb-5 mb-lg-0">',
     ...main,

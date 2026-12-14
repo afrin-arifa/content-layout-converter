@@ -65,11 +65,12 @@ Source: `~/abit/csrm/blog/international-standard-rod-bangla.html` (448 lines).
 A verbatim copy is in `tests/fixtures/csrm-blog-reference.js`.
 `tests/csrm-blog-input.js` turns it back into pasted content. The tests
 compare the main column part by part, then the whole wrapper including the
-sidebar.
+sidebar. The generated Blog Page uses `.custom-container` for its outer
+wrapper; the Inner Page and standalone Blog Page FAQ retain `.container`.
 
 | Pasted content | Output |
 |---|---|
-| first heading (H1) + blocks | `.padding-top-bottom-blog.bn > .container > .row.justify-content-center > .col-lg-8.col-md-10.mb-5.mb-lg-0 > article`: `h1.theme-heading`, blocks in order. Without a button: the DOM's "CSRM রড সম্পর্কে জানুন" (`/about-us/contact-us`) |
+| first heading (H1) + blocks | `.padding-top-bottom-blog.bn > .custom-container > .row.justify-content-center > .col-lg-8.col-md-10.mb-5.mb-lg-0 > article`: `h1.theme-heading`, blocks in order. Without a button: the DOM's "CSRM রড সম্পর্কে জানুন" (`/about-us/contact-us`) |
 | every later heading | its own `<section>` with `hN.theme-heading` at its original level |
 | a pasted `<picture>` / `<img>` or `Image: slug \| alt` | `picture.d-block.mb-5` in place: `source` (`(max-width: 440px)`, `type="image/webp"` for .webp) + `img` 950×350, lazy except in the article |
 | no image in the article / a section | **every section has an image**: `/images/{heading-slug}.webp` after the first paragraph (where the DOM's section images sit), alt = heading, placeholders left out of the file name. A Bangla heading gives no usable file name (only stray Latin words such as "CSRM"), so such a section needs a pasted image or an `Image:` line. The FAQ has none |

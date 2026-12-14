@@ -3610,19 +3610,23 @@
     ["blog-page", "blog-faq"].forEach((mode) => assert.equal(CLC.registry.getComponentStatus(CS, mode), "ready", mode));
     assert.ok(!csrmBlog().out.html.includes("<!--"), "real HTML");
     assert.ok(csrmInner().out.html.startsWith('<article class="padding-top-bottom">'), "Inner Page still the Inner Page DOM");
+    assert.ok(csrmBlog().body.firstElementChild.querySelector(":scope > .custom-container > .row.justify-content-center"), "Blog Page uses its custom container");
+    assert.ok(csrmInner().body.querySelector("article > .container"), "Inner Page keeps its standard container");
   });
 
   test("CSRM Blog Page vs supplied DOM: identical (attributes / whitespace normalized)", (assert) => {
     const { out, body } = csrmBlog();
+    const expected = CSB_REF.cloneNode(true);
 
     assert.equal(out.status, "Generated ✓");
     assert.equal(checkBalanced(out.html), null);
     assert.equal(sig(body.firstElementChild), "div.padding-top-bottom-blog.bn");
+    expected.firstElementChild.querySelector(":scope > .container").className = "custom-container";
     assert.equal([...csbMain(body).children].map(sig).join(" | "), [...csbMain(CSB_REF).children].map(sig).join(" | "), "article + sections in order");
     [...csbMain(CSB_REF).children].forEach((part, index) => {
       assert.equal(canon(csbMain(body).children[index]), canon(part), `main part ${index + 1}: ${part.querySelector("h1,h2,h3").textContent.slice(0, 30)}`);
     });
-    assert.equal(canon(body.firstElementChild), canon(CSB_REF.firstElementChild), "whole wrapper (main + sidebar)");
+    assert.equal(canon(body.firstElementChild), canon(expected.firstElementChild), "whole wrapper (custom container + main + sidebar)");
     assert.ok(out.html.endsWith("</div>\n##related-widgets##"), "related widgets after the wrapper");
   });
 
