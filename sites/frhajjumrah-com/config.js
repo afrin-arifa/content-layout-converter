@@ -227,8 +227,8 @@ CLC.registry.registerSite({
     note: { className: "highlighted-note", arabicLang: "ar", labels: ["Note", "Important"] },
 
     // Shared table renderer: .table-responsive.mt-4 > table.table.table-bordered.table-striped
-    // > thead.thead-color > th > b (the DOM's header cells are bold).
-    table: { wrapperClass: "table-responsive mt-4", headerBold: true },
+    // > thead.thead-color > th (bold wrappers from pasted headers are removed).
+    table: { wrapperClass: "table-responsive mt-4", headerBold: false },
 
     // Shared FAQ renderer: .accordion.mt-5 > .faq-box > h3.faq-title[.open] + .faq-body[.active]
     // (the DOM's Bangla entries have neither bn-font nor lang).

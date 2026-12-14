@@ -6753,6 +6753,7 @@
     [...fbMain(FB_EXPECTED).children].forEach((part, n) => {
       assert.equal(canon(fbMain(body).children[n]), canon(part), `main part ${n + 1}: ${part.querySelector("h1,h2,h3").textContent.trim().slice(0, 30)}`);
     });
+    assert.equal(fbMain(body).querySelectorAll("thead th b, thead th strong").length, 0, "table header text has no bold wrapper");
     assert.equal(canon(fbSide(body)), canon(fbSide(FB_REF)), "sidebar identical");
     assert.equal(canon(body.firstElementChild), canon(FB_EXPECTED.firstElementChild), "whole wrapper (main + sidebar)");
     assert.ok(out.html.startsWith('<div class="padding-top-bottom-blog">\n    <div class="container">\n        <div class="row justify-content-center">\n            <div class="col-lg-8 col-md-10 mb-5 mb-lg-0">\n                <article>'));
@@ -6836,16 +6837,17 @@
     assert.includes((await frBlog("<h1>T</h1><p>a</p><h2>Umrah visa</h2><p>b</p>")).out.html, '<!-- Image missing for this section: add blogPage.sectionImages["umrah-visa"] -->');
   });
 
-  test("FR Hajj Umrah Blog Page: UL / count-md-2, the table (.table-responsive.mt-4, bold th), Arabic highlighted-note blockquotes", async (assert) => {
+  test("FR Hajj Umrah Blog Page: UL / count-md-2, the table (.table-responsive.mt-4, plain th), Arabic highlighted-note blockquotes", async (assert) => {
     const { body } = await frBlog();
     const main = fbMain(body);
 
     assert.equal(main.querySelectorAll("ul.theme-list").length, 3);
     assert.equal(main.querySelectorAll("ul.theme-list.count-md-2").length, 1);
     [...FB_REF.querySelectorAll(".col-lg-8 ul")].forEach((ul, n) => assert.equal(canon(main.querySelectorAll("ul")[n]), canon(ul), `list ${n + 1}: type, class, items in order`));
-    assert.equal(canon(main.querySelector(".table-responsive")), canon(FB_REF.querySelector(".table-responsive")), "table identical");
+    assert.equal(canon(main.querySelector(".table-responsive")), canon(FB_EXPECTED.querySelector(".table-responsive")), "table matches expected header formatting");
     assert.equal(main.querySelector(".table-responsive").className, "table-responsive mt-4");
-    assert.equal(main.querySelectorAll("thead th > b").length, 2);
+    assert.equal(main.querySelectorAll("thead th > b, thead th > strong").length, 0);
+    assert.equal([...main.querySelectorAll("thead th")].map((th) => th.textContent).join("|"), "প্রচলিত ধারণা|সঠিক ব্যাখ্যা");
     assert.equal(main.querySelectorAll("tbody tr").length, 6);
     const notes = main.querySelectorAll("blockquote.highlighted-note");
     assert.equal(notes.length, FB_REF.querySelectorAll("blockquote.highlighted-note").length);

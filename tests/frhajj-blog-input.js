@@ -10,11 +10,12 @@
  * The sidebar is not pasted (it is part of the template).
  *
  * frhajjBlogExpected(ref, blogPage): the reference with the documented
- * difference (docs/frhajjumrah-dom.md → Blog Page) applied: every top-level
- * section (article / section / FAQ section) without a picture in the DOM gets
- * its configured image (picture.d-block.mb-5, 770×300 lazy) after its first
- * paragraph – or, when none is configured, the missing-image comment after
- * its opening heading's content.
+ * differences (docs/frhajjumrah-dom.md → Blog Page) applied: bold wrappers
+ * inside table headers are removed, and every top-level section (article /
+ * section / FAQ section) without a picture in the DOM gets its configured
+ * image (picture.d-block.mb-5, 770×300 lazy) after its first paragraph – or,
+ * when none is configured, the missing-image comment after its opening
+ * heading's content.
  */
 (function () {
   const isHeading = (n) => /^H[1-6]$/.test(n.tagName);
@@ -75,6 +76,8 @@
   window.frhajjBlogExpected = function (ref, blogPage) {
     const copy = ref.cloneNode(true);
     const main = copy.querySelector(".col-lg-8.col-md-10");
+
+    main.querySelectorAll("thead th b, thead th strong").forEach((bold) => bold.replaceWith(...bold.childNodes));
 
     [...main.children].forEach((part) => {
       if (part.querySelector(":scope > picture")) {

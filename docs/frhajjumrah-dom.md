@@ -131,7 +131,7 @@ part, then the sidebar and the whole wrapper.
 | a pasted `<picture>` / `<img>` or `Image: slug \| alt` | `picture.d-block.mb-5 > source` (`(max-width: 440px)`, `type` from the file) `+ img` 770×300 lazy, where it was pasted |
 | no pasted image | the configured image (`blogPage.sectionImages`) after the section's first paragraph. The key is the heading text for a Bangla heading, else its slug. With none configured: an HTML comment naming the key (no made-up path) |
 | a list | shared renderer: `ul.theme-list` / `ol.theme-list`. `Columns: 2` before a list gives `ul.theme-list.count-md-2` |
-| a table | shared renderer: `.table-responsive.mt-4 > table.table.table-bordered.table-striped > thead.thead-color > th > b` |
+| a table | shared renderer: `.table-responsive.mt-4 > table.table.table-bordered.table-striped > thead.thead-color > th`; bold wrappers inside header cells are removed |
 | a pasted blockquote | `blockquote.highlighted-note`, plus `lang="ar"` when its text is Arabic. The text sits directly inside, as in the DOM |
 | `Button: <link>` | `a.theme-btn.mt-3[aria-label] > span.btn-text[data-back][data-front]`, the label in all three (no `rel`, as in the DOM) |
 | `Call for details` / `Call: label` | `a.theme-btn.mt-3[href="tel:##phonecode##"][rel=nofollow][aria-label="label"]` with `data-back` / `data-front` "label: ##phone-bn##" ("প্যাকেজ বুক করুন" by default) |
@@ -175,6 +175,7 @@ heading text.
   heading, or the source page's own Bangla alt for the agency section.
 - **Six missing-image comments.** The six sections listed above get an HTML
   comment instead of an image.
+- **Table headers.** Bold wrappers inside `<th>` cells are removed.
 - **Blockquotes are opt-in.** A blockquote with its text directly inside (no
   `<p>`) is read only for this website's Blog Page (parse option
   `keepBareBlockquotes`). Other websites skip it, as before.
