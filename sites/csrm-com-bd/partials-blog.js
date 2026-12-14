@@ -129,7 +129,7 @@
     return [`${indent}<blockquote class="highlighted-note mt-4">`, `${i(indent, 1)}${html}`, `${indent}</blockquote>`];
   }
 
-  /* picture.d-block.mb-5 > source (type="image/webp" for .webp) + img 950×350. Pasted values kept. */
+  /* picture.d-block.mb-5 > source (type="image/webp" for .webp) + img 903×380. Pasted values kept. */
   function picture(site, block, lazy, indent) {
     const line = block.type === "image" ? null : imageFromBlock(block);
     const image = line ? { src: `${site.images.basePath}${line.slug}.webp`, alt: line.alt } : block;
@@ -139,7 +139,7 @@
     return [
       `${indent}<picture class="d-block mb-5">`,
       `${i(indent, 1)}<source media="${escapeAttr(image.media || "(max-width: 440px)")}" srcset="${escapeAttr(srcset)}"${/\.webp$/i.test(srcset) ? ' type="image/webp"' : ""} />`,
-      `${i(indent, 1)}<img src="${escapeAttr(image.src)}" alt="${escapeAttr(image.alt || "")}" width="${image.width || 950}" height="${image.height || 350}"${loading ? ` loading="${escapeAttr(loading)}"` : ""}>`,
+      `${i(indent, 1)}<img src="${escapeAttr(image.src)}" alt="${escapeAttr(image.alt || "")}" width="${image.width || 903}" height="${image.height || 380}"${loading ? ` loading="${escapeAttr(loading)}"` : ""}>`,
       `${indent}</picture>`,
     ];
   }

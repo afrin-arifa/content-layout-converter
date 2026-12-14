@@ -3681,7 +3681,7 @@
     const withLine = csrmBlog("<h1>রড</h1><p>ক</p><h2>খ</h2><p>গ</p><p>Image: rebar-standards | রডের স্ট্যান্ডার্ড</p><p>ঘ</p>").body;
 
     assert.equal(canon(withLine.querySelector("section picture")), canon(parse(
-      '<picture class="d-block mb-5"><source media="(max-width: 440px)" srcset="/images/rebar-standards-sm.webp" type="image/webp" /><img src="/images/rebar-standards.webp" alt="রডের স্ট্যান্ডার্ড" width="950" height="350" loading="lazy"></picture>').firstElementChild));
+      '<picture class="d-block mb-5"><source media="(max-width: 440px)" srcset="/images/rebar-standards-sm.webp" type="image/webp" /><img src="/images/rebar-standards.webp" alt="রডের স্ট্যান্ডার্ড" width="903" height="380" loading="lazy"></picture>').firstElementChild));
     assert.equal(layout(withLine.querySelector("section")), "H2,P,PICTURE,P", "in the position the line was written");
   });
 

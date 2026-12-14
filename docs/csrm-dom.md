@@ -72,7 +72,7 @@ wrapper; the Inner Page and standalone Blog Page FAQ retain `.container`.
 |---|---|
 | first heading (H1) + blocks | `.padding-top-bottom-blog.bn > .custom-container > .row.justify-content-center > .col-lg-8.col-md-10.mb-5.mb-lg-0 > article`: `h1.theme-heading`, blocks in order. Without a button: the DOM's "CSRM রড সম্পর্কে জানুন" (`/about-us/contact-us`) |
 | every later heading | its own `<section>` with `hN.theme-heading` at its original level |
-| a pasted `<picture>` / `<img>` or `Image: slug \| alt` | `picture.d-block.mb-5` in place: `source` (`(max-width: 440px)`, `type="image/webp"` for .webp) + `img` 950×350, lazy except in the article |
+| a pasted `<picture>` / `<img>` or `Image: slug \| alt` | `picture.d-block.mb-5` in place: `source` (`(max-width: 440px)`, `type="image/webp"` for .webp) + `img` 903×380 by default, lazy except in the article |
 | no image in the article / a section | **every section has an image**: `/images/{heading-slug}.webp` after the first paragraph (where the DOM's section images sit), alt = heading, placeholders left out of the file name. A Bangla heading gives no usable file name (only stray Latin words such as "CSRM"), so such a section needs a pasted image or an `Image:` line. The FAQ has none |
 | `Steps:` … `End steps` | the deeper headings between become the DOM's numbered sequence, flat in the section: `div.digit-style` (Bengali numeral ১, ২, …) + `div.small-heading` (the step title) + its blocks. Step titles never become sections |
 | a list | shared renderer: `ul.theme-list` |
