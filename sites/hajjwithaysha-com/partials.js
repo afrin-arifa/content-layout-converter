@@ -149,7 +149,9 @@
       } else if (isButton(block)) {
         lines.push(...button(site, block, indent));
       } else {
-        lines.push(`${indent}<p>${block.html}</p>`);
+        const html = CLC.utils.splitCombinedBoldListHtml(block.html);
+
+        lines.push(`${indent}<p>${html}</p>`);
       }
     });
 

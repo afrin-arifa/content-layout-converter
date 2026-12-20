@@ -79,7 +79,7 @@
     // A table that is really a grid of cards becomes "Cards:" … "End cards" content for
     // the modes the website lists (config `cardTables`; core/card-tables.js).
     if (Array.isArray(site.cardTables) && site.cardTables.includes(modeId)) {
-      content.sections = CLC.cardTables.expandSections(content.sections, { domain: site.domain, ...(site.cardTableLines || {}) });
+      content.sections = CLC.cardTables.expandSections(content.sections, { domain: site.domain, domainAliases: site.domainAliases || [], ...(site.cardTableLines || {}) });
     }
 
     // "Step 01." lines without headings become the website's process cards (core/step-runs.js).

@@ -17,7 +17,8 @@ The folder has no blog page, so the Blog Page stays pending.
 | Inner Page | ready (`templates/inner-page.js`, `partials.js`) |
 | Inner Page FAQ | ready: the Inner Page's FAQ section |
 | Service Card | ready (`templates/service-card.js`): the Inner Page's `.service-wrapper` cards section (islamic-pattern unless `Background:` names one); written like that section, without the `Cards:` / `Steps:` / `Process:` line needed (headings without a section heading are all cards) |
-| Everything else | pending: no source yet |
+| Blog Page | ready (`templates/blog-page.js`, `partials-blog.js`): article and later content sections use the site's Inner Page theme classes |
+| Blog Page FAQ | ready: the Blog Page's FAQ section |
 
 ## Inner Page
 

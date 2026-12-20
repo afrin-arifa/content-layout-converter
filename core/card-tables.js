@@ -41,18 +41,26 @@
     return [...container.childNodes].find((node) => cleanText(node.textContent || "") !== "");
   }
 
-  function relative(href, domain) {
+  function relative(href, domain, domainAliases = []) {
     if (!domain) {
       return href;
     }
 
-    const host = domain.replace(/^www\./i, "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    const match = href.match(new RegExp(`^https?://(?:www\\.)?${host}(/[^#]*)?(#.*)?$`, "i"));
+    const hosts = [domain, ...domainAliases].filter(Boolean);
 
-    return match ? `${match[1] || "/"}${match[2] || ""}` : href;
+    for (const value of hosts) {
+      const host = value.replace(/^www\./i, "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const match = href.match(new RegExp(`^https?://(?:www\\.)?${host}(/[^#]*)?(#.*)?$`, "i"));
+
+      if (match) {
+        return `${match[1] || "/"}${match[2] || ""}`;
+      }
+    }
+
+    return href;
   }
 
-  function cellCard(html, domain) {
+  function cellCard(html, domain, domainAliases = []) {
     const container = createInertContainer(html);
     const first = firstContent(container);
 
@@ -83,7 +91,7 @@
     return {
       title,
       titleHtml: escapeText(title),
-      href: link && link.getAttribute("href") ? relative(link.getAttribute("href"), domain) : "",
+      href: link && link.getAttribute("href") ? relative(link.getAttribute("href"), domain, domainAliases) : "",
       html: rest,
     };
   }
@@ -104,7 +112,7 @@
       return null;
     }
 
-    const cards = filled.map((html) => cellCard(html, options.domain));
+    const cards = filled.map((html) => cellCard(html, options.domain, options.domainAliases));
 
     return cards.every(Boolean) ? cards : null;
   }

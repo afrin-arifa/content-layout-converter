@@ -180,6 +180,72 @@
   }
 
   /*
+   * One bold clipboard element may cover an entire comma-separated list.
+   * Split it into one <b> per item while keeping commas and conjunctions
+   * between items as plain text:
+   *   <b>Hajj registration, travel preparation, accommodation, transport, and pilgrim guidance</b>
+   * -> <b>Hajj registration</b>, <b>travel preparation</b>, ...
+   */
+  function splitCombinedBoldLists(root) {
+    [...root.querySelectorAll("b, strong")].reverse().forEach((bold) => {
+      if (bold.querySelector("a,b,strong,i,em,u,sup,sub")) {
+        return;
+      }
+
+      const text = cleanText(bold.textContent);
+
+      // Commas inside prices, currency amounts and long numbers are punctuation,
+      // not list separators.
+      if (/\d{1,3}(?:[,.]\d{2,3}){1,}/.test(text)) {
+        return;
+      }
+
+      const parts = text.split(/\s*,\s*/).map((part) => cleanText(part)).filter(Boolean);
+
+      if (parts.length < 3) {
+        return;
+      }
+
+      let conjunction = "";
+      const final = parts[parts.length - 1].match(/^(and|or|and\/or)\s+(.+)$/i);
+      const banglaFinal = parts[parts.length - 1].match(/^(এবং|ও)\s+(.+)$/);
+
+      if (final) {
+        conjunction = final[1];
+        parts[parts.length - 1] = final[2];
+      } else if (banglaFinal) {
+        conjunction = banglaFinal[1];
+        parts[parts.length - 1] = banglaFinal[2];
+      }
+
+      const doc = bold.ownerDocument;
+      const fragment = doc.createDocumentFragment();
+
+      parts.forEach((part, index) => {
+        if (index > 0) {
+          const conjunctionBefore = index === parts.length - 1 && conjunction ? `, ${conjunction} ` : ", ";
+
+          fragment.append(doc.createTextNode(conjunctionBefore));
+        }
+
+        const item = doc.createElement("b");
+
+        item.textContent = part;
+        fragment.append(item);
+      });
+
+      bold.replaceWith(fragment);
+    });
+  }
+
+  function splitCombinedBoldListHtml(html) {
+    const temp = createInertContainer(String(html || ""));
+
+    splitCombinedBoldLists(temp);
+    return temp.innerHTML;
+  }
+
+  /*
    * "Design & Build" -> "design-and-build" (existing image filename rule). Bangla text gets
    * an English name (core/bangla-slug.js): "রান্নাঘরের খরচ" -> "kitchen-cost", so a Bangla
    * heading never gives an empty file name ("/images/.webp").
@@ -257,6 +323,8 @@
     stripUnsafeHtml,
     unwrapParagraphs,
     unwrapBold,
+    splitCombinedBoldLists,
+    splitCombinedBoldListHtml,
     createImageSlug,
     escapeText,
     escapeAttr,

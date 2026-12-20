@@ -6,6 +6,7 @@
  *
  *   ownDomain: true    https://www.{domain}/treatments/otology -> /treatments/otology
  *                      (http / https, with or without www; the bare domain -> /)
+ *                      rules.ownDomains adds accepted aliases for the same conversion
  *   external: true     any other http(s) link: target="_blank" rel="nofollow"
  *   phone: { href, text }
  *                      a tel: link with the website's raw number – a Bangladeshi mobile
@@ -46,9 +47,32 @@
     return re.test(attrs) ? attrs.replace(re, `$1"${value}"`) : attrs.replace(/(\s*)$/, ` ${name}="${value}"$1`);
   }
 
+  function removeAttr(attrs, name) {
+    return attrs.replace(new RegExp(`\\s+${name}\\s*=\\s*(?:\"[^\"]*\"|'[^']*')`, "i"), "");
+  }
+
+  function removeRelValue(attrs, value) {
+    const re = new RegExp(`(\\srel\\s*=\\s*)("[^"]*"|'[^']*')`, "i");
+    const match = attrs.match(re);
+
+    if (!match) {
+      return attrs;
+    }
+
+    const quote = match[2][0];
+    const rel = match[2].slice(1, -1).split(/\s+/).filter((item) => item && item.toLowerCase() !== value.toLowerCase());
+
+    return rel.length ? attrs.replace(re, `$1${quote}${rel.join(" ")}${quote}`) : removeAttr(attrs, "rel");
+  }
+
   function applyLinkRules(html, rules = {}, domain = "") {
-    const host = domain ? escapeRe(domain.replace(/^www\./i, "")) : "";
-    const own = host ? new RegExp(`^https?://(?:www\\.)?${host}(?=/|$|[?#])`, "i") : null;
+    const ownHosts = [domain, ...(Array.isArray(rules.ownDomains) ? rules.ownDomains : [])]
+      .filter(Boolean)
+      .map((value) => escapeRe(value.replace(/^www\./i, "")));
+    const ownMatchers = ownHosts.map((host) => ({
+      host,
+      matcher: new RegExp(`^https?://(?:www\\.)?${host}(?=/|$|[?#])`, "i"),
+    }));
     const nofollowPaths = new Set(rules.nofollow || []);
 
     return String(html).replace(/<a\b([^>]*)>([\s\S]*?)<\/a(\s*)>/gi, (whole, attrs, inner, gap) => {
@@ -60,10 +84,16 @@
         return whole;
       }
 
-      if (rules.ownDomain && own && own.test(href)) {
-        href = href.replace(own, "") || "/";
-        href = href.startsWith("/") ? href : `/${href}`;
-        out = setAttr(out, "href", href);
+      if (rules.ownDomain) {
+        const own = ownMatchers.find((entry) => entry.matcher.test(href));
+
+        if (own) {
+          href = href.replace(own.matcher, "") || "/";
+          href = href.startsWith("/") ? href : `/${href}`;
+          out = setAttr(out, "href", href);
+          out = removeAttr(out, "target");
+          out = removeRelValue(out, "nofollow");
+        }
       }
 
       let nofollow = nofollowPaths.has(href.replace(/[?#].*$/, ""));

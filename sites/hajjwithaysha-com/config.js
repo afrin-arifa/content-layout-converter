@@ -9,6 +9,11 @@ CLC.registry.registerSite({
   id: "hajjwithaysha-com",
   label: "hajjwithaysha.com",
   domain: "hajjwithaysha.com",
+  // Accept the commonly pasted misspelling as this site's own domain.
+  domainAliases: ["hajjwithayesha.com"],
+  linkRules: {
+    ownDomains: ["hajjwithayesha.com"],
+  },
 
   images: {
     basePath: "/images/",
@@ -34,6 +39,17 @@ CLC.registry.registerSite({
     cta: { call: "Request for Book", button: { label: "Request a Booking", href: "/about-us/contact-us" } },
   },
 
+  blogPage: {
+    // The Blog Page uses the Inner Page's theme-button and picture conventions.
+    buttons: {
+      spacing: "mt-4",
+      link: { label: "Get Umrah Packages", href: "/about-us/contact-us" },
+      phone: { label: "Talk to Our Team", href: "tel:##phonecode##", number: "##phone##" },
+    },
+    picture: { media: "(max-width: 440px)", width: 690, height: 583 },
+    sidebar: [],
+  },
+
   placeholders: {
     relatedWidgets: "##related-widgets##",
   },
@@ -52,13 +68,17 @@ CLC.registry.registerSite({
 
   parsing: {
     "inner-page": { keepRepeatedText: true, keepImages: true },
+    "blog-page": { keepRepeatedText: true, keepImages: true },
     "inner-faq": { keepRepeatedText: true },
+    "blog-faq": { keepRepeatedText: true },
     "service-card": { keepRepeatedText: true, keepImages: true },
   },
 
   sectionGrouping: {
     "inner-page": "independent",
+    "blog-page": "independent",
     "inner-faq": "independent",
+    "blog-faq": "independent",
     "service-card": "independent",
   },
 
@@ -69,15 +89,19 @@ CLC.registry.registerSite({
 
   components: {
     "inner-page": "available",
+    "blog-page": "available",
     "inner-faq": "available",
+    "blog-faq": "available",
     "service-card": "available",
   },
 
-  helpers: ["partials.js"],
+  helpers: ["partials.js", "partials-blog.js"],
 
   templates: {
     "inner-page": "inner-page.js",
+    "blog-page": "blog-page.js",
     "inner-faq": "inner-faq.js",
+    "blog-faq": "blog-faq.js",
     "service-card": "service-card.js",
   },
 });
