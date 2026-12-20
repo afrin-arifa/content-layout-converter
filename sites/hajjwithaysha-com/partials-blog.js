@@ -92,9 +92,7 @@
       } else if (block.type === "paragraph" && isButton(block)) {
         lines.push(...button(site, block, indent));
       } else if (block.type === "paragraph") {
-        const html = CLC.utils.splitCombinedBoldListHtml(block.html);
-
-        lines.push(`${indent}<p>${html}</p>`);
+        lines.push(`${indent}<p>${block.html}</p>`);
       }
     });
 

@@ -239,10 +239,50 @@
   }
 
   function splitCombinedBoldListHtml(html) {
-    const temp = createInertContainer(String(html || ""));
+    return String(html || "").replace(/<(b|strong)\b[^>]*>([\s\S]*?)<\/(?:b|strong)\s*>/gi, (whole, tag, inner) => {
+      if (/<[^>]+>/.test(inner)) {
+        return whole;
+      }
 
-    splitCombinedBoldLists(temp);
-    return temp.innerHTML;
+      const text = cleanText(inner
+        .replace(/&nbsp;|&#160;|&#xa0;/gi, " ")
+        .replace(/<br\s*\/?>/gi, " ")
+        .replace(/&amp;/gi, "&")
+        .replace(/&lt;/gi, "<")
+        .replace(/&gt;/gi, ">"));
+
+      if (/^\d{1,3}(?:[,.]\d{2,3}){1,}/.test(text) || /\d{1,3}(?:[,.]\d{2,3}){1,}/.test(text)) {
+        return whole;
+      }
+
+      const parts = text.split(/\s*,\s*/).map((part) => cleanText(part)).filter(Boolean);
+
+      if (parts.length < 3) {
+        return whole;
+      }
+
+      let conjunction = "";
+      const final = parts[parts.length - 1].match(/^(and|or|and\/or)\s+(.+)$/i);
+      const banglaFinal = parts[parts.length - 1].match(/^(এবং|ও)\s+(.+)$/);
+
+      if (final) {
+        conjunction = final[1];
+        parts[parts.length - 1] = final[2];
+      } else if (banglaFinal) {
+        conjunction = banglaFinal[1];
+        parts[parts.length - 1] = banglaFinal[2];
+      }
+
+      return parts.map((part, index) => {
+        if (index === 0) {
+          return `<b>${part}</b>`;
+        }
+
+        const separator = index === parts.length - 1 && conjunction ? `, ${conjunction} ` : ", ";
+
+        return `${separator}<b>${part}</b>`;
+      }).join("");
+    });
   }
 
   /*

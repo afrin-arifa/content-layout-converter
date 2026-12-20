@@ -401,7 +401,10 @@
       const rules = CLC.links.rulesFor(site);
       const rendered = render({ site: siteId, mode: modeId, content });
       // A link glued to the words around it gets a space (every website).
-      const html = CLC.links.spaceAroundLinks(rules ? CLC.links.applyLinkRules(rendered, rules, site.domain) : rendered);
+      const linked = CLC.links.spaceAroundLinks(rules ? CLC.links.applyLinkRules(rendered, rules, site.domain) : rendered);
+      // A comma-separated clipboard list may arrive inside one bold element.
+      // Split it for every website and output mode, leaving numeric commas untouched.
+      const html = CLC.utils.splitCombinedBoldListHtml(linked);
 
       const page = mode.group === "page" ? CLC.pictures.webpOnly(html) : html;
 
