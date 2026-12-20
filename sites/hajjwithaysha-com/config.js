@@ -9,6 +9,7 @@ CLC.registry.registerSite({
   id: "hajjwithaysha-com",
   label: "hajjwithaysha.com",
   domain: "hajjwithaysha.com",
+  blogBanglaClass: false,
   // Accept the commonly pasted misspelling as this site's own domain.
   domainAliases: ["hajjwithayesha.com"],
   linkRules: {
@@ -42,12 +43,17 @@ CLC.registry.registerSite({
   blogPage: {
     // The Blog Page uses the Inner Page's theme-button and picture conventions.
     buttons: {
-      spacing: "mt-4",
-      link: { label: "Get Umrah Packages", href: "/about-us/contact-us" },
-      phone: { label: "Talk to Our Team", href: "tel:##phonecode##", number: "##phone##" },
+      spacing: "mt-3",
+      link: { label: "হজ প্যাকেজ বুক করুন", href: "/about-us/contact-us" },
+      phone: { label: "হজ পরামর্শ নিন", href: "tel:##phonecode##", number: "##phone-bn##" },
     },
     picture: { media: "(max-width: 440px)", width: 690, height: 583 },
-    sidebar: [],
+    sidebar: {
+      image: { src: "/images/step-by-step-guidance.webp", alt: "হজ ও উমরাহর প্রস্তুতি", width: 110, height: 110 },
+      title: "হজ ও উমরাহর প্রস্তুতি নিন",
+      text: "হজ ও উমরাহ প্যাকেজ, প্রশিক্ষণ ও ভ্রমণ প্রস্তুতি সম্পর্কে জানতে ##siteName-bn##-এর সঙ্গে যোগাযোগ করুন।",
+      review: "https://maps.app.goo.gl/6WoGJEcTPdqUcsrHA",
+    },
   },
 
   placeholders: {
@@ -68,7 +74,7 @@ CLC.registry.registerSite({
 
   parsing: {
     "inner-page": { keepRepeatedText: true, keepImages: true },
-    "blog-page": { keepRepeatedText: true, keepImages: true },
+    "blog-page": { keepRepeatedText: true, keepImages: true, keepBareBlockquotes: true },
     "inner-faq": { keepRepeatedText: true },
     "blog-faq": { keepRepeatedText: true },
     "service-card": { keepRepeatedText: true, keepImages: true },

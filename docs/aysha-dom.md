@@ -8,7 +8,9 @@ Built on 2026-11-30 from the abit folder (the user asked to work from it):
 `tests/fixtures/aysha-inner-reference.js`; `tests/aysha-inner-input.js` turns it back
 into pasted content and the test compares every part.
 
-The folder has no blog page, so the Blog Page stays pending.
+**Blog Page**: the supplied Bangla Hajj guide DOM (`Pasted text #1`). Verbatim copy:
+`tests/fixtures/aysha-blog-reference.js`; `tests/aysha-blog-input.js` turns it back
+into pasted content and the test compares the complete blog.
 
 ## Components
 

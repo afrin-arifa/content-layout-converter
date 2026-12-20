@@ -77,12 +77,14 @@
     const source = node.tagName.toLowerCase() === "picture" ? node.querySelector("source[srcset]") : null;
     const digits = (name) => (/^\d{1,5}$/.test(String(img.getAttribute(name) || "").trim()) ? img.getAttribute(name).trim() : "");
     const loading = String(img.getAttribute("loading") || "").trim().toLowerCase();
+    const sourceType = source ? String(source.getAttribute("type") || "").trim() : "";
 
     return {
       type: "image",
       src,
       srcset: source ? firstSrcsetUrl(source.getAttribute("srcset")) : "",
       media: source && /^[\w\s():.,-]{1,200}$/.test(source.getAttribute("media") || "") ? source.getAttribute("media") : "",
+      sourceType: /^image\/[\w.+-]{1,40}$/.test(sourceType) ? sourceType : "",
       alt: cleanText(img.getAttribute("alt") || ""),
       width: digits("width"),
       height: digits("height"),

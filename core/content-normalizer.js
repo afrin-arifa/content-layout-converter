@@ -127,9 +127,9 @@
 
     // Only produced with the parser option `keepImages` (see core/parser.js).
     if (item.type === "image") {
-      const { src, srcset, media, alt, width, height, loading } = item;
+      const { src, srcset, media, sourceType, alt, width, height, loading } = item;
 
-      return { type: "image", src, srcset, media, alt, width, height, loading };
+      return { type: "image", src, srcset, media, sourceType: sourceType || "", alt, width, height, loading };
     }
 
     return null;

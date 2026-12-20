@@ -22,26 +22,17 @@ CLC.registry.defineTemplate("hajjwithaysha-com", "blog-page", function (content,
 
   for (let index = 0; index < rest.length; index += 1) {
     const opener = rest[index];
-    const grouped = opener.blocks.some(helpers.isSubsections);
     const subsections = [];
 
-    while (index + 1 < rest.length && rest[index + 1].level > opener.level && (grouped || rest[index + 1].level >= 4)) {
-      const sub = rest[(index += 1)];
-
-      if (sub.blocks.some(helpers.isEndSubsections)) {
-        sub.blocks = sub.blocks.filter((block) => !helpers.isEndSubsections(block));
-        subsections.push(sub);
-        break;
-      }
-
-      subsections.push(sub);
+    while (index + 1 < rest.length && rest[index + 1].level > opener.level) {
+      subsections.push(rest[(index += 1)]);
     }
 
     main.push(...h.section(site, opener, subsections, col));
   }
 
   if (faq) {
-    main.push(...helpers.faqSection(site, faq));
+    main.push(...h.faqSection(site, faq, col));
   }
 
   return [
@@ -51,7 +42,7 @@ CLC.registry.defineTemplate("hajjwithaysha-com", "blog-page", function (content,
     '            <div class="col-lg-8 col-md-10 mb-5 mb-lg-0">',
     ...main,
     "            </div>",
-    ...site.blogPage.sidebar.map((line) => `            ${line}`),
+    ...h.sidebar(site, "            "),
     "        </div>",
     "    </div>",
     "</div>",

@@ -108,7 +108,7 @@ sites/
   ecosphereasia-com/       ecosphereasia.com: Inner Page, Inner Page FAQ, Service Card (docs/ecosphereasia-com-dom.md)
   rongininterior-com/      rongininterior.com: Inner Page, Inner Page FAQ, Service Card (docs/rongin-dom.md)
   hijazhajjnumrah-com/     hijazhajjnumrah.com: Blog Page, Blog Page FAQ (docs/hijaz-dom.md)
-  hajjwithaysha-com/       hajjwithaysha.com: Inner Page, Inner Page FAQ, Service Card (docs/aysha-dom.md)
+  hajjwithaysha-com/       hajjwithaysha.com: Inner Page, Blog Page, Inner/Blog FAQ, Service Card (docs/aysha-dom.md)
   sampanresort-com/        sampanresort.com: Blog Page, Blog Page FAQ (docs/sampan-dom.md)
   foraplacetolive-com/     foraplacetolive.com: Blog Page, Blog Page FAQ (docs/placetolive-dom.md)
   ctbinfo-com/             ctbinfo.com: Inner Page, Blog Page, Inner Page FAQ, Blog Page FAQ, Product Card, Process Card (docs/ctbinfo-dom.md)

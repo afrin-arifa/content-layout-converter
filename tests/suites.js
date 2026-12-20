@@ -73,7 +73,7 @@
         // The one intended change: Page modes drop the first section's .jpg version image.
         const paged = CLC.modes.get(mode) && CLC.modes.get(mode).group === "page" ? CLC.pictures.webpOnly(expected.html) : expected.html;
         // The other intended change: the link rules for every site (core/link-rules.js).
-        const want = CLC.links.applyLinkRules(paged, CLC.links.DEFAULT_RULES, "");
+        const want = CLC.utils.splitCombinedBoldListHtml(CLC.links.applyLinkRules(paged, CLC.links.DEFAULT_RULES, ""));
 
         assert.equal(actual.html, want);
         assert.equal(actual.status, expected.status, "status message");
@@ -328,6 +328,19 @@
     );
 
     assert.equal(out, '<p>A <b>bold</b> <i>it</i> <b>s</b> <i>e</i> <a href="">bad</a> <a href="/ok">ok</a></p>');
+  });
+
+  test("combined bold lists use individual bold items for every site", async (assert) => {
+    const html = "<h1>Travel support</h1><p><b>Hajj registration, travel preparation, accommodation, transport, and pilgrim guidance</b></p>";
+    const expected = "<b>Hajj registration</b>, <b>travel preparation</b>, <b>accommodation</b>, <b>transport</b>, and <b>pilgrim guidance</b>";
+
+    for (const site of ["website-a", "hajjwithaysha-com"]) {
+      await CLC.siteLoader.ensureSiteLoaded(site, "..");
+      const out = CLC.engine.generate({ site, mode: "inner-page", html, text: "" }).html;
+
+      assert.includes(out, expected, `${site}: individual bold items`);
+      assert.notIncludes(out, "<b>Hajj registration, travel preparation", `${site}: no combined bold list`);
+    }
   });
 
   test("paste sanitizer does not execute event handlers while parsing", async (assert) => {
@@ -2875,6 +2888,8 @@
   function canon(el) {
     const copy = (typeof el === "string" ? parse(el) : el).cloneNode(true);
 
+    copy.innerHTML = CLC.utils.splitCombinedBoldListHtml(copy.innerHTML);
+
     [copy, ...copy.querySelectorAll("*")].forEach((node) => {
       const attrs = [...node.attributes].map((a) => [a.name, a.value]).sort(([a], [b]) => a.localeCompare(b));
 
@@ -3539,7 +3554,7 @@
     assert.equal(acc.querySelectorAll(".open, .active").length, 2);
     assert.equal(acc.querySelector(".faq-title").className, "faq-title open");
     assert.includes(acc.querySelectorAll(".faq-title")[8].textContent, "বাড়ি নির্মাণে কোন সাইজের রড");
-    assert.includes(acc.querySelectorAll(".faq-body")[9].innerHTML, "<b>ব্র্যান্ড, গ্রেড");
+    assert.includes(acc.querySelectorAll(".faq-body")[9].innerHTML, "<b>ব্র্যান্ড</b>, <b>গ্রেড</b>");
     assert.includes(acc.querySelector(".faq-body").textContent, "৳81,000 to ৳98,000");
     assert.equal(body.querySelectorAll(".faq-title").length, CS_REF.querySelectorAll(".faq-title").length);
     assert.ok(!body.querySelector(":scope > section > .container > h3:not(.faq-title)"), "no question outside the accordion");
@@ -7581,6 +7596,7 @@
 
   const CP = "conspert-com";
   const CPI_REF = parseRef(window.CONSPERT_INNER_REFERENCE);
+  const CPB_REF = parseRef(window.CONSPERT_BLOG_REFERENCE);
 
   async function conspert(html = window.conspertInnerInput(CPI_REF), mode = "inner-page") {
     await CLC.siteLoader.ensureSiteLoaded(CP, "..");
@@ -7589,17 +7605,48 @@
     return { out, body: parse(out.html) };
   }
 
-  test("Conspert: configured from its own folder; Inner Page and its FAQ, Service Card and Process Card ready, every other component pending", async (assert) => {
+  async function conspertBlog(html = window.conspertBlogInput(CPB_REF), mode = "blog-page") {
+    await CLC.siteLoader.ensureSiteLoaded(CP, "..");
+    const out = CLC.engine.generate({ site: CP, mode, html, text: "" });
+
+    return { out, body: parse(out.html) };
+  }
+
+  test("Conspert: configured from its own folder; Inner Page, Blog Page, FAQ, Service Card and Process Card ready, every other component pending", async (assert) => {
     const { pending, failed } = await CLC.siteLoader.ensureSiteLoaded(CP, "..");
 
     assert.equal(pending, false);
     assert.equal(failed.length, 0, `failed: ${failed.join(", ")}`);
     assert.equal(CLC.registry.getListing(CP).domain, "conspert.com");
-    const ready = ["inner-page", "inner-faq", "service-card", "process-card"];
+    const ready = ["inner-page", "inner-faq", "service-card", "process-card", "blog-page"];
 
     ready.forEach((mode) => assert.equal(CLC.registry.getComponentStatus(CP, mode), "ready", mode));
     CLC.modes.all().filter((m) => ![...ready, "dom-template"].includes(m.id)).forEach((mode) =>
       assert.equal(CLC.registry.getComponentStatus(CP, mode.id), "pending", mode.id));
+  });
+
+  test("Conspert Blog Page vs supplied DOM: every part identical", async (assert) => {
+    const { out, body } = await conspertBlog();
+    const expected = CPB_REF.firstElementChild.cloneNode(true);
+
+    expected.querySelector(".col-lg-8.col-md-10").querySelectorAll("a b, a strong").forEach((bold) => bold.replaceWith(...bold.childNodes));
+
+    assert.equal(out.status, "Generated ✓");
+    assert.equal(checkBalanced(out.html), null);
+    assert.equal(canon(body.firstElementChild), canon(expected).replace(/&nbsp;(?=<)/g, ""));
+    assert.ok(out.html.endsWith("</div>\n##related-widgets##"));
+  });
+
+  test("Conspert Blog Page: Image lines use the site image size and feature loading", async (assert) => {
+    const { body } = await conspertBlog("<h1>Piling cost</h1><p>Intro.</p><p>Image: piling-cost | Piling work</p><h2>Rates</h2><p>Details.</p>");
+    const picture = body.querySelector("article picture");
+
+    assert.equal(picture.className, "d-block my-4");
+    assert.equal(picture.querySelector("source").getAttribute("srcset"), "/images/piling-cost-sm.webp");
+    assert.equal(picture.querySelector("img").getAttribute("src"), "/images/piling-cost.webp");
+    assert.equal(picture.querySelector("img").getAttribute("width"), "850");
+    assert.equal(picture.querySelector("img").getAttribute("height"), "400");
+    assert.ok(!picture.querySelector("img").hasAttribute("loading"));
   });
 
   test("Conspert Inner Page vs source DOM: every part identical (hero, cards, process, image rows, table + note, CTA, h4 parts, FAQ)", async (assert) => {
@@ -8258,6 +8305,7 @@
 
   const HA = "hajjwithaysha-com";
   const HAI_REF = parseRef(window.AYSHA_INNER_REFERENCE);
+  const HAB_REF = parseRef(window.AYSHA_BLOG_REFERENCE);
 
   async function aysha(html = window.ayshaInnerInput(HAI_REF), mode = "inner-page") {
     await CLC.siteLoader.ensureSiteLoaded(HA, "..");
@@ -8266,17 +8314,28 @@
     return { out, body: parse(out.html) };
   }
 
-  test("Hajj with Aysha: configured from its own folder; Inner Page and its FAQ, Service Card ready, every other component pending", async (assert) => {
+  test("Hajj with Aysha: configured from its own folder; Inner Page, Blog Page and their FAQ, Service Card ready", async (assert) => {
     const { pending, failed } = await CLC.siteLoader.ensureSiteLoaded(HA, "..");
 
     assert.equal(pending, false);
     assert.equal(failed.length, 0, `failed: ${failed.join(", ")}`);
     assert.equal(CLC.registry.getListing(HA).domain, "hajjwithaysha.com");
-    const ready = ["inner-page", "inner-faq", "service-card"];
+    const ready = ["inner-page", "blog-page", "inner-faq", "blog-faq", "service-card"];
 
     ready.forEach((mode) => assert.equal(CLC.registry.getComponentStatus(HA, mode), "ready", mode));
     CLC.modes.all().filter((m) => ![...ready, "dom-template"].includes(m.id)).forEach((mode) =>
       assert.equal(CLC.registry.getComponentStatus(HA, mode.id), "pending", mode.id));
+  });
+
+  test("Hajj with Aysha own-domain alias is rendered as a relative internal link", async (assert) => {
+    const { out } = await aysha(
+      '<h1>Hajj and Umrah</h1><p><a href="https://www.hajjwithayesha.com/services" target="_blank" rel="nofollow">Hajj and Umrah services</a></p>',
+      "inner-page",
+    );
+
+    assert.includes(out.html, 'href="/services"', "misspelled own-domain URL becomes relative");
+    assert.notIncludes(out.html, 'href="https://www.hajjwithayesha.com/services"', "absolute own-domain URL is removed");
+    assert.notIncludes(out.html, 'target="_blank"', "own-domain link does not open externally");
   });
 
   test("Hajj with Aysha Inner Page vs source DOM: every part identical (hero, centred + ##umrah-packages##, cards, image rows with masks, CTA, FAQ)", async (assert) => {
@@ -8308,6 +8367,28 @@
     assert.equal(three.querySelector("a .text").textContent, "Talk to Our Team: ##phone##");
     assert.notIncludes(out.html, "javascript:");
     assert.notIncludes(out.html, "onclick");
+  });
+
+  test("Hajj with Aysha splits one bold comma-separated list into individual bold items", async (assert) => {
+    const { out } = await aysha(
+      "<h1>Hajj support</h1><p><b>Hajj registration, travel preparation, accommodation, transport, and pilgrim guidance</b></p>",
+    );
+
+    assert.includes(
+      out.html,
+      "<b>Hajj registration</b>, <b>travel preparation</b>, <b>accommodation</b>, <b>transport</b>, and <b>pilgrim guidance</b>",
+    );
+  });
+
+  test("Hajj with Aysha Blog Page vs supplied DOM: the complete Bangla blog, FAQ and sidebar match", async (assert) => {
+    await CLC.siteLoader.ensureSiteLoaded(HA, "..");
+    const html = window.ayshaBlogInput(HAB_REF);
+    const out = CLC.engine.generate({ site: HA, mode: "blog-page", html, text: "" });
+    const body = parse(out.html);
+
+    assert.equal(out.status, "Generated ✓");
+    assert.equal(checkBalanced(out.html), null);
+    assert.equal(canon(body.firstElementChild), canon(HAB_REF.firstElementChild || HAB_REF), "whole blog wrapper");
   });
 
   test("Hajj with Aysha Inner Page FAQ mode: the DOM's FAQ section (Bangla boxes lang=bn)", async (assert) => {
