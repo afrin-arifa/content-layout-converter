@@ -110,6 +110,22 @@
     assert.includes(CLC.utils.strongTags('<b class="x">a</b><B>b</B>'), '<strong class="x">a</strong><strong>b</strong>');
   });
 
+  test("Markdown import converts common document formatting safely", (assert) => {
+    const html = CLC.markdownImport.toHtml(
+      "# Guide\n\nText with **bold** and [a link](/about) and [bad](javascript:alert(1)).\n\n- First\n- Second\n\n| A | B |\n| --- | --- |\n| One | Two |\n\n<script>bad()</script>",
+    );
+    const content = parse(html);
+
+    assert.equal(content.querySelector("h1").textContent, "Guide");
+    assert.equal(content.querySelector("p strong").textContent, "bold");
+    assert.equal(content.querySelector("p a").getAttribute("href"), "/about");
+    assert.equal(content.querySelectorAll("p a").length, 1);
+    assert.notIncludes(html, 'href="javascript:');
+    assert.equal([...content.querySelectorAll("ul > li")].map((item) => item.textContent).join("|"), "First|Second");
+    assert.equal(content.querySelector("table tbody td").textContent, "One");
+    assert.notIncludes(html, "<script>");
+  });
+
   /* ---------- Generated HTML validity ---------- */
 
   test("every output is well-formed (balanced tags)", (assert) => {
@@ -279,6 +295,25 @@
 
     assert.equal(out.html, "<!-- HTML template is empty -->");
     assert.equal(out.status, "Template is empty");
+  });
+
+  test("dom-template without content slots keeps the template shell and inserts supplied content", (assert) => {
+    const out = CLC.engine.generate({
+      site: SITE,
+      mode: "dom-template",
+      html: "<h1>Fresh heading</h1><p>Fresh paragraph</p><ul><li>First</li><li>Second</li></ul><script>window.bad = true</script>",
+      text: "",
+      domTemplate: '<main class="shell"><div class="layout"></div></main>',
+    });
+    const body = parse(out.html);
+    const shell = body.querySelector("main.shell");
+
+    assert.equal(out.status, "Generated ✓");
+    assert.ok(shell, "template shell remains");
+    assert.equal(shell.querySelector("h1").textContent, "Fresh heading");
+    assert.equal(shell.querySelector("p").textContent, "Fresh paragraph");
+    assert.equal([...shell.querySelectorAll("ul > li")].map((item) => item.textContent).join("|"), "First|Second");
+    assert.notIncludes(out.html, "window.bad");
   });
 
   test("a template that throws is reported as generation failed", (assert) => {

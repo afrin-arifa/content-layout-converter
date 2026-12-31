@@ -16,6 +16,11 @@
     status: $("statusMsg"),
     editor: $("editor"),
     output: $("output"),
+    documentUrl: $("documentUrl"),
+    markdownFile: $("markdownFile"),
+    importUrlBtn: $("importUrlBtn"),
+    importFileBtn: $("importFileBtn"),
+    importStatus: $("importStatus"),
     domTemplatePanel: $("domTemplatePanel"),
     domTemplate: $("domTemplate"),
     generateBtn: $("generateBtn"),
@@ -331,6 +336,141 @@
     return CLC.pasteSanitizer.linesToParagraphs(els.editor.innerHTML);
   }
 
+  function setImportStatus(message, isError = false) {
+    els.importStatus.textContent = message;
+    els.importStatus.classList.toggle("is-error", isError);
+  }
+
+  function importUrlDetails(value) {
+    let url;
+
+    try {
+      url = new URL(value);
+    } catch {
+      throw new Error("Enter a valid Google Docs link or Markdown URL.");
+    }
+
+    if (!["http:", "https:"].includes(url.protocol)) {
+      throw new Error("Only HTTP and HTTPS document links are supported.");
+    }
+
+    if (url.hostname === "docs.google.com") {
+      const match = url.pathname.match(/\/document\/(?:u\/\d+\/)?d\/([^/]+)/);
+
+      if (!match) {
+        throw new Error("That does not look like a Google Docs document link.");
+      }
+
+      return {
+        kind: "google-doc",
+        url: `https://docs.google.com/document/d/${encodeURIComponent(match[1])}/export?format=html`,
+      };
+    }
+
+    if (/\.(?:md|markdown)$/i.test(url.pathname)) {
+      return { kind: "markdown", url: url.href };
+    }
+
+    throw new Error("Use a Google Docs document link or a URL ending in .md or .markdown.");
+  }
+
+  async function setImportedContent(html) {
+    const safeHtml = CLC.pasteSanitizer.sanitizePastedHtml(html);
+    const editorHtml = CLC.pasteSanitizer.linesToParagraphs(safeHtml);
+    const content = CLC.utils.createInertContainer(editorHtml);
+
+    if (!content.textContent.trim() && !content.querySelector("img,table,ul,ol")) {
+      throw new Error("The document has no importable content.");
+    }
+
+    els.editor.innerHTML = editorHtml;
+    layoutChoices.clear();
+    refreshImageList();
+
+    if (hasGenerated) {
+      await generate();
+    }
+  }
+
+  async function importFromUrl() {
+    const details = importUrlDetails(els.documentUrl.value.trim());
+
+    setImportStatus("Importing document…");
+    let response;
+
+    try {
+      response = await fetch(details.url, { credentials: "omit" });
+    } catch {
+      throw new Error("Could not read that link. It may be private or blocked by browser CORS; try a public link or import a local .md file.");
+    }
+
+    if (!response.ok) {
+      if (response.status === 401 || response.status === 403) {
+        throw new Error("Access denied. Set the Google Doc to “Anyone with the link” or use a public Markdown URL.");
+      }
+      throw new Error(`The document request failed (HTTP ${response.status}).`);
+    }
+
+    const source = await response.text();
+
+    if (details.kind === "markdown") {
+      await setImportedContent(CLC.markdownImport.toHtml(source));
+      setImportStatus("Markdown URL imported.");
+      return;
+    }
+
+    if (/accounts\.google\.com/i.test(response.url || "")) {
+      throw new Error("Google redirected to sign-in. Share the document with “Anyone with the link” first.");
+    }
+
+    const document = new DOMParser().parseFromString(source, "text/html");
+
+    if (document.querySelector('form[action*="ServiceLogin"], input[type="password"]')) {
+      throw new Error("Google returned a sign-in page. Share the document with “Anyone with the link” first.");
+    }
+
+    await setImportedContent(document.body.innerHTML);
+    setImportStatus("Google Doc imported.");
+  }
+
+  async function importMarkdownFile() {
+    const file = els.markdownFile.files && els.markdownFile.files[0];
+
+    if (!file) {
+      throw new Error("Choose a Markdown file first.");
+    }
+    if (!/\.(?:md|markdown)$/i.test(file.name)) {
+      throw new Error("Choose a .md or .markdown file.");
+    }
+
+    const markdown = await file.text();
+
+    if (!markdown.trim()) {
+      throw new Error("The selected Markdown file is empty.");
+    }
+
+    await setImportedContent(CLC.markdownImport.toHtml(markdown));
+    setImportStatus(`${file.name} imported.`);
+  }
+
+  async function runImport(importer) {
+    els.importUrlBtn.disabled = true;
+    els.importFileBtn.disabled = true;
+
+    try {
+      await importer();
+    } catch (error) {
+      console.error(error);
+      setImportStatus(error.message || "Import failed.", true);
+    } finally {
+      els.importUrlBtn.disabled = false;
+      els.importFileBtn.disabled = false;
+    }
+  }
+
+  els.importUrlBtn.addEventListener("click", () => runImport(importFromUrl));
+  els.importFileBtn.addEventListener("click", () => runImport(importMarkdownFile));
+
   /* ---------- Paste ---------- */
 
   els.editor.addEventListener("paste", (event) => {
@@ -391,6 +531,9 @@
     els.editor.innerHTML = "";
     els.domTemplate.value = "";
     els.output.textContent = "";
+    els.documentUrl.value = "";
+    els.markdownFile.value = "";
+    setImportStatus("");
     hasGenerated = false;
     layoutChoices.clear();
     refreshImageList();

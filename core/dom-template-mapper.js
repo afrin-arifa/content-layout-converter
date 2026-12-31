@@ -175,6 +175,15 @@
     const options = { ...DEFAULTS, ...(siteOptions || {}) };
     const template = createInertContainer(templateHTML);
     const data = parseTemplateContent(createInertContainer(contentHtml));
+    const hasContentSlots = template.querySelector("h1,h2,h3,h4,h5,h6,p,ul,ol");
+
+    if (!hasContentSlots && String(contentHtml || "").trim()) {
+      const content = CLC.pasteSanitizer.sanitizePastedHtml(contentHtml);
+      const root = template.children.length === 1 ? template.firstElementChild : template;
+
+      root.insertAdjacentHTML("beforeend", content);
+      return template.innerHTML.trim();
+    }
 
     fillHeading(template, data);
     fillParagraphs(template, data);

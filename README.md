@@ -15,8 +15,16 @@ Plain HTML, CSS and JavaScript. No build step and no dependencies. Open
    - **List**: UL, OL
    - **Table**
    - **FAQ**: Inner Page FAQ, Blog Page FAQ
-   - **DOM Template**: paste any HTML template and fill it with the content
-3. Paste your content and click **Generate** (or press Ctrl/Cmd + Enter).
+   - **DOM Template**: paste an HTML template, with or without existing content;
+     matching slots are filled, or supplied content is inserted into the template
+     root when it has no heading, paragraph or list slots.
+3. Paste your content and click **Generate** (or press Ctrl/Cmd + Enter), or import
+   from the panel above the editor:
+   - Enter a Google Docs link shared with **Anyone with the link**, or a public
+     Markdown URL ending in `.md` / `.markdown`.
+   - Choose a local `.md` / `.markdown` file to import without uploading it.
+   - Google Docs imports may be blocked by browser CORS; use a local Markdown
+     file if the document link cannot be read.
    - Changing the website or output type afterwards regenerates the output automatically.
 4. Click **Copy** (or press Ctrl/Cmd + Shift + C).
 

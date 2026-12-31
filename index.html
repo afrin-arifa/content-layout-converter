@@ -75,6 +75,22 @@
 
                 <h3>Paste Content</h3>
 
+                <div class="g-import-box" aria-labelledby="importHeading">
+                    <h4 id="importHeading">Import from Google Docs or Markdown</h4>
+                    <p class="g-import-hint">Google Docs must be shared publicly. Private docs and links blocked by CORS cannot be imported here.</p>
+                    <label for="documentUrl">Public Google Docs link or Markdown URL</label>
+                    <div class="g-import-row">
+                        <input id="documentUrl" type="url" placeholder="https://docs.google.com/document/d/… or …/file.md">
+                        <button class="g-action-btn" id="importUrlBtn" type="button">Import link</button>
+                    </div>
+                    <label for="markdownFile">Or choose a local Markdown file (.md)</label>
+                    <div class="g-import-row">
+                        <input id="markdownFile" type="file" accept=".md,.markdown,text/markdown">
+                        <button class="g-action-btn" id="importFileBtn" type="button">Import file</button>
+                    </div>
+                    <span id="importStatus" class="g-import-status" role="status" aria-live="polite"></span>
+                </div>
+
                 <div id="editor" class="g-editor" contenteditable="true" data-placeholder="Paste content here..."></div>
 
 
@@ -113,6 +129,7 @@
     <script src="core/site-loader.js"></script>
     <script src="core/dom-template-mapper.js"></script>
     <script src="core/paste-sanitizer.js"></script>
+    <script src="core/markdown-import.js"></script>
     <script src="core/picture-format.js"></script>
     <script src="core/link-rules.js"></script>
     <script src="core/template-engine.js"></script>

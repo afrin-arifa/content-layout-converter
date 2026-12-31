@@ -1187,6 +1187,52 @@
     assert.ok(q("#domTemplatePanel").hidden);
   });
 
+  test("Markdown file import replaces editor content with parsed HTML", async (assert) => {
+    const input = q("#markdownFile");
+    const transfer = new win.DataTransfer();
+    const file = new win.File(["# Imported guide\n\nA **bold** paragraph.\n\n- First\n- Second"], "guide.md", { type: "text/markdown" });
+
+    transfer.items.add(file);
+    input.files = transfer.files;
+    q("#importFileBtn").click();
+
+    await until(() => q("#importStatus").textContent === "guide.md imported.", "Markdown file import");
+
+    assert.equal(q("#editor h1").textContent, "Imported guide");
+    assert.equal(q("#editor p b").textContent, "bold");
+    assert.equal([...q("#editor").querySelectorAll("ul > li")].map((item) => item.textContent).join("|"), "First|Second");
+
+    await generate();
+    assert.includes(output(), "<strong>bold</strong>");
+  });
+
+  test("public Google Docs link imports exported HTML", async (assert) => {
+    const previousFetch = win.fetch;
+    const requests = [];
+    win.fetch = async (url, options) => {
+      requests.push({ url: String(url), options });
+      return {
+        ok: true,
+        status: 200,
+        url: String(url),
+        text: async () => "<html><body><h1>Imported Doc</h1><p>From Google Docs.</p></body></html>",
+      };
+    };
+
+    try {
+      q("#documentUrl").value = "https://docs.google.com/document/d/doc-test-id/edit?usp=sharing";
+      q("#importUrlBtn").click();
+      await until(() => q("#importStatus").textContent === "Google Doc imported.", "Google Doc import");
+
+      assert.equal(requests[0].url, "https://docs.google.com/document/d/doc-test-id/export?format=html");
+      assert.equal(requests[0].options.credentials, "omit");
+      assert.equal(q("#editor h1").textContent, "Imported Doc");
+      assert.equal(q("#editor p").textContent, "From Google Docs.");
+    } finally {
+      win.fetch = previousFetch;
+    }
+  });
+
   test("website switch regenerates with the selected site's templates", async (assert) => {
     // Test-only second website registered at runtime (not shipped).
     win.CLC.registry.listSite({ id: "ui-test-site", label: "UI Test Site" });

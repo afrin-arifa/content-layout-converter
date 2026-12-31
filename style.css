@@ -70,6 +70,55 @@ body {
   border: 1px solid #ddd;
 }
 
+.g-import-box {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 14px;
+  border: 1px solid #ddd;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.g-import-box h4,
+.g-import-box p {
+  margin: 0;
+}
+
+.g-import-hint {
+  color: #666;
+  font-size: 13px;
+}
+
+.g-import-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.g-import-row input[type="url"] {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+}
+
+.g-import-row input[type="file"] {
+  flex: 1;
+  min-width: 0;
+}
+
+.g-import-status {
+  min-height: 1.2em;
+  color: #333;
+  font-size: 13px;
+}
+
+.g-import-status.is-error {
+  color: #a11;
+}
+
 .g-editor {
   outline: none;
 }
@@ -462,6 +511,11 @@ body {
 @media (max-width: 768px) {
   .g-panels {
     grid-template-columns: 1fr;
+  }
+
+  .g-import-row {
+    align-items: stretch;
+    flex-direction: column;
   }
 
   .g-dropdown-menu {
