@@ -61,7 +61,7 @@
   }
 
   /* <picture> or a standalone <img> -> image block (null without a usable src). */
-  function imageBlock(node) {
+  function imageBlock(node, options = {}) {
     const img = node.tagName.toLowerCase() === "img" ? node : node.querySelector("img");
 
     if (!img) {
@@ -85,7 +85,7 @@
       srcset: source ? firstSrcsetUrl(source.getAttribute("srcset")) : "",
       media: source && /^[\w\s():.,-]{1,200}$/.test(source.getAttribute("media") || "") ? source.getAttribute("media") : "",
       sourceType: /^image\/[\w.+-]{1,40}$/.test(sourceType) ? sourceType : "",
-      alt: cleanText(img.getAttribute("alt") || ""),
+      alt: options.preserveImageAlt ? String(img.getAttribute("alt") || "") : cleanText(img.getAttribute("alt") || ""),
       width: digits("width"),
       height: digits("height"),
       loading: loading === "lazy" || loading === "eager" ? loading : "",
@@ -133,7 +133,8 @@
         const textOnly = cleanText(node.textContent);
 
         if (html && current && isNew(textOnly)) {
-          current.content.push({ type: "p", html, quote: true });
+          const lang = String(node.getAttribute("lang") || "").trim();
+          current.content.push({ type: "p", html, quote: true, ...(lang ? { quoteLang: lang } : {}) });
           allPreviousContent.add(textOnly);
         }
 
@@ -211,7 +212,7 @@
           return;
         }
 
-        const block = imageBlock(node);
+        const block = imageBlock(node, options);
 
         if (block) {
           if (!current) {
@@ -233,7 +234,9 @@
         if (cleanedHtml && isNew(textOnly)) {
           // A paragraph inside a pasted <blockquote> is flagged, so templates
           // with a note/quote component can use it (others ignore the flag).
-          current.content.push(node.closest("blockquote") ? { type: "p", html: cleanedHtml, quote: true } : { type: "p", html: cleanedHtml });
+          const closestQuote = node.closest("blockquote");
+          const lang = closestQuote ? String(closestQuote.getAttribute("lang") || "").trim() : "";
+          current.content.push(closestQuote ? { type: "p", html: cleanedHtml, quote: true, ...(lang ? { quoteLang: lang } : {}) } : { type: "p", html: cleanedHtml });
 
           allPreviousContent.add(textOnly);
         }
@@ -250,10 +253,26 @@
 
         node.querySelectorAll(":scope > li").forEach((li) => {
           let item = li.innerHTML;
+          const breaks = [];
 
           item = item.replace(/<img[^>]*>/gi, "");
           item = unwrapParagraphs(item);
+
+          if (options.keepListBreaks) {
+            item = item.replace(/<br\s*\/?>/gi, () => {
+              const marker = `__CLC_LIST_BREAK_${breaks.length}__`;
+
+              breaks.push(marker);
+
+              return marker;
+            });
+          }
+
           item = cleanInlineHtml(item);
+
+          breaks.forEach((marker) => {
+            item = item.replace(marker, "<br>");
+          });
 
           const textOnly = cleanText(li.textContent);
 

@@ -20,7 +20,34 @@ with it part by part, with attribute order and whitespace normalized.
 | Table | ready: shared renderer, `.table-responsive > table.table.table-bordered > thead` (plain) with `th.align-middle` on the last header cell (the supplied table) |
 | Product Card | ready (`templates/product-card.js`): the supplied `.interior-card` section (see below) |
 | Process Card | ready (`templates/process-card.js`): the supplied `.process-card` section (see below) |
-| Blog Page, Left / Right / No Image, Blog FAQ, Service / Step / Common Card | pending: no DOM supplied |
+| Blog Page | ready (`templates/blog-page.js`): the supplied flat-pricing Blog Page DOM (`tests/fixtures/assure-blog-reference.js`) |
+| Blog FAQ | ready (`templates/blog-faq.js`): the Blog Page's Bootstrap accordion |
+| Left / Right / No Image, Service / Step / Common Card | pending: no DOM supplied |
+
+## Blog Page
+
+Source: the supplied Assure Group Bangla flat-pricing Blog Page
+(`tests/fixtures/assure-blog-reference.js`).
+
+| Pasted content | Output |
+|---|---|
+| first heading (H1) + blocks | `article` in the main `.col-md-10.col-lg-8` column |
+| each following heading + blocks | one `section`; deeper headings remain in that section |
+| article / section image | `picture.d-block.mb-4`; blog content defaults to 910×400 and retains explicitly pasted dimensions and responsive source |
+| property-card image rows | `.row.justify-content-center.mt-4 > .col-12.col-sm-6.col-lg-4.mb-4 > .single-property`; the six pasted 376×428 thumbnails retain their own dimensions |
+| list | `ul.ul-style-dark`; `Columns: 2` before a list produces `ul.ul-style-dark.count-lg-2` |
+| table | `.table-responsive.mb-4 > table.table.table-bordered > thead.thd-color` |
+| `Note: …` / pasted blockquote | `blockquote.highlighted-note.mt-4` |
+| `Button: <link>` / `Call: label` | `div.d-inline-block.mt-N > a.slider-btn[rel=nofollow]` |
+| FAQ heading + question headings | `.accordion.pr-lg-0.mt-3#accordionExample > .card > .card-header > h3.mb-0 > button` and Bootstrap `.collapse`; first question open |
+| sidebar | the supplied `.sticky-sidebar` and review/contact links |
+| — | `##related-widgets##` last |
+
+Blog content controls: `Subsections:` / `End subsections` keep only the
+intended deeper headings together; `Section class: number` and
+`Heading class: title` preserve source classes. `Small heading: …`,
+`List class: …`, `Columns: 2`, `Spacing: mt-N`, and `Button rel: none`
+preserve the supplied content styling.
 
 ## Inner Page
 

@@ -114,7 +114,13 @@
 
   function normalizeBlock(item) {
     if (item.type === "p") {
-      return { type: "paragraph", html: item.html, button: detectButton(item.html), quote: Boolean(item.quote) };
+      return {
+        type: "paragraph",
+        html: item.html,
+        button: detectButton(item.html),
+        quote: Boolean(item.quote),
+        ...(item.quoteLang ? { quoteLang: item.quoteLang } : {}),
+      };
     }
 
     if (item.type === "list") {

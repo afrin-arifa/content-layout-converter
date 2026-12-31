@@ -73,7 +73,7 @@
         // The one intended change: Page modes drop the first section's .jpg version image.
         const paged = CLC.modes.get(mode) && CLC.modes.get(mode).group === "page" ? CLC.pictures.webpOnly(expected.html) : expected.html;
         // The other intended change: the link rules for every site (core/link-rules.js).
-        const want = CLC.utils.splitCombinedBoldListHtml(CLC.links.applyLinkRules(paged, CLC.links.DEFAULT_RULES, ""));
+        const want = CLC.utils.strongTags(CLC.utils.splitCombinedBoldListHtml(CLC.links.applyLinkRules(paged, CLC.links.DEFAULT_RULES, "")));
 
         assert.equal(actual.html, want);
         assert.equal(actual.status, expected.status, "status message");
@@ -87,9 +87,27 @@
       const { html, text } = LEGACY.setEditor(fixture.html);
       const actual = CLC.engine.generate({ site: SITE, mode: "dom-template", html, text, domTemplate: fixture.template });
 
-      assert.equal(actual.html, expected);
+      assert.equal(actual.html, CLC.utils.strongTags(expected));
       assert.equal(actual.status, "Generated ✓");
     });
+
+  });
+
+  test("generated HTML uses strong elements for bold text", async (assert) => {
+    const site = "hajjwithaysha-com";
+    await CLC.siteLoader.ensureSiteLoaded(site, "..");
+    const out = CLC.engine.generate({
+      site,
+      mode: "blog-page",
+      html: "<h1>Bold test</h1><p><b>Bold content</b></p>",
+      text: "",
+    });
+
+    assert.equal(out.status, "Generated ✓");
+    assert.includes(out.html, "<strong>Bold content</strong>");
+    assert.notIncludes(out.html, "<b>");
+    assert.notIncludes(out.html, "</b>");
+    assert.includes(CLC.utils.strongTags('<b class="x">a</b><B>b</B>'), '<strong class="x">a</strong><strong>b</strong>');
   });
 
   /* ---------- Generated HTML validity ---------- */
@@ -333,6 +351,7 @@
   test("combined bold lists use individual bold items for every site", async (assert) => {
     const html = "<h1>Travel support</h1><p><b>Hajj registration, travel preparation, accommodation, transport, and pilgrim guidance</b></p>";
     const expected = "<b>Hajj registration</b>, <b>travel preparation</b>, <b>accommodation</b>, <b>transport</b>, and <b>pilgrim guidance</b>";
+    const price = "<b>ঢাকায় প্রতি বর্গফুট ফ্ল্যাটের দাম ৫,০০০ থেকে ৩৬,০০০ টাকা বা তারও বেশি।</b>";
 
     for (const site of ["website-a", "hajjwithaysha-com"]) {
       await CLC.siteLoader.ensureSiteLoaded(site, "..");
@@ -341,6 +360,14 @@
       assert.includes(out, expected, `${site}: individual bold items`);
       assert.notIncludes(out, "<b>Hajj registration, travel preparation", `${site}: no combined bold list`);
     }
+
+    assert.equal(CLC.utils.splitCombinedBoldListHtml(price), price, "Bengali grouped amounts stay in one bold span");
+
+    const bold = document.createElement("div");
+
+    bold.innerHTML = price;
+    CLC.utils.splitCombinedBoldLists(bold);
+    assert.equal(bold.innerHTML, price, "the DOM-based formatter also keeps Bengali grouped amounts");
   });
 
   test("paste sanitizer does not execute event handlers while parsing", async (assert) => {
@@ -1838,7 +1865,7 @@
 
     assert.equal(body.querySelectorAll("ul.ul-style-dark").length, refMain.querySelectorAll("section ul.ul-style-dark").length);
     assert.equal(body.querySelectorAll(".table-responsive > table.table.table-bordered > thead + tbody").length, 4);
-    assert.equal(body.querySelectorAll("blockquote.highlighted-note > p > b").length, 2);
+    assert.equal(body.querySelectorAll("blockquote.highlighted-note > p > strong").length, 2);
     assert.equal(
       [...body.querySelectorAll("picture.image-box.d-block.mb-4")].map((p) => `${p.querySelector("source").getAttribute("srcset")}|${p.querySelector("img").getAttribute("loading")}`).join(","),
       [...refMain.querySelectorAll("picture")].map((p) => `${p.querySelector("source").getAttribute("srcset")}|${p.querySelector("img").getAttribute("loading")}`).join(","),
@@ -3167,8 +3194,8 @@
     assert.equal([...body.querySelectorAll(".process-list > li > span")].map((s) => s.textContent).join(","), "01,02,03,04,05,06");
     assert.equal(body.querySelectorAll("ul.checked").length, 2);
     assert.equal(body.querySelectorAll("ol.checked").length, 1);
-    assert.equal(body.querySelector("blockquote.highlighted-note.mt-4 > b").textContent, "Note:");
-    assert.equal(body.querySelector('blockquote[class="highlighted-note"] > b').textContent, "Our role:");
+    assert.equal(body.querySelector("blockquote.highlighted-note.mt-4 > strong").textContent, "Note:");
+    assert.equal(body.querySelector('blockquote[class="highlighted-note"] > strong').textContent, "Our role:");
     assert.equal(body.querySelectorAll("a.primary-btn").length, CE_REF.querySelectorAll("a.primary-btn").length, "every DOM button (6)");
     assert.equal(canon(body.querySelector(".text-center.mt-5")), canon(CE_REF.querySelector(".text-center.mt-5")));
 
@@ -3778,12 +3805,20 @@
 
   const AG = "assuregroupbd-com";
   const AG_REF = parseRef(window.ASSURE_INNER_REFERENCE);
+  const AGB_REF = parseRef(window.ASSURE_BLOG_REFERENCE);
   let AG_EXPECTED = null;
 
   async function assureInner(html = window.assureInnerInput(AG_REF)) {
     await CLC.siteLoader.ensureSiteLoaded(AG, "..");
     AG_EXPECTED = AG_EXPECTED || window.assureInnerExpected(AG_REF, CLC.registry.getSite(AG).innerPage.sectionImages);
     const out = CLC.engine.generate({ site: AG, mode: "inner-page", html, text: "" });
+
+    return { out, body: parse(out.html) };
+  }
+
+  async function assureBlog(html = window.assureBlogInput(AGB_REF), mode = "blog-page") {
+    await CLC.siteLoader.ensureSiteLoaded(AG, "..");
+    const out = CLC.engine.generate({ site: AG, mode, html, text: "" });
 
     return { out, body: parse(out.html) };
   }
@@ -3801,10 +3836,85 @@
     assert.equal(CLC.registry.getDefaultSiteId(), "dr-tarafder");
     assert.ok(document.querySelector('script[src$="sites/assuregroupbd-com/templates/inner-page.js"]'), "inner-page.js loaded from disk");
     ["inner-page", "inner-faq", "ul", "ol", "table"].forEach((mode) => assert.equal(CLC.registry.getComponentStatus(AG, mode), "ready", mode));
-    ["blog-page", "left-image", "right-image", "no-image", "blog-faq", "service-card", "common-card", "step-card"].forEach((mode) => {
+    ["left-image", "right-image", "no-image", "service-card", "common-card", "step-card"].forEach((mode) => {
       assert.ok(CLC.registry.getComponentStatus(AG, mode) !== "ready", `${mode} not ready`);
       assert.includes(CLC.engine.generate({ site: AG, mode, html: "<h2>A</h2><p>b</p>", text: "" }).html, "<!--", `${mode}: comment, no HTML`);
     });
+    ["blog-page", "blog-faq"].forEach((mode) => assert.equal(CLC.registry.getComponentStatus(AG, mode), "ready", mode));
+  });
+
+  test("Assure Group Blog Page: the supplied DOM's content images are 910×400; property thumbnails retain 376×428", async (assert) => {
+    const { out, body } = await assureBlog();
+    const main = body.querySelector(".col-md-10.col-lg-8");
+
+    assert.equal(out.status, "Generated ✓");
+    assert.equal(main.querySelectorAll("picture img[width='910'][height='400']").length, 3);
+    assert.equal(main.querySelectorAll(".single-property").length, 6);
+    assert.equal(main.querySelectorAll(".single-property img[width='376'][height='428']").length, 6);
+    assert.equal(main.querySelectorAll(".single-property .single-heading a").length, 6);
+    assert.equal(main.querySelectorAll(".table-responsive").length, 4);
+    assert.equal(main.querySelectorAll(".accordion .card").length, 7);
+    assert.equal(main.querySelectorAll(".accordion .collapse.show").length, 1);
+    [...main.querySelectorAll(".accordion > .card")].forEach((card, index) =>
+      assert.equal(canon(card), canon(AGB_REF.querySelectorAll(".accordion > .card")[index]), `FAQ card ${index + 1}`));
+    assert.equal(body.querySelector(".area-padding-blog.bn").querySelectorAll(".sticky-sidebar").length, 1);
+    const comparablePage = (page) => {
+      const copy = page.cloneNode(true);
+
+      copy.querySelectorAll("source[srcset]").forEach((source) => source.setAttribute("srcset", source.getAttribute("srcset").trim().replace(/\s+/g, " ")));
+      copy.querySelectorAll(".lazyloaded").forEach((image) => {
+        image.classList.remove("lazyloaded");
+        if (!image.className) image.removeAttribute("class");
+      });
+
+      return canon(copy);
+    };
+    assert.equal(comparablePage(body.firstElementChild), comparablePage(AGB_REF.firstElementChild), "generated page matches the supplied DOM");
+    assert.includes(out.html, "##related-widgets##");
+
+    const fallback = (await assureBlog('<h1>Assure blog image</h1><picture><img src="/images/example.webp" alt="Example"></picture>')).body;
+    assert.equal(fallback.querySelector("article img").getAttribute("width"), "910");
+    assert.equal(fallback.querySelector("article img").getAttribute("height"), "400");
+  });
+
+  test("Assure Group Blog Page renders the images chosen for new article sections", async (assert) => {
+    const price = "<b>ঢাকায় প্রতি বর্গফুট ফ্ল্যাটের দাম ৫,০০০ থেকে ৩৬,০০০ টাকা বা তারও বেশি।</b>";
+    const html = `<h1>ঢাকায় ফ্ল্যাটের দাম ও এলাকাভিত্তিক মূল্যতালিকা</h1><p>${price}</p>` +
+      "<h2>ঢাকায় এলাকাভেদে কোন ফ্ল্যাটের কেমন দাম</h2><p>এলাকাভেদে দাম আলাদা।</p>";
+
+    await CLC.siteLoader.ensureSiteLoaded(AG, "..");
+
+    const options = CLC.engine.sectionOptionsFor(AG, "blog-page", html, "");
+    const selected = options.sections.find((item) => item.title === "ঢাকায় এলাকাভেদে কোন ফ্ল্যাটের কেমন দাম");
+    const out = CLC.engine.generate({
+      site: AG,
+      mode: "blog-page",
+      html,
+      text: "",
+      sectionLayouts: { [selected.key]: "image" },
+    });
+    const images = [...parse(out.html).querySelectorAll(".col-md-10.col-lg-8 picture img")];
+
+    assert.equal(out.status, "Generated ✓");
+    assert.equal(images.length, 2, "the article and selected section both render pictures");
+    assert.equal(images[0].getAttribute("alt"), "ঢাকায় ফ্ল্যাটের দাম ও এলাকাভিত্তিক মূল্যতালিকা");
+    assert.equal(images[1].getAttribute("alt"), "ঢাকায় এলাকাভেদে কোন ফ্ল্যাটের কেমন দাম");
+    assert.equal(images[0].getAttribute("width"), "910");
+    assert.equal(images[0].getAttribute("height"), "400");
+    assert.includes(out.html, price, "Bengali amounts remain together in one bold span");
+  });
+
+  test("Assure Group Blog FAQ: standalone mode uses the Blog Page accordion, not Inner Page images", async (assert) => {
+    const faqInput = '<h2>ঢাকায় ফ্ল্যাটের দাম সম্পর্কিত সাধারণ প্রশ্ন ও উত্তর</h2><p>সাধারণ প্রশ্ন।</p>' +
+      '<h3 data-faq-question>ঢাকার কোন এলাকায় ফ্ল্যাটের দাম সবচেয়ে বেশি?</h3><div data-faq-answer><p>গুলশান।</p></div>' +
+      '<h3 data-faq-question>ঢাকায় প্রতি বর্গফুট ফ্ল্যাটের দাম কত?</h3><div data-faq-answer><p>এলাকাভেদে ভিন্ন।</p></div>';
+    const { body } = await assureBlog(faqInput, "blog-faq");
+    const accordion = body.querySelector(".accordion.pr-lg-0.mt-3#accordionExample");
+
+    assert.equal(accordion.querySelectorAll(":scope > .card").length, 2);
+    assert.equal(accordion.querySelectorAll(".collapse.show").length, 1);
+    assert.equal(body.querySelectorAll("picture").length, 0);
+    assert.equal(accordion.querySelector("button").textContent.trim(), "ঢাকার কোন এলাকায় ফ্ল্যাটের দাম সবচেয়ে বেশি?");
   });
 
   test("Assure Group Inner Page vs supplied DOM: every part identical (with the section images added)", async (assert) => {
@@ -6182,7 +6292,7 @@
     assert.equal(part("Why choose us for restaurant interior design?").querySelector("ul").className, "theme-list", "in an image row: one column");
     const note = part("Materials and finishes for restaurant interiors").querySelector("blockquote");
     assert.equal(note.className, "highlighted-note mt-4");
-    assert.equal(note.querySelector("b").textContent, "Tips:", "Tips: a note, as the DOM");
+    assert.equal(note.querySelector("strong").textContent, "Tips:", "Tips: a note, as the DOM");
     const steps = part("Our restaurant interior design process");
     assert.equal(steps.querySelector(":scope > .container > div").className, "col-xl-11 text-center mx-auto mb-5");
     assert.equal([...steps.querySelectorAll(".steps-box")].map((box) => `${box.querySelector(".steps-number").textContent} ${box.querySelector("h3.small-heading").textContent}`).join(" | "),
@@ -6220,6 +6330,7 @@
     assert.notIncludes(body.textContent, "No image");
     assert.notIncludes(out, "বাটনঃ", "the Bangla button line is a button");
     assert.equal(body.querySelector("article a.theme-btn").getAttribute("href"), "/hajj/pre-registration");
+
   });
 
   test("Trendy Furniture UL and Table: the DOMs' ul.theme-list and the Inner Page DOM's tables", async (assert) => {
@@ -6538,7 +6649,7 @@
     assert.equal(canon(card.querySelector(".process-card blockquote")), canon(parse(FR_NOTE_REF).firstElementChild), "process card");
 
     const faq = (await frhajj(`<h1>T</h1><p>a</p><h2>FAQs about Hajj</h2><h3>Fee?</h3><p>BDT 30,000.</p><p>Important: ${FR_NOTE_TEXT}</p>`)).body;
-    assert.ok(faq.querySelector(".faq-body > blockquote.highlighted-note > b"), "FAQ answer");
+    assert.ok(faq.querySelector(".faq-body > blockquote.highlighted-note > strong"), "FAQ answer");
 
     const blog = parse(CLC.engine.generate({ site: FR, mode: "blog-page", html: `<h1>জমজমের পানি</h1><p>a</p><p>Note: ${FR_NOTE_TEXT}</p>`, text: "" }).html);
     assert.equal(canon(blog.querySelector("article blockquote")), canon(parse(FR_NOTE_REF).firstElementChild), "blog page");
@@ -7417,7 +7528,7 @@
 
     assert.includes(widget.innerHTML, "##phone-bn##");
     assert.equal(widget.querySelector('a.main-btn[href="/about-us/contact-us"]').textContent, "আমাদের সাথে যোগাযোগ করুন");
-    assert.equal(widget.querySelector(".rating p b").textContent, "গুগল রিভিউ");
+    assert.equal(widget.querySelector(".rating p strong").textContent, "গুগল রিভিউ");
     assert.includes(widget.innerHTML, "##review-count-bn## রিভিউস");
     assert.equal(widget.querySelector('a[href="/success-story"]').textContent, "সাকসেস স্টোরি");
     assert.notIncludes(widget.innerHTML, "GOOGLE REVIEW");
@@ -8389,6 +8500,31 @@
     assert.equal(out.status, "Generated ✓");
     assert.equal(checkBalanced(out.html), null);
     assert.equal(canon(body.firstElementChild), canon(HAB_REF.firstElementChild || HAB_REF), "whole blog wrapper");
+
+    const femaleHeading = [...body.querySelectorAll("h3")].find((heading) =>
+      heading.textContent.includes("নারী হজযাত্রীদের জন্য বিশেষ নির্দেশনা"));
+    const femalePicture = femaleHeading && femaleHeading.nextElementSibling.tagName === "PICTURE"
+      ? femaleHeading.nextElementSibling
+      : femaleHeading && femaleHeading.parentElement.querySelector("picture");
+
+    assert.ok(femalePicture, "female Hajj section has a picture");
+    assert.equal(femalePicture.querySelector("img").getAttribute("src"), "/images/female-specific-hajj-preparation.webp");
+    assert.equal(femalePicture.querySelector("source").getAttribute("srcset"), "/images/female-specific-hajj-preparation-sm.webp");
+  });
+
+  test("Hajj with Aysha Blog Page preserves an explicitly empty decorative-image alt", async (assert) => {
+    await CLC.siteLoader.ensureSiteLoaded(HA, "..");
+    const out = CLC.engine.generate({
+      site: HA,
+      mode: "blog-page",
+      html: '<h1>Decorative image</h1><picture><img src="/images/decorative.webp" alt=""></picture>',
+      text: "",
+    });
+    const image = parse(out.html).querySelector('img[src="/images/decorative.webp"]');
+
+    assert.equal(out.status, "Generated ✓");
+    assert.ok(image, "image is rendered");
+    assert.equal(image.getAttribute("alt"), "");
   });
 
   test("Hajj with Aysha Inner Page FAQ mode: the DOM's FAQ section (Bangla boxes lang=bn)", async (assert) => {
@@ -9062,7 +9198,7 @@
 
     assert.equal(ul.children.length, 1, "UL: one list");
     assert.equal(ul.firstElementChild.className, "check-item mt-4");
-    assert.equal([...ul.querySelectorAll("li")].map((li) => li.innerHTML.replace(/^<b>|<\/b>.*$/g, "")).join("|"), items.join("|"), "every item, in order");
+    assert.equal([...ul.querySelectorAll("li")].map((li) => li.innerHTML.replace(/^<strong>|<\/strong>.*$/g, "")).join("|"), items.join("|"), "every item, in order");
     assert.includes(ul.querySelector("li").innerHTML, "between", "item 1 paired with paragraph 1");
     assert.equal([...ol.children].map((el) => `${el.tagName}.${el.className}:${el.children.length}`).join("|"), "OL.check-item mt-4:6|OL.check-item mt-4:6");
   });

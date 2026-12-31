@@ -28,7 +28,7 @@
     return [
       `${indent}<picture class="d-block mb-5">`,
       ...(sm ? [`${indent}${U}<source media="${escapeAttr(image.media || size.media)}" srcset="${escapeAttr(sm)}"${image.sourceType ? ` type="${escapeAttr(image.sourceType)}"` : ""}>`] : []),
-      `${indent}${U}<img src="${escapeAttr(image.src)}" alt="${escapeAttr(image.alt || alt)}" width="${image.width || size.width}" height="${image.height || size.height}"${loading ? ` loading="${loading}"` : ""}>`,
+      `${indent}${U}<img src="${escapeAttr(image.src)}" alt="${escapeAttr(image.alt == null ? alt : image.alt)}" width="${image.width || size.width}" height="${image.height || size.height}"${loading ? ` loading="${loading}"` : ""}>`,
       `${indent}</picture>`,
     ];
   }
@@ -37,6 +37,12 @@
     const conf = site.blogPage.buttons;
     let href = conf.link.href;
     let label = conf.link.label;
+    let className = `theme-btn ${conf.spacing}`;
+    let rel = "";
+
+    if (!block) {
+      rel = ' rel="nofollow"';
+    }
 
     if (block && isPhone(block)) {
       const given = callLabel(block) || conf.phone.label;
@@ -50,11 +56,21 @@
       const pastedLabel = anchor ? CLC.utils.cleanText(anchor.textContent) : "";
 
       label = buttonLabel || block.button.label || pastedLabel || (href === "/hajj/package" ? "হজ প্যাকেজ দেখুন" : label);
+      className = anchor && anchor.getAttribute("class")
+        ? anchor.getAttribute("class")
+        : className;
+      rel = anchor && anchor.hasAttribute("rel")
+        ? ` rel="${escapeAttr(anchor.getAttribute("rel"))}"`
+        : "";
     }
 
     return [
-      `${indent}<a href="${escapeAttr(href)}" class="theme-btn ${conf.spacing}" aria-label="${escapeAttr(label)}" rel="nofollow">`,
-      `${indent}${U}<span class="btn-text" data-back="${escapeAttr(label)}" data-front="${escapeAttr(label)}"></span>`,
+      `${indent}<a href="${escapeAttr(href)}" class="${escapeAttr(className)}"${rel}>`,
+      `${indent}${U}<span class="content">`,
+      `${indent}${at(2)}<span class="text">${escapeText(label)}</span>`,
+      `${indent}${at(2)}<span class="circle"><img src="/images/theme-icon/btn-arrow-icon.svg"`,
+      `${indent}${at(3)}alt="Button Arrow icon" width="25" height="25"></span>`,
+      `${indent}${U}</span>`,
       `${indent}</a>`,
     ];
   }
@@ -69,8 +85,8 @@
         lines.push(...picture(site, image, index === leadIndex, alt, indent));
       } else if (block.type === "list") {
         lines.push(...LT.renderListBlock(block, indent, {
-          ulClass: "theme-list",
-          olClass: "theme-list",
+          ulClass: "theme-list count-lg-2",
+          olClass: "theme-list count-lg-2",
           unit: U,
         }));
       } else if (block.type === "table") {
@@ -83,7 +99,8 @@
       } else if (block.type === "paragraph" && isButton(block)) {
         lines.push(...button(site, block, indent, buttonLabel));
       } else if (block.type === "paragraph" && block.quote) {
-        lines.push(`${indent}<blockquote class="highlighted-note mt-4">${block.html}</blockquote>`);
+        const lang = block.quoteLang ? ` lang="${escapeAttr(block.quoteLang)}"` : "";
+        lines.push(`${indent}<blockquote class="highlighted-note mt-4"${lang}>${block.html}</blockquote>`);
       } else if (block.type === "paragraph" && isNote(block)) {
         lines.push(`${indent}<blockquote class="highlighted-note mt-4">${block.html}</blockquote>`);
       } else if (block.type === "paragraph" && imageLine(block)) {
@@ -122,14 +139,24 @@
 
   function nestedHeading(section, indent) {
     const tag = section.tag;
-    const small = tag !== "h2" && !(/^হজের ফরজ|^হজের গুরুত্বপূর্ণ/.test(section.title));
-    const cls = tag === "h2" ? "theme-head-II" : small ? "small-heading" : "theme-head-II";
+    const cls = tag === "h3"
+      ? (/^হজের (ফরজ কয়টি|গুরুত্বপূর্ণ ওয়াজিবসমূহ)/.test(section.title)
+        ? "theme-head-II"
+        : "small-heading title")
+      : tag === "h4"
+        ? "small-heading"
+        : "theme-head-II";
 
     return `${indent}<${tag} class="${cls}">${titleHtml(section)}</${tag}>`;
   }
 
   function section(site, item, subsections, indent) {
     const inner = `${indent}${U}`;
+    const tag = item.tag || (item.level === 3 ? "h3" : "h2");
+    const cls = tag === "h4" ? "small-heading" : "theme-head-II";
+    const sectionClass = /ধাপে ধাপে হজ পালনের নিয়ম/.test(item.title)
+      ? ' class="number bn"'
+      : "";
     const buttonLabel = /সঠিক প্রস্তুতির মাধ্যমে/.test(item.title)
       ? "হজের জন্য নিবন্ধন করুন"
       : /##siteName-bn##/.test(item.title)
@@ -137,8 +164,8 @@
         : "";
 
     return [
-      `${indent}<section>`,
-      `${inner}<h2 class="theme-head-II">${titleHtml(item)}</h2>`,
+      `${indent}<section${sectionClass}>`,
+      `${inner}<${tag} class="${cls}">${titleHtml(item)}</${tag}>`,
       ...renderBlocks(site, item.blocks, inner, item.title, -1, buttonLabel),
       ...subsections.flatMap((sub) => [
         nestedHeading(sub, inner),
@@ -193,7 +220,7 @@
       `${i(5)}<div class="d-flex align-items-center">`,
       `${i(6)}<p class="h2 font-weight-bold mr-3">##review-avg-bn##</p>`,
       `${i(6)}<div class="review-star">`,
-      `${i(7)}<img src="/images/theme-icon/review-star-small.svg" alt="রিভিউ স্টার" width="78" height="14" />`,
+      `${i(7)}<img src="/images/theme-icon/review-star-small.svg" alt="review star logo" width="78" height="14" />`,
       `${i(7)}<span>##review-count-bn## রিভিউস</span>`,
       `${i(6)}</div>`,
       `${i(5)}</div>`,

@@ -822,7 +822,8 @@
     assert.ok(q("#siteNotice").hidden, "configured: no pending notice");
     ["inner-page", "inner-faq", "ul", "ol"].forEach((mode) => assert.equal(q(`[data-mode="${mode}"]`).dataset.status, "ready", mode));
     assert.equal(win.CLC.registry.getComponentStatus("assuregroupbd-com", "table"), "ready", "table");
-    ["blog-page", "left-image", "right-image", "no-image", "blog-faq"].forEach((mode) =>
+    ["blog-page", "blog-faq"].forEach((mode) => assert.equal(q(`[data-mode="${mode}"]`).dataset.status, "ready", mode));
+    ["left-image", "right-image", "no-image"].forEach((mode) =>
       assert.equal(q(`[data-mode="${mode}"]`).dataset.status, "pending", mode));
 
     setContent("<h1>Modern kitchen interior design in Dhaka, Bangladesh</h1><p>A well-designed kitchen at <b>##siteName##</b>.</p>" +
@@ -890,7 +891,7 @@
 
     await choose("page", "blog-page");
     await generate();
-    assert.includes(output(), "<!--", "Blog Page stays pending");
+    assert.includes(output(), '<div class="area-padding-blog"', "Assure Blog Page is available");
     await choose("page", "inner-page");
     await selectSite("dr-tarafder");
   });

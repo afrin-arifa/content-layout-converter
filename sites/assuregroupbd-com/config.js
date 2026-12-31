@@ -17,7 +17,7 @@
  * Process Card: the supplied process section ("Our kitchen interior design
  * process": .process-card cards).
  *
- * Blog Page, Left / Right / No Image, Blog FAQ and the other card output types
+ * Left / Right / No Image and the other card output types
  * (Service / Step / Common Card) stay PENDING (no DOM supplied).
  */
 CLC.registry.registerSite({
@@ -66,6 +66,21 @@ CLC.registry.registerSite({
     },
   },
 
+  blogPage: {
+    picture: { media: "(max-width:440px)", width: 910, height: 400 },
+    buttons: {
+      link: { label: "আমাদের সাথে যোগাযোগ করুন!", href: "/about-us/contact-us" },
+      phone: { label: "ফ্ল্যাট বুক করুন: ##phone-bn##", href: "tel:##phone##", number: "##phone-bn##" },
+    },
+    faq: {
+      accordion: "accordion pr-lg-0 mt-3",
+      accordionId: "accordionExample",
+      questionTag: "h3",
+      questionClass: "mb-0",
+      openFirst: true,
+    },
+  },
+
   placeholders: {
     relatedWidgets: "##related-widgets##",
   },
@@ -92,6 +107,8 @@ CLC.registry.registerSite({
 
   parsing: {
     "inner-page": { keepRepeatedText: true, keepImages: true },
+    "blog-page": { keepRepeatedText: true, keepImages: true, keepBareBlockquotes: true, keepListBreaks: true, skipNestedLists: true },
+    "blog-faq": { keepRepeatedText: true, keepImages: true, keepBareBlockquotes: true, skipNestedLists: true },
     // Product Card: each card's pasted <picture> stays with that card.
     "product-card": { keepRepeatedText: true, keepImages: true },
     "process-card": { keepRepeatedText: true },
@@ -101,6 +118,8 @@ CLC.registry.registerSite({
   sectionGrouping: {
     "inner-page": "independent",
     "inner-faq": "independent",
+    "blog-page": "independent",
+    "blog-faq": "independent",
     ul: "independent",
     ol: "independent",
     table: "independent",
@@ -113,7 +132,6 @@ CLC.registry.registerSite({
     imageBasePath: "/images/",
   },
 
-  // Undeclared components are pending (no Assure Group DOM supplied).
   components: {
     "inner-page": "available",
     "inner-faq": "available",
@@ -124,9 +142,11 @@ CLC.registry.registerSite({
     "product-card": "available",
     // The supplied .process-card section.
     "process-card": "available",
+    "blog-page": "available",
+    "blog-faq": "available",
   },
 
-  helpers: ["partials.js"],
+  helpers: ["partials.js", "partials-blog.js"],
 
   templates: {
     "inner-page": "inner-page.js",
@@ -136,5 +156,7 @@ CLC.registry.registerSite({
     table: "table.js",
     "product-card": "product-card.js",
     "process-card": "process-card.js",
+    "blog-page": "blog-page.js",
+    "blog-faq": "blog-faq.js",
   },
 });

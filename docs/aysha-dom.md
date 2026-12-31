@@ -42,5 +42,7 @@ Ends with `##related-widgets##`.
 
 ## Differences from the source
 
+- The Blog Page wrapper keeps the source's `bn` class:
+  `<div class="padding-top-bottom-blog bn">`.
 - The cards' button wrapper is `<div class="text-center mt-5" rel="nofollow">`; a div
   takes no `rel`, so the output leaves it out.

@@ -68,6 +68,7 @@
 
   const UNSAFE_ELEMENTS = "script,style,template,iframe,frame,object,embed,base,meta,link,form";
   const URL_ATTRIBUTES = ["href", "src", "action", "formaction", "xlink:href", "srcset", "background"];
+  const GROUPED_NUMBER = /[\p{Nd}]{1,3}(?:[,.][\p{Nd}]{2,3})+/u;
 
   /*
    * Removes markup that could run script from an (inert) container, in
@@ -196,7 +197,7 @@
 
       // Commas inside prices, currency amounts and long numbers are punctuation,
       // not list separators.
-      if (/\d{1,3}(?:[,.]\d{2,3}){1,}/.test(text)) {
+      if (GROUPED_NUMBER.test(text)) {
         return;
       }
 
@@ -251,7 +252,7 @@
         .replace(/&lt;/gi, "<")
         .replace(/&gt;/gi, ">"));
 
-      if (/^\d{1,3}(?:[,.]\d{2,3}){1,}/.test(text) || /\d{1,3}(?:[,.]\d{2,3}){1,}/.test(text)) {
+      if (GROUPED_NUMBER.test(text)) {
         return whole;
       }
 
@@ -283,6 +284,10 @@
         return `${separator}<b>${part}</b>`;
       }).join("");
     });
+  }
+
+  function strongTags(html) {
+    return String(html || "").replace(/<(\/?)b(?=[\s>])/gi, "<$1strong");
   }
 
   /*
@@ -365,6 +370,7 @@
     unwrapBold,
     splitCombinedBoldLists,
     splitCombinedBoldListHtml,
+    strongTags,
     createImageSlug,
     escapeText,
     escapeAttr,

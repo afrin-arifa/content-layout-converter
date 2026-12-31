@@ -3,8 +3,8 @@
  *
  * Built from the abit folder on 2026-11-30 (the user asked to work from it):
  *   Inner Page + Inner Page FAQ: ~/abit/Conspert/service/house-renovation.html
- * ~/abit/Conspert/blog/blog.html is an empty skeleton (no content), so the Blog
- * Page stays pending. See docs/conspert-dom.md.
+ *   Blog Page: the user-supplied "Piling cost in Bangladesh" page.
+ * See docs/conspert-dom.md.
  */
 CLC.registry.registerSite({
   id: "conspert-com",
@@ -38,6 +38,13 @@ CLC.registry.registerSite({
     },
   },
 
+  blogPage: {
+    picture: { media: "(max-width: 440px)", width: 850, height: 400 },
+    buttons: {
+      link: { label: "Request for Quote", href: "/about-us/contact-us", icon: "fa-solid fa-envelopes" },
+    },
+  },
+
   placeholders: {
     relatedWidgets: "##related-widgets##",
   },
@@ -60,6 +67,7 @@ CLC.registry.registerSite({
     "inner-faq": { keepRepeatedText: true },
     "service-card": { keepRepeatedText: true, keepImages: true },
     "process-card": { keepRepeatedText: true, keepImages: true },
+    "blog-page": { keepRepeatedText: true, keepImages: true },
   },
 
   sectionGrouping: {
@@ -67,6 +75,7 @@ CLC.registry.registerSite({
     "inner-faq": "independent",
     "service-card": "independent",
     "process-card": "independent",
+    "blog-page": "independent",
   },
 
   domTemplate: {
@@ -79,14 +88,16 @@ CLC.registry.registerSite({
     "inner-faq": "available",
     "service-card": "available",
     "process-card": "available",
+    "blog-page": "available",
   },
 
-  helpers: ["partials.js"],
+  helpers: ["partials.js", "partials-blog.js"],
 
   templates: {
     "inner-page": "inner-page.js",
     "inner-faq": "inner-faq.js",
     "service-card": "service-card.js",
     "process-card": "process-card.js",
+    "blog-page": "blog-page.js",
   },
 });

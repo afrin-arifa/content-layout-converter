@@ -51,7 +51,7 @@
       throw new Error(`No "${modeId}" template for website "${siteId}"`);
     }
 
-    return template(content, buildContext(site, mode));
+    return CLC.utils.strongTags(template(content, buildContext(site, mode)));
   }
 
   function buildContent(siteId, modeId, html, text) {
@@ -270,7 +270,7 @@
         site.domTemplate,
       );
 
-      return result(true, output, "Generated ✓");
+      return result(true, CLC.utils.strongTags(output), "Generated ✓");
     } catch (error) {
       console.error(error);
 
@@ -410,7 +410,9 @@
 
       // Page modes: the first section's picture without the .jpg version (core/picture-format.js);
       // the Blog Page wrapper marked Bangla exactly when the page is.
-      return result(true, modeId === "blog-page" && site.blogBanglaClass !== false ? blogLanguage(page, content, site) : page, "Generated ✓");
+      const output = modeId === "blog-page" && site.blogBanglaClass !== false ? blogLanguage(page, content, site) : page;
+
+      return result(true, CLC.utils.strongTags(output), "Generated ✓");
     } catch (error) {
       console.error(error);
 

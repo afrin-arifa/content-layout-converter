@@ -37,7 +37,7 @@ included.
 
 UL, OL and Table output (standard, used by Website A and Dr. Tarafder):
 - **UL**: all list items, from every list, in one `<ul class="theme-list">`. Item N
-  is paired with paragraph N as `<li><b>item</b> paragraph</li>`.
+  is paired with paragraph N as `<li><strong>item</strong> paragraph</li>`.
 - **OL**: each list becomes its own `<ol class="theme-list">`.
 - **Table**: each table becomes `<div class="table-responsive">` with
   `table.table.table-bordered.table-striped`. The first row is the header
@@ -51,6 +51,8 @@ Content conventions:
 - In Inner Page, Left Image and Right Image, deeper headings stay inside their
   parent section. For example, an H3 under an H2 is placed in the H2's block.
 - An H1 is always a section of its own.
+- Generated HTML uses `<strong>` for bold text across all websites and output types,
+  even when a site's reference DOM uses `<b>`.
 - An FAQ accordion copied from a page (`.faq-box > .faq-title + .faq-body`)
   keeps its questions, answers, open state (`.open` / `.active`) and Bangla
   boxes (`.bn-font`) through the paste. Its questions are never sections.

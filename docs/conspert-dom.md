@@ -8,8 +8,10 @@ Built on 2026-11-30 from the abit folder (the user asked to work from it):
 `tests/fixtures/conspert-inner-reference.js`; `tests/conspert-inner-input.js`
 turns it back into pasted content and the test compares every part.
 
-`~/abit/Conspert/blog/blog.html` is an empty skeleton (snippets without
-content), so the Blog Page stays pending.
+**Blog Page**: the supplied "Piling cost in Bangladesh" page. Verbatim copy:
+`tests/fixtures/conspert-blog-reference.js`; `tests/conspert-blog-input.js`
+turns the main column back into pasted content. The test compares the generated
+page, including its FAQ and sidebar, with the supplied DOM.
 
 ## Components
 
@@ -19,6 +21,7 @@ content), so the Blog Page stays pending.
 | Inner Page FAQ | ready: the Inner Page's FAQ section |
 | Service Card | ready (`templates/service-card.js`): the Inner Page's services cards section (bg-blue); written like that section, without the `Cards:` / `Steps:` / `Process:` line needed (headings without a section heading are all cards) |
 | Process Card | ready (`templates/process-card.js`): the Inner Page's process section (`ul.process-list`, plain); written like that section, without the `Cards:` / `Steps:` / `Process:` line needed (headings without a section heading are all cards) |
+| Blog Page | ready (`templates/blog-page.js`): the supplied piling-cost article, sections, FAQ and sidebar |
 | Everything else | pending: no source yet |
 
 ## Inner Page
@@ -38,6 +41,19 @@ Buttons: `a.primary-btn.mt-4[rel=nofollow]`; link: "label <span><i class="fa-sol
 fa-envelopes"></i></span>"; phone (`Call: label`, `Call for details`):
 `tel:##phonecode##`, "label: ##phone##<span><i class="fa-solid
 fa-phone-arrow-up-right"></i></span>". Ends with `##related-widgets##`.
+
+## Blog Page
+
+| Part | Markup | Content |
+|---|---|---|
+| Wrapper | `.padding-top-bottom-blog > .container > .row.justify-content-center` | main content and fixed sidebar |
+| Main | `.col-lg-8.col-md-10 > article + section…` | first H1 and its blocks become the article; each later heading starts a section |
+| Pictures | `picture.d-block.my-4` with a mobile WebP source and `img` (850×400 by default) | pasted images / `Image: slug \| alt`; article image is eager, later images lazy |
+| Tables, lists, notes | `.table-responsive > table.table.table-bordered > thead.thead-bg`; `ul.checked`; `blockquote.highlighted-note` | rendered in their pasted order |
+| FAQ | `section > .mb-3` heading and intro + `.accordion-box > .accordion#accordionExample > .card` | FAQ heading and following questions; first answer open |
+| Sidebar | `.col-md-10.col-lg-4.mt-4.mt-lg-0 > .sticky-sidebar > .sidebar-widget` | fixed from the supplied source DOM |
+
+The page ends with `##related-widgets##`.
 
 ## Differences from the source
 

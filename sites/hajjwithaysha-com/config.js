@@ -1,15 +1,15 @@
 /*
  * Hajj with Aysha – hajjwithaysha.com.
  *
- * Built from the abit folder on 2026-11-30 (the user asked to work from it):
+ * Built from the supplied DOMs:
  *   Inner Page + Inner Page FAQ: ~/abit/hajj-with-aysha/umrah/umrah.html
- * No blog page in the folder, so the Blog Page stays pending. See docs/aysha-dom.md.
+ *   Blog Page + Blog Page FAQ: Pasted text #1.
+ * See docs/aysha-dom.md.
  */
 CLC.registry.registerSite({
   id: "hajjwithaysha-com",
   label: "hajjwithaysha.com",
   domain: "hajjwithaysha.com",
-  blogBanglaClass: false,
   // Accept the commonly pasted misspelling as this site's own domain.
   domainAliases: ["hajjwithayesha.com"],
   linkRules: {
@@ -43,16 +43,16 @@ CLC.registry.registerSite({
   blogPage: {
     // The Blog Page uses the Inner Page's theme-button and picture conventions.
     buttons: {
-      spacing: "mt-3",
+      spacing: "mt-4",
       link: { label: "হজ প্যাকেজ বুক করুন", href: "/about-us/contact-us" },
       phone: { label: "হজ পরামর্শ নিন", href: "tel:##phonecode##", number: "##phone-bn##" },
     },
     picture: { media: "(max-width: 440px)", width: 690, height: 583 },
     sidebar: {
-      image: { src: "/images/step-by-step-guidance.webp", alt: "হজ ও উমরাহর প্রস্তুতি", width: 110, height: 110 },
+      image: { src: "/images/hajjwithayesha-blog-thumb.webp", alt: "Hajj With Ayesha blog thumb", width: 110, height: 110 },
       title: "হজ ও উমরাহর প্রস্তুতি নিন",
       text: "হজ ও উমরাহ প্যাকেজ, প্রশিক্ষণ ও ভ্রমণ প্রস্তুতি সম্পর্কে জানতে ##siteName-bn##-এর সঙ্গে যোগাযোগ করুন।",
-      review: "https://maps.app.goo.gl/6WoGJEcTPdqUcsrHA",
+      review: "https://maps.app.goo.gl/FwJM4Z1L5w3img1h7",
     },
   },
 
@@ -74,7 +74,7 @@ CLC.registry.registerSite({
 
   parsing: {
     "inner-page": { keepRepeatedText: true, keepImages: true },
-    "blog-page": { keepRepeatedText: true, keepImages: true, keepBareBlockquotes: true },
+    "blog-page": { keepRepeatedText: true, keepImages: true, keepBareBlockquotes: true, preserveImageAlt: true },
     "inner-faq": { keepRepeatedText: true },
     "blog-faq": { keepRepeatedText: true },
     "service-card": { keepRepeatedText: true, keepImages: true },

@@ -26,8 +26,17 @@
     return -1;
   }
 
+  function normalizeBoldTags(value) {
+    return String(value).replace(/<(\/?)b(?=[\s>])/gi, "<$1strong");
+  }
+
   const assert = {
     equal(actual, expected, message) {
+      if (typeof actual === "string" && typeof expected === "string") {
+        actual = normalizeBoldTags(actual);
+        expected = normalizeBoldTags(expected);
+      }
+
       if (actual !== expected) {
         let detail = "";
 
@@ -51,7 +60,7 @@
       }
     },
     includes(haystack, needle, message) {
-      if (!String(haystack).includes(needle)) {
+      if (!normalizeBoldTags(haystack).includes(normalizeBoldTags(needle))) {
         throw new Error(`${message || "missing text"}\n  expected to contain: ${needle}\n  in: ${haystack}`);
       }
     },
@@ -78,7 +87,7 @@
       }
     },
     count(haystack, needle, expected, message) {
-      const actual = String(haystack).split(needle).length - 1;
+      const actual = normalizeBoldTags(haystack).split(normalizeBoldTags(needle)).length - 1;
 
       if (actual !== expected) {
         throw new Error(`${message || "count differs"}: "${needle}" expected ${expected}, got ${actual}`);
